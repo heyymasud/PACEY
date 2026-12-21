@@ -16,8 +16,8 @@ let rlsDb: Kysely<DB> | undefined;
 let systemDb: Kysely<DB> | undefined;
 let ownerPool: pg.Pool | undefined;
 
-/** Pool app_rls (tunduk RLS). Pakai hanya lewat withUser(). */
-function getRlsDb(): Kysely<DB> {
+/** Pool app_rls (tunduk RLS). Data pengguna hanya lewat withUser(); langsung hanya untuk tabel tanpa RLS (config_value, wilayah). */
+export function getRlsDb(): Kysely<DB> {
   rlsDb ??= createDb("DATABASE_RLS_URL");
   return rlsDb;
 }
