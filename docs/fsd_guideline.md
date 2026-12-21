@@ -24,7 +24,7 @@ Path file ini sengaja `docs/fsd_guideline.md` karena skill `/code-audit` dan `/a
 | `worker/` | Proses pg-boss | Hanya mengimpor `server/` |
 | `db/migrations/` | SQL (sumber kebenaran skema) | — |
 | `public/sw.js` | Service worker | — |
-| `middleware.ts`, `instrumentation.ts` | Wajib di root (panduan Next.js FSD) | — |
+| `proxy.ts` (dulu `middleware.ts`), `instrumentation.ts` | Wajib di root (panduan Next.js FSD); boleh mengimpor `server/` | — |
 
 ## 2. Layer (atas → bawah)
 
