@@ -1,15 +1,23 @@
 import { Kysely, PostgresDialect, sql, type Transaction } from "kysely";
 import pg from "pg";
+import { logger } from "../logger";
 import type { DB } from "./types";
 
-function requireEnv(name: string): string {
+export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Env ${name} belum diisi`);
   return value;
 }
 
+function createPool(urlEnv: string): pg.Pool {
+  const pool = new pg.Pool({ connectionString: requireEnv(urlEnv), max: 5 });
+  // Tanpa listener, koneksi idle yang putus (mis. DB restart) menjadi uncaught exception dan mematikan proses.
+  pool.on("error", (err) => logger.error({ err, urlEnv }, "koneksi DB idle putus"));
+  return pool;
+}
+
 function createDb(urlEnv: string): Kysely<DB> {
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: requireEnv(urlEnv), max: 5 }) }) });
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool: createPool(urlEnv) }) });
 }
 
 let rlsDb: Kysely<DB> | undefined;
@@ -30,7 +38,7 @@ export function getSystemDb(): Kysely<DB> {
 
 /** Pool app_owner — hanya untuk better-auth. */
 export function getOwnerPool(): pg.Pool {
-  ownerPool ??= new pg.Pool({ connectionString: requireEnv("DATABASE_OWNER_URL"), max: 5 });
+  ownerPool ??= createPool("DATABASE_OWNER_URL");
   return ownerPool;
 }
 

@@ -1,8 +1,9 @@
 // Proses worker pg-boss (arsitektur § 5): job `tick` tiap 5 menit = heartbeat + pemicu slot per pengguna.
+import { requireEnv } from "@server/db";
 import { createBoss, TICK, TICK_CRON } from "@server/jobs";
 import { logger } from "@server/logger";
 
-const boss = createBoss(process.env.DATABASE_SYSTEM_URL ?? "");
+const boss = createBoss(requireEnv("DATABASE_SYSTEM_URL"));
 boss.on("error", (err) => logger.error({ err }, "pg-boss error"));
 
 await boss.start();
