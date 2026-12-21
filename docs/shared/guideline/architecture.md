@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.2 |
+| Versi dokumen | 1.3 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -20,6 +20,7 @@ type: guideline
 |---|---|---|
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
+| 1.3 | 2026-12-22 | S0-09: VPS dipakai bersama app lain (livechat) — reverse proxy = **nginx host** yang sudah ada + certbot (bukan Caddy); `web` di `127.0.0.1:3100`; VPS 3,8 GB / 1 vCPU + swap 2 GB; domain `pacey.web.id` |
 | 1.2 | 2026-12-21 | Keputusan pemilik: frontend Feature-Sliced Design v2.1 di `src/` (layer `_app`/`_pages`), backend dipindah dari `lib/` ke `server/` di luar FSD; § 3.5 guardrail (Steiger, ESLint, lefthook, hook Claude Code, `/code-audit`); § 3.6 desain UI/UX dengan impeccable; pemetaan modul § 3.2 ke slice FSD; CI menambah Steiger & build; status disetujui |
 
 ## 0. Keputusan yang menutup pertanyaan terbuka PRD
@@ -75,7 +76,7 @@ Fakta (data intervals.icu, cuaca, profil, riwayat)
 | Validasi | `zod` | Validasi input API & keluaran LLM | NFR-AIS-01 |
 | Klien LLM | SDK `openai` (npm) diarahkan ke endpoint 9Router | 9Router OpenAI-compatible; ganti model/penyedia tanpa ubah kode | OQ-10 |
 | Gateway LLM | 9Router (self-host, Docker) memakai **API key resmi** penyedia | Fallback antar penyedia, pelacakan pemakaian | OQ-10 |
-| Reverse proxy | Caddy | HTTPS otomatis (Let's Encrypt) | NFR-SEC-01 |
+| Reverse proxy | nginx host (sudah ada di VPS bersama) + certbot | HTTPS Let's Encrypt; VPS dipakai bersama app lain yang sudah memegang 80/443 | NFR-SEC-01 |
 | Deploy | Docker Compose di VPS; image dari GitHub Actions → GHCR | Sederhana, dapat diulang | § 9 |
 | Log | `pino` (JSON ke stdout) | Dibaca via `docker compose logs` | § 9.4 |
 | Uji | Vitest (mesin aturan + validator + adapter) | Logika kritis wajib teruji | G3 |
@@ -116,7 +117,7 @@ flowchart LR
     WP[Layanan web push<br/>FCM, Apple, Mozilla]
   end
   subgraph VPS["VPS Hostinger (Indonesia) — Docker Compose"]
-    C[Caddy :443]
+    C[nginx host :443]
     W[web: Next.js<br/>PWA + API + webhook]
     K[worker: pg-boss<br/>jadwal & antrean]
     DB[(PostgreSQL 16)]
@@ -266,7 +267,7 @@ worker/
   index.ts                pg-boss: tick + handler job (hanya mengimpor server/)
 db/migrations/            001_….sql dst. (sumber kebenaran skema)
 public/sw.js              service worker (push, notificationclick)
-docker/                   compose.yml, Caddyfile
+docker/                   compose.yml, nginx-pacey.conf, vps-setup.md
 middleware.ts             (bila perlu) wajib di root menurut panduan Next.js FSD
 steiger.config.ts, eslint.config.mjs, lefthook.yml, .claude/settings.json   guardrail (§ 3.5)
 PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
@@ -1321,13 +1322,13 @@ Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `ps
 
 | Service | Image | Port publik | Catatan |
 |---|---|---|---|
-| `caddy` | caddy | 80, 443 | HTTPS otomatis; hanya meneruskan ke `web` |
-| `web` | image app (`Dockerfile`: `npm ci` + `next build`, `next start`; tanpa `standalone` karena worker image app (Next.js `output: standalone`) migrasi memakai `tsx` dari image yang sama) | — | Menjalankan migrasi saat start (`scripts/migrate.ts`, kunci advisory agar sekali) |
+| *(host)* nginx | paket Ubuntu | 80, 443 | Sudah ada di VPS (dipakai bersama app lain); server block `pacey.web.id` + certbot meneruskan ke `127.0.0.1:3100` |
+| `web` | image app (`Dockerfile`: `npm ci` + `next build`, `next start`; tanpa `standalone` karena migrasi memakai `tsx` dari image yang sama) | `127.0.0.1:3100` | Menjalankan migrasi saat start (`scripts/migrate.ts`, kunci advisory agar sekali) |
 | `worker` | image app yang sama, perintah `node --import tsx worker/index.ts` | — | pg-boss |
 | `db` | postgres:16 | — | Volume persisten; hanya jaringan internal |
 | `9router` | image resmi 9Router | — | **Hanya jaringan internal**; dashboard diakses lewat SSH tunnel, tidak pernah diekspos |
 
-Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, worker ±200 MB, 9Router ±150 MB, Caddy ±50 MB → **±1,3 GB** dari 4 GB.
+Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, worker ±200 MB, 9Router ±150 MB → **±1,25 GB**. VPS 3,8 GB / 1 vCPU dipakai bersama app lain (±1 GB terpakai) → ditambah swap 2 GB sebagai pengaman OOM; build image dilakukan di GitHub Actions, bukan di VPS.
 
 ### 9.3 Backup
 
@@ -1348,7 +1349,7 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 
 | Kebutuhan | Implementasi |
 |---|---|
-| NFR-SEC-01 HTTPS & token terenkripsi | Caddy + HSTS; `token_enc` AES-256-GCM dengan kunci `APP_ENCRYPTION_KEY` (env, 32 byte), IV acak per nilai |
+| NFR-SEC-01 HTTPS & token terenkripsi | nginx + certbot + HSTS; `token_enc` AES-256-GCM dengan kunci `APP_ENCRYPTION_KEY` (env, 32 byte), IV acak per nilai |
 | NFR-SEC-02, BR-ADM-02 isolasi | RLS `force` di semua tabel pengguna; role `app_rls` tanpa `BYPASSRLS`; `app_system` hanya di worker untuk job lintas pengguna; `admin_list_users()` tanpa kolom kesehatan |
 | NFR-PRV-01 pengungkapan | Kebijakan privasi (R1) menyebut: lokasi data (Indonesia), penyedia LLM & negaranya, intervals.icu, BMKG/Open-Meteo, retensi |
 | NFR-PRV-02 minimalisasi ke LLM | Pembangun konteks per tugas (§ 3.4); daftar kolom yang dilarang dikirim diuji |

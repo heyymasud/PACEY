@@ -1,18 +1,11 @@
 # Produksi di VPS (arsitektur § 9.2). Rahasia di /opt/coach/.env (chmod 600).
+# VPS dipakai bersama app lain: nginx host memegang 80/443 dan meneruskan ke web di 127.0.0.1:3100.
 services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment: { DOMAIN: "${DOMAIN}" }
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-    depends_on: [web]
   web:
     image: ghcr.io/${GHCR_REPO}:latest
     restart: unless-stopped
     env_file: .env
+    ports: ["127.0.0.1:3100:3000"]
     depends_on: { db: { condition: service_healthy } }
   worker:
     image: ghcr.io/${GHCR_REPO}:latest
@@ -38,5 +31,4 @@ services:
     # Tanpa port publik; dashboard: ssh -L 20128:<ip-container>:20128 (arsitektur § 9.2)
 volumes:
   db-data:
-  caddy-data:
   9router-data:

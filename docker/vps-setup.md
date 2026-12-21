@@ -1,15 +1,29 @@
 # Provisi VPS (S0-09) — langkah pemilik
 
-Prasyarat: VPS Hostinger Indonesia ≥4 GB RAM, Ubuntu LTS, domain mengarah ke IP VPS, repo GitHub sudah di-push.
+VPS Hostinger (Ubuntu 22.04, 3,8 GB RAM, 1 vCPU) **dipakai bersama app lain** (livechat). nginx di host sudah memegang port 80/443, jadi PACEY tidak memasang reverse proxy sendiri: nginx meneruskan `pacey.web.id` ke container `web` di `127.0.0.1:3100`. Jangan mengubah atau me-restart container livechat.
 
-1. **SSH key saja**: salin kunci publik (`ssh-copy-id`), lalu di `/etc/ssh/sshd_config`: `PasswordAuthentication no`, `PermitRootLogin no`; `sudo systemctl restart ssh`.
-2. **Firewall**: `sudo ufw allow 22,80,443/tcp && sudo ufw enable`.
-3. **Update otomatis**: `sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades`.
-4. **Docker**: pasang Docker Engine + compose plugin (docs.docker.com/engine/install/ubuntu).
-5. **Folder app** `/opt/coach`: salin `docker/compose.yml`, `docker/Caddyfile`, `docker/db-init/`, dan `db/migrations/` → `/opt/coach/migrations/`.
-6. **`/opt/coach/.env`** (`chmod 600`): `DOMAIN`, `GHCR_REPO` (owner/repo), `POSTGRES_DB=coach`, `POSTGRES_USER=postgres`, `POSTGRES_PASSWORD`, `APP_OWNER_PASSWORD`, `APP_RLS_PASSWORD`, `APP_SYSTEM_PASSWORD`, `DATABASE_OWNER_URL`/`DATABASE_RLS_URL`/`DATABASE_SYSTEM_URL` (host `db`), `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL=https://<domain>`, `APP_ENCRYPTION_KEY` (`openssl rand -base64 32`). Semua kata sandi acak.
-7. **GitHub secrets**: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`; `docker login ghcr.io` di VPS bila paket GHCR privat.
-8. Push ke `main` → workflow `deploy` membangun image, push ke GHCR, `docker compose pull && up -d`.
-9. **Akun pemilik**: `docker compose exec -e OWNER_PASSWORD=… web node --import tsx scripts/create-owner.ts <email> <nama>`.
-10. **Monitor uptime** gratis (mis. UptimeRobot) ke `https://<domain>/api/health`, notifikasi email.
-11. Cek: `curl -I https://<domain>` memuat header `strict-transport-security`; `/api/health` 200.
+Prasyarat: record DNS `A @ → IP VPS` untuk `pacey.web.id` sudah aktif (`nslookup pacey.web.id`), SSH key sudah bisa login.
+
+1. **Swap 2 GB** (pengaman OOM):
+   ```bash
+   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+   echo '/swapfile none swap sw 0 0' >> /etc/fstab
+   sysctl vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/99-swap.conf
+   ```
+2. **User deploy** (dipakai GitHub Actions; tanpa kata sandi, anggota grup docker):
+   ```bash
+   adduser --disabled-password --gecos "" deploy && usermod -aG docker deploy
+   install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+   ```
+   Buat kunci khusus deploy di laptop (`ssh-keygen -t ed25519 -f ~/.ssh/pacey_deploy -N ""`), tambahkan isi `pacey_deploy.pub` ke `/home/deploy/.ssh/authorized_keys` (chmod 600, owner deploy).
+3. **SSH key saja**: setelah login kunci terbukti, di `/etc/ssh/sshd_config`: `PasswordAuthentication no` dan `PermitRootLogin prohibit-password`; `systemctl restart ssh`. Uji login di jendela baru sebelum menutup sesi lama.
+4. **Firewall**: `ufw` sudah aktif; pastikan `ufw allow 22,80,443/tcp`.
+5. **Update otomatis**: `apt install -y unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades`. Reboot ("System restart required") di waktu sepi — menghentikan livechat sebentar.
+6. **Folder app** `/opt/coach` (owner `deploy`): salin `docker/compose.yml`, `docker/db-init/`, dan `db/migrations/` → `/opt/coach/migrations/`.
+7. **`/opt/coach/.env`** (`chmod 600`, owner `deploy`): `GHCR_REPO=heyymasud/pacey`, `POSTGRES_DB=coach`, `POSTGRES_USER=postgres`, `POSTGRES_PASSWORD`, `APP_OWNER_PASSWORD`, `APP_RLS_PASSWORD`, `APP_SYSTEM_PASSWORD`, `DATABASE_OWNER_URL`/`DATABASE_RLS_URL`/`DATABASE_SYSTEM_URL` (host `db`), `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL=https://pacey.web.id`, `APP_ENCRYPTION_KEY` (`openssl rand -base64 32`). Semua kata sandi acak.
+8. **nginx + HTTPS**: salin `docker/nginx-pacey.conf` → `/etc/nginx/sites-available/pacey`, `ln -s` ke `sites-enabled`, `nginx -t && systemctl reload nginx`, lalu `certbot --nginx -d pacey.web.id` (pasang `certbot python3-certbot-nginx` bila belum ada).
+9. **GitHub secrets**: `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_KEY` (isi kunci privat `pacey_deploy`). Paket GHCR privat → `docker login ghcr.io` sebagai `deploy`.
+10. Merge `dev` → `main` (atas keputusan pemilik) → workflow `deploy` membangun image, push ke GHCR, `docker compose pull && up -d` di `/opt/coach`.
+11. **Akun pemilik**: `docker compose exec -e OWNER_PASSWORD=… web node --import tsx scripts/create-owner.ts <email> <nama>`.
+12. **Monitor uptime** gratis (mis. UptimeRobot) ke `https://pacey.web.id/api/health`, notifikasi email.
+13. Cek: `curl -I https://pacey.web.id` memuat `strict-transport-security`; `/api/health` 200.

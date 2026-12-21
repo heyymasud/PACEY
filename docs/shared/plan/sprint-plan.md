@@ -146,7 +146,7 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S0-06 | better-auth (`disableSignUp: true`, sesi di PostgreSQL) + `scripts/create-owner.ts` + halaman login | FR-ONB-01 | § 8.7, § 10.1 | M | S0-04, S0-12 |
 | S0-07 | Worker pg-boss: `tick` 5 menit + `singletonKey` + heartbeat + `GET /api/health` | BR-NTF-03, NFR-REL-01 | § 5, § 9.4 | S | S0-04 |
 | S0-08 | Verifikasi V-01…V-06 terhadap dokumentasi API intervals.icu; tulis hasilnya ke arsitektur § 4.1 (revisi dokumen bila berbeda) | C1, C2, NFR-API-01 | § 4.1 | S | — |
-| S0-09 | Provisi VPS: Ubuntu LTS, SSH key saja, `ufw` 22/80/443, Caddy HTTPS + HSTS, compose produksi, deploy dari GHCR, monitor uptime gratis ke `/api/health` | NFR-SEC-01 | § 9.1, § 9.2, § 9.4, § 10.1 | M | S0-03, S0-06, S0-07 |
+| S0-09 | Provisi VPS: Ubuntu LTS, SSH key saja, `ufw` 22/80/443, HTTPS + HSTS (nginx host + certbot, VPS bersama), compose produksi, deploy dari GHCR, monitor uptime gratis ke `/api/health` | NFR-SEC-01 | § 9.1, § 9.2, § 9.4, § 10.1 | M | S0-03, S0-06, S0-07 |
 
 **Sprint goal check:** buka domain produksi via HTTPS → login sebagai pemilik berhasil, pendaftaran publik ditolak; `/api/health` hijau; uji RLS lulus di CI; ASM-01 terbukti (screenshot grafik HR ride pemilik di intervals.icu); impor `@server/*` dari `src/widgets` ditolak ESLint dan impor antar-slice ditolak Steiger, di hook Claude Code, pre-commit, dan CI.
 
