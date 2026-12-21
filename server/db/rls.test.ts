@@ -42,6 +42,20 @@ test("menulis baris pengguna lain ditolak", async () => {
   ).rejects.toThrow(/row-level security/);
 });
 
+test("setiap tabel milik pengguna memakai RLS + force dan punya policy", async () => {
+  const { rows } = await getOwnerPool().query<{ relname: string; ok: boolean }>(
+    `select distinct c.relname, c.relrowsecurity and c.relforcerowsecurity and exists (select 1 from pg_policy p where p.polrelid = c.oid) as ok
+     from pg_class c join pg_attribute a on a.attrelid = c.oid
+     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and a.attname in ('user_id', 'owner_user_id') and not a.attisdropped`,
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.filter((r) => !r.ok).map((r) => r.relname)).toEqual([]);
+});
+
+test("role aplikasi tidak bisa mengubah riwayat migrasi", async () => {
+  await expect(withUser(userA, (trx) => sql`delete from schema_migration`.execute(trx))).rejects.toThrow(/permission denied/);
+});
+
 test("app_rls tidak bisa membaca tabel better-auth", async () => {
   await expect(withUser(userA, (trx) => sql`select * from "user"`.execute(trx))).rejects.toThrow(/permission denied/);
 });

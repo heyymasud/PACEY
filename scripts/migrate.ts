@@ -17,6 +17,8 @@ export async function migrate(): Promise<void> {
     const { runMigrations } = await getMigrations(auth.options);
     await runMigrations();
     await client.query("create table if not exists schema_migration (name text primary key, applied_at timestamptz not null default now())");
+    // Hak default (000_roles) memberi CRUD ke role aplikasi; riwayat migrasi hanya milik app_owner.
+    await client.query("revoke all on schema_migration from app_rls, app_system");
     const done = new Set((await client.query<{ name: string }>("select name from schema_migration")).rows.map((r) => r.name));
     const files = (await readdir(DIR)).filter((f) => f.endsWith(".sql") && !f.startsWith("000_") && !f.startsWith("006_")).sort();
     for (const file of files.filter((f) => !done.has(f))) {
