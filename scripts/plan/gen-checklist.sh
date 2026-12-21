@@ -18,11 +18,11 @@ Legenda status: `[ ]` belum mulai · `[~]` sedang dikerjakan · `[x]` SELESAI (s
 
 | Gerbang | Perintah |
 |---|---|
-| build | TBD — diisi di S0-03 (rencana: `npm run build`) |
-| typecheck | TBD — diisi di S0-03 (rencana: `npm run typecheck` = `tsc --noEmit`) |
-| lint | TBD — diisi di S0-10 (rencana: `npm run lint` = `eslint .`) |
-| arsitektur FSD | TBD — diisi di S0-10 (rencana: `npm run lint:fsd` = `steiger ./src`) |
-| test | TBD — diisi di S0-03 (rencana: `npm test` = `vitest run`) |
+| build | `npm run build` (= `next build`) |
+| typecheck | `npm run typecheck` (= `tsc --noEmit`) |
+| lint | `npm run lint` (= `eslint . --max-warnings 0`) |
+| arsitektur FSD | `npm run lint:fsd` (= `steiger ./src`) |
+| test | `npm test` (= `vitest run`; uji DB butuh `docker compose up -d db`) |
 
 **Aturan (berlaku untuk siapa pun yang mengerjakan, manusia atau AI):**
 
