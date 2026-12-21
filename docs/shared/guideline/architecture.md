@@ -418,15 +418,17 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 
 **Wajib diverifikasi terhadap dokumentasi API intervals.icu saat implementasi** (tidak boleh diasumsikan):
 
-| Kode | Hal yang diverifikasi |
-|---|---|
-| V-01 | URL authorize & token OAuth, format scope, masa berlaku token |
-| V-02 | Mekanisme verifikasi webhook (secret/signature) dan bentuk payload ACTIVITY_* |
-| V-03 | Nama field aktivitas: beban (training load), moving time, jarak, elevasi, jenis (Ride / MountainBikeRide / GravelRide / VirtualRide), nama perangkat, sumber |
-| V-04 | Endpoint & nama stream (`time`, `heartrate`, `velocity_smooth`) |
-| V-05 | Field wellness: CTL, ATL, resting HR, durasi tidur, berat |
-| V-06 | Endpoint baca & tulis zona HR di sport settings |
-| V-07 | Endpoint upload file (FIT/GPX) dan respons ID aktivitas (R1) |
+| Kode | Hal yang diverifikasi | Hasil verifikasi S0-08 (2026-12-21) | Status |
+|---|---|---|---|
+| V-01 | URL authorize & token OAuth, format scope, masa berlaku token | Authorize `https://intervals.icu/oauth/authorize?client_id&redirect_uri&scope&state`; token `POST https://intervals.icu/api/oauth/token` (form: client_id, client_secret, code; tukar ≤2 menit). Scope **dipisah koma** (`ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE`; WRITE mencakup READ). Respons berisi `access_token`, `scope`, `athlete.id`; header `Authorization: Bearer`. **Tanpa refresh token**; masa berlaku tidak didokumentasikan → tetap 401/403 = `terputus`. Cabut: `DELETE /api/v1/disconnect-app` (juga menghentikan webhook). PKCE S256 didukung. API key: Basic auth user `API_KEY`; athlete id `0` = pemilik key/token. Sumber: forum "Intervals.icu OAuth support" & "API access to Intervals.icu" | ✅ |
+| V-02 | Mekanisme verifikasi webhook (secret/signature) dan bentuk payload ACTIVITY_* | **Tidak terdokumentasi publik**: webhook dikonfigurasi di halaman "Manage App" OAuth app (butuh persetujuan app, S0-02); nama event, payload, dan secret/signature tidak ada di spec OpenAPI maupun forum. Desain tetap aman karena data selalu diambil ulang dari API (§ 10.2). **Diverifikasi ulang di S1-03** dari halaman Manage App setelah OAuth disetujui; sampai itu R0 memakai polling (mode API key) | ⏳ terblokir S0-02 |
+| V-03 | Nama field aktivitas: beban (training load), moving time, jarak, elevasi, jenis (Ride / MountainBikeRide / GravelRide / VirtualRide), nama perangkat, sumber | Skema `Activity` (spec OpenAPI `/api/v1/docs`): `icu_training_load`, `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `type` (string; nilai sepeda: Ride, MountainBikeRide, GravelRide, TrackRide, VirtualRide, EBikeRide, EMountainBikeRide), `device_name`, `source` (enum mis. STRAVA, HUAWEI, GARMIN_CONNECT, UPLOAD, MANUAL). Detail `GET /api/v1/activity/{id}`; daftar `GET /api/v1/athlete/{id}/activities?oldest&newest` | ✅ |
+| V-04 | Endpoint & nama stream (`time`, `heartrate`, `velocity_smooth`) | `GET /api/v1/activity/{id}/streams{ext}` (`?types=` larik string, tanpa enum). `heartrate` muncul di spec; `time` & `velocity_smooth` tidak terdokumentasi → dipastikan dengan respons nyata ride pemilik di S1-07 (fixture) | ⚠️ sebagian |
+| V-05 | Field wellness: CTL, ATL, resting HR, durasi tidur, berat | Skema `Wellness`: `ctl`, `atl`, `restingHR`, `sleepSecs`, `weight`. `GET /api/v1/athlete/{id}/wellness/{date}`; daftar `…/wellness?oldest&newest` | ✅ |
+| V-06 | Endpoint baca & tulis zona HR di sport settings | `GET /api/v1/athlete/{id}/sport-settings/{type}` (mis. `Ride`); `PUT …/sport-settings/{type}?recalcHrZones=true\|false` (parameter wajib). Field `hr_zones` (int[]), `lthr`, `max_hr` | ✅ |
+| V-07 | Endpoint upload file (FIT/GPX) dan respons ID aktivitas (R1) | Diverifikasi di R1 | — |
+
+**Batas resmi** (forum "API access"): API key 5000/hari & 2500/15 menit; OAuth app default 100 request **per pengguna per hari**; tambahan 10 request/detik per IP; 429 + `Retry-After`; header `X-RateLimit-Remaining`. Batas lunak `intervals.daily_soft_limit` = 90 dan token bucket 8/detik tetap di bawah batas ini. Cloudflare dapat memblok user-agent generik → klien mengirim `User-Agent` yang jelas.
 
 Semua pemanggilan dibungkus `server/intervals/client.ts` sehingga koreksi nama field cukup di satu tempat.
 
@@ -1320,8 +1322,8 @@ Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `ps
 | Service | Image | Port publik | Catatan |
 |---|---|---|---|
 | `caddy` | caddy | 80, 443 | HTTPS otomatis; hanya meneruskan ke `web` |
-| `web` | image app (Next.js `output: standalone`) | — | Menjalankan migrasi saat start (`scripts/migrate.ts`, kunci advisory agar sekali) |
-| `worker` | image app yang sama, perintah `node worker/index.js` | — | pg-boss |
+| `web` | image app (`Dockerfile`: `npm ci` + `next build`, `next start`; tanpa `standalone` karena worker image app (Next.js `output: standalone`) migrasi memakai `tsx` dari image yang sama) | — | Menjalankan migrasi saat start (`scripts/migrate.ts`, kunci advisory agar sekali) |
+| `worker` | image app yang sama, perintah `node --import tsx worker/index.ts` | — | pg-boss |
 | `db` | postgres:16 | — | Volume persisten; hanya jaringan internal |
 | `9router` | image resmi 9Router | — | **Hanya jaringan internal**; dashboard diakses lewat SSH tunnel, tidak pernah diekspos |
 

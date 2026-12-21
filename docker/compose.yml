@@ -1,0 +1,42 @@
+# Produksi di VPS (arsitektur § 9.2). Rahasia di /opt/coach/.env (chmod 600).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web]
+  web:
+    image: ghcr.io/${GHCR_REPO}:latest
+    restart: unless-stopped
+    env_file: .env
+    depends_on: { db: { condition: service_healthy } }
+  worker:
+    image: ghcr.io/${GHCR_REPO}:latest
+    restart: unless-stopped
+    env_file: .env
+    command: ["node", "--import", "tsx", "worker/index.ts"]
+    depends_on: [web]
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env
+    command: ["postgres", "-c", "shared_buffers=256MB"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+      - ./migrations:/migrations:ro
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 5s }
+  9router:
+    image: decolua/9router:0.6.3
+    restart: unless-stopped
+    environment: { DATA_DIR: /app/data }
+    volumes: [9router-data:/app/data]
+    # Tanpa port publik; dashboard: ssh -L 20128:<ip-container>:20128 (arsitektur § 9.2)
+volumes:
+  db-data:
+  caddy-data:
+  9router-data:
