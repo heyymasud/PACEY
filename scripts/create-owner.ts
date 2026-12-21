@@ -9,13 +9,19 @@ export async function createOwner(email: string, name: string, password: string)
   if (password.length < 8) throw new Error("Kata sandi pemilik minimal 8 karakter");
   const ctx = await auth.$context;
   const user = await ctx.internalAdapter.createUser({ email: email.toLowerCase(), name, emailVerified: true }, { method: "admin" });
-  await ctx.internalAdapter.linkAccount({
-    userId: user.id,
-    providerId: "credential",
-    accountId: user.id,
-    password: await ctx.password.hash(password),
-  });
-  await withUser(user.id, (trx) => trx.insertInto("athlete").values({ user_id: user.id, role: "admin" }).execute());
+  try {
+    await ctx.internalAdapter.linkAccount({
+      userId: user.id,
+      providerId: "credential",
+      accountId: user.id,
+      password: await ctx.password.hash(password),
+    });
+    await withUser(user.id, (trx) => trx.insertInto("athlete").values({ user_id: user.id, role: "admin" }).execute());
+  } catch (error) {
+    // Dua pool berbeda (app_owner & app_rls), jadi tidak bisa satu transaksi: hapus user agar skrip bisa diulang.
+    await ctx.internalAdapter.deleteUser(user.id);
+    throw error;
+  }
   return user.id;
 }
 
