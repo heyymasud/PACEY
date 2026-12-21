@@ -52,7 +52,9 @@ export function LoginForm() {
         return;
       }
       setPassword("");
-      setError(authError.status === 429 ? MESSAGES.tooMany : authError.status === 401 ? MESSAGES.invalid : MESSAGES.network);
+      // 400 = format email ditolak server; 401 = kredensial salah.
+      const invalid = authError.status === 400 || authError.status === 401;
+      setError(authError.status === 429 ? MESSAGES.tooMany : invalid ? MESSAGES.invalid : MESSAGES.network);
     } catch {
       setError(MESSAGES.network);
     }
