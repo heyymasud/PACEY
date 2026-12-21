@@ -5,7 +5,7 @@ import { closeDb, withUser } from "../server/db";
 import { logger } from "../server/logger";
 
 export async function createOwner(email: string, name: string, password: string): Promise<string> {
-  if (password.length < 12) throw new Error("Kata sandi pemilik minimal 12 karakter");
+  if (password.length < 8) throw new Error("Kata sandi pemilik minimal 8 karakter");
   const ctx = await auth.$context;
   const user = await ctx.internalAdapter.createUser({ email: email.toLowerCase(), name, emailVerified: true }, { method: "admin" });
   await ctx.internalAdapter.linkAccount({
