@@ -1,7 +1,16 @@
 // Butuh DB termigrasi.
-import { afterAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { closeDb, getOwnerPool } from "../db";
+import { createBoss, TICK } from "../jobs";
 import { checkHealth } from "./index";
+
+beforeAll(async () => {
+  // Antrean `tick` biasanya dibuat worker; di DB baru (CI) belum ada.
+  const boss = createBoss(process.env.DATABASE_SYSTEM_URL ?? "");
+  await boss.start();
+  await boss.createQueue(TICK);
+  await boss.stop({ graceful: false });
+});
 
 afterAll(() => closeDb());
 
