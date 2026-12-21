@@ -16,7 +16,7 @@ Prasyarat: record DNS `A @ → IP VPS` untuk `pacey.web.id` sudah aktif (`nslook
    install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
    ```
    Buat kunci khusus deploy di laptop (`ssh-keygen -t ed25519 -f ~/.ssh/pacey_deploy -N ""`), tambahkan isi `pacey_deploy.pub` ke `/home/deploy/.ssh/authorized_keys` (chmod 600, owner deploy).
-3. **SSH key saja**: setelah login kunci terbukti, di `/etc/ssh/sshd_config`: `PasswordAuthentication no` dan `PermitRootLogin prohibit-password`; `systemctl restart ssh`. Uji login di jendela baru sebelum menutup sesi lama.
+3. **SSH key saja — DITUNDA (keputusan pemilik 2026-12-22)**: VPS dipakai bersama livechat; login kata sandi tetap aktif agar tidak berdampak ke livechat. Diterapkan saat PACEY pindah ke VPS sendiri: `PasswordAuthentication no` (juga di `/etc/ssh/sshd_config.d/50-cloud-init.conf`, yang menimpa file utama) dan `PermitRootLogin prohibit-password`; cek dulu `grep Accepted /var/log/auth.log` tidak ada login `password`.
 4. **Firewall**: `ufw` sudah aktif; pastikan `ufw allow 22,80,443/tcp`.
 5. **Update otomatis**: `apt install -y unattended-upgrades && dpkg-reconfigure -plow unattended-upgrades`. Reboot ("System restart required") di waktu sepi — menghentikan livechat sebentar.
 6. **Folder app** `/opt/coach` (owner `deploy`): salin `docker/compose.yml`, `docker/db-init/`, dan `db/migrations/` → `/opt/coach/migrations/`.
