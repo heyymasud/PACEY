@@ -11,6 +11,7 @@
     "lint:fsd": "steiger ./src",
     "test": "vitest run",
     "worker": "node --env-file-if-exists=.env --import tsx worker/index.ts",
+    "create-owner": "node --env-file-if-exists=.env --import tsx scripts/create-owner.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
     "db:types": "kysely-codegen --url \"$DATABASE_OWNER_URL\" --out-file server/db/types.ts --exclude-pattern schema_migration"
   },
