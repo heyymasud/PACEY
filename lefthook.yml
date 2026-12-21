@@ -1,0 +1,9 @@
+# Pre-commit guardrail (arsitektur § 3.5). Perubahan hanya lewat task tersendiri yang disetujui pemilik.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: eslint
+      glob: "*.{ts,tsx,mjs}"
+      run: npx eslint --max-warnings 0 {staged_files}
+    - name: steiger
+      run: npx steiger ./src

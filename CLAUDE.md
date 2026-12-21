@@ -20,7 +20,7 @@
 
 ### Gerbang SELESAI (semua wajib sebelum task ditandai `[x]`)
 
-1. Semua perintah gerbang exit 0: build, typecheck, lint (ESLint), arsitektur (Steiger), test — perintahnya **TBD, diisi di task S0-03/S0-10** (rencana: `npm run build`, `npm run typecheck`, `npm run lint`, `npm run lint:fsd`, `npm test`).
+1. Semua perintah gerbang exit 0: `npm run build`, `npm run typecheck`, `npm run lint` (ESLint, `--max-warnings 0`), `npm run lint:fsd` (Steiger), `npm test` (Vitest; uji DB butuh `docker compose up -d db`).
 2. Tidak ada error baru dan tidak ada warning baru dibanding sebelum task.
 3. Setiap AC yang dikutip task diverifikasi **dengan dijalankan** (uji otomatis atau skenario yang benar-benar dijalankan), bukan disimpulkan dari membaca kode.
 4. Bukti dicatat di kolom `evidence:` checklist: perintah yang dijalankan + ringkasan hasil.
