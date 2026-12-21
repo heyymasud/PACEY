@@ -1,10 +1,16 @@
-# Produksi di VPS (arsitektur § 9.2). Rahasia di /opt/coach/.env (chmod 600).
+# Produksi di VPS (arsitektur § 9.2). Rahasia di /opt/coach/.env (chmod 600);
+# tiap service hanya menerima variabel yang dipakainya, dan compose gagal bila ada yang kosong (:?).
 # VPS dipakai bersama app lain: nginx host memegang 80/443 dan meneruskan ke web di 127.0.0.1:3100.
 services:
   web:
     image: ghcr.io/${GHCR_REPO}:latest
     restart: unless-stopped
-    env_file: .env
+    environment:
+      DATABASE_OWNER_URL: ${DATABASE_OWNER_URL:?}
+      DATABASE_RLS_URL: ${DATABASE_RLS_URL:?}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
     ports: ["127.0.0.1:3100:3000"]
     depends_on: { db: { condition: service_healthy } }
     # Sehat = server menjawab (status apa pun): migrasi di start sudah selesai. Bukan /api/health ok,
@@ -16,13 +22,22 @@ services:
   worker:
     image: ghcr.io/${GHCR_REPO}:latest
     restart: unless-stopped
-    env_file: .env
+    environment:
+      DATABASE_RLS_URL: ${DATABASE_RLS_URL:?}
+      DATABASE_SYSTEM_URL: ${DATABASE_SYSTEM_URL:?} # BYPASSRLS: hanya worker (arsitektur § 7)
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
     command: ["node", "--import", "tsx", "worker/index.ts"]
     depends_on: { web: { condition: service_healthy } }
   db:
     image: postgres:16
     restart: unless-stopped
-    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD:?}
+      APP_RLS_PASSWORD: ${APP_RLS_PASSWORD:?}
+      APP_SYSTEM_PASSWORD: ${APP_SYSTEM_PASSWORD:?}
     command: ["postgres", "-c", "shared_buffers=256MB"]
     volumes:
       - db-data:/var/lib/postgresql/data
