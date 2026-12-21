@@ -36,7 +36,9 @@ jobs:
           envs: GHCR_TOKEN,GHCR_USER
           # Token job hanya berlaku selama job; di-logout setelah pull.
           script: |
+            set -e
+            trap 'docker logout ghcr.io' EXIT
             cd /opt/coach
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            docker compose pull && docker compose up -d
-            docker logout ghcr.io
+            docker compose pull
+            docker compose up -d
