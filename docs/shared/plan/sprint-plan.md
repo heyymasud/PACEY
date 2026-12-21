@@ -20,6 +20,7 @@ type: plan
 |---|---|---|
 | 1.0 | 2026-12-21 | Versi awal: R0 dirinci per task (Sprint 0–8 + masa uji), R1 garis besar (4 sprint), R2 di backlog |
 | 1.1 | 2026-12-21 | Keputusan pemilik: frontend FSD (arsitektur v1.2, [Pedoman FSD](../../fsd_guideline.md)), backend `server/`; guardrail Steiger + ESLint + lefthook + hook Claude Code (task S0-10); desain UI/UX dengan impeccable (S0-11, S1-09, S1-10, DoR 6, DoD D8); gerbang `/code-audit` per task (D7) & per akhir sprint; risiko FSD & Steiger beta |
+| 1.2 | 2026-12-21 | Keputusan pemilik: arah visual (S1-09) dipindah ke Sprint 0 sebagai **S0-12**, sebelum halaman login (S0-06 kini bergantung pada S0-12); S1-10 bergantung pada S0-12 |
 
 ## 1. Metodologi & asumsi
 
@@ -93,7 +94,7 @@ NFR berikut tidak punya satu task tersendiri; diterapkan di setiap task yang men
 |---|---|---|
 | NFR-SEC-01, NFR-SEC-02 | S0-04, S0-05, S1-02, setiap tabel baru | S8-04 |
 | NFR-PRV-02, NFR-AIS-01 | S3-01, S3-02, S5-03, S7-01, S7-03 | S8-04 |
-| NFR-ACC-01, NFR-ACC-02, NFR-ACC-03, NFR-USA-02 | Setiap task UI (token warna di S1-09, komponen dasar termasuk "?" di S1-10) | S8-03 |
+| NFR-ACC-01, NFR-ACC-02, NFR-ACC-03, NFR-USA-02 | Setiap task UI (token warna di S0-12, komponen dasar termasuk "?" di S1-10) | S8-03 |
 | NFR-PRF-01, NFR-PRF-02, NFR-PRF-03 | S5-03, S3-04, S7-01 | S8-03 |
 | NFR-CMP-01 | Setiap task UI; push iOS di S5-05 | S8-03 |
 | NFR-API-01 | S1-01 dan semua task yang memanggil intervals.icu | S8-02 |
@@ -139,9 +140,10 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S0-03 | Scaffold repo: Next.js App Router + TypeScript strict + Tailwind v4 + ESLint + Vitest + pino; kerangka `app/` (re-export), `src/` layer FSD (`_app`, `_pages`, `widgets`, `features`, `entities`, `shared`), `server/`, `worker/`; alias `@/*` → `src/*`, `@server/*` → `server/*`; **isi perintah gerbang** di checklist & `CLAUDE.md`; CI GitHub Actions | C6, NFR-CMP-01 | § 1.3, § 3.1, § 9.4, Pedoman FSD § 1–2 | M | — |
 | S0-10 | Guardrail: `steiger.config.ts` (recommended + `fsd/no-wildcard-exports`, versi Steiger di-*pin*), `eslint.config.mjs` (batas `src`↔`server`, `any`, `ban-ts-comment`, `no-console`, hex warna, `check-file`, `exhaustive-deps`), `lefthook.yml` pre-commit, hook Claude Code PostToolUse di `.claude/settings.json`, langkah Steiger di CI. Bukti: satu file sengaja melanggar tiap aturan → ditolak di hook, pre-commit, dan CI; lalu dihapus | NFR-MNT-02, NFR-AIS-01 | § 3.5, Pedoman FSD § 6–7 | M | S0-03 |
 | S0-11 | `/impeccable init` → `PRODUCT.md` dari PRD (persona, platform PWA mobile-first, mode *Operate*, bahasa Indonesia, aksesibilitas) | NFR-ACC-01, NFR-USA-02 | § 3.6 | S | S0-03 |
+| S0-12 | Arah visual dengan impeccable (alur *new-work*) → `DESIGN.md` disetujui pemilik → `src/_app/styles/tokens.css` (Tailwind v4 `@theme`; pasangan teks/latar diuji kontras ≥4,5:1) → `/impeccable hooks on` | NFR-ACC-01, NFR-ACC-02 | § 3.6 | M | S0-11 |
 | S0-04 | Docker Compose lokal (`db`, `9router`) + `scripts/migrate.ts` (kunci advisory) + migrasi 000–005 + `kysely-codegen` + `withUser()`; uji RLS: tanpa `app.user_id` atau dengan pengguna lain → 0 baris | NFR-SEC-02, BR-ADM-02, NFR-MNT-01 | § 6, § 7, § 10.1 | M | S0-03 |
 | S0-05 | `server/config` (cache 60 detik, error jelas bila nilai T3 null) + `server/crypto` AES-256-GCM + uji | NFR-MNT-02, NFR-SEC-01 | § 3.1, § 10.1 | S | S0-04 |
-| S0-06 | better-auth (`disableSignUp: true`, sesi di PostgreSQL) + `scripts/create-owner.ts` + halaman login | FR-ONB-01 | § 8.7, § 10.1 | M | S0-04 |
+| S0-06 | better-auth (`disableSignUp: true`, sesi di PostgreSQL) + `scripts/create-owner.ts` + halaman login | FR-ONB-01 | § 8.7, § 10.1 | M | S0-04, S0-12 |
 | S0-07 | Worker pg-boss: `tick` 5 menit + `singletonKey` + heartbeat + `GET /api/health` | BR-NTF-03, NFR-REL-01 | § 5, § 9.4 | S | S0-04 |
 | S0-08 | Verifikasi V-01…V-06 terhadap dokumentasi API intervals.icu; tulis hasilnya ke arsitektur § 4.1 (revisi dokumen bila berbeda) | C1, C2, NFR-API-01 | § 4.1 | S | — |
 | S0-09 | Provisi VPS: Ubuntu LTS, SSH key saja, `ufw` 22/80/443, Caddy HTTPS + HSTS, compose produksi, deploy dari GHCR, monitor uptime gratis ke `/api/health` | NFR-SEC-01 | § 9.1, § 9.2, § 9.4, § 10.1 | M | S0-03, S0-06, S0-07 |
@@ -160,8 +162,7 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S1-06 | `wellness.fetch` (jam gowes −60 menit, ulang +2 jam; saat app dibuka maks 1×/30 menit) + baca CTL/ATL/beban/zona dari intervals.icu + hitung Kesegaran % | FR-DAT-02, FR-DAT-04, BR-DAT-03, BR-DAT-04, EC-DAT-07 | § 4.1, § 5 | M | S1-01, S0-07 |
 | S1-07 | `server/rules/hr-summary.ts` + uji dengan fixture stream ride nyata pemilik: detik bergerak, detik per zona, segmen di atas zona, `hr_quality` (`tidak_ada`/`rusak`/`ok`) | FR-DAT-05, BR-INS-01, EC-DAT-03 | § 3.3a | M | S1-03 |
 | S1-08 | `POST /api/sync` (cooldown 5 menit `SYNC_COOLDOWN`, `SYNC_DAILY_LIMIT`) | FR-DAT-10, BR-DAT-01 | § 4.1, § 8.1 | S | S1-04, S1-06 |
-| S1-09 | Arah visual dengan impeccable (alur *new-work*) → `DESIGN.md` disetujui pemilik → `src/_app/styles/tokens.css` (Tailwind v4 `@theme`; pasangan teks/latar diuji kontras ≥4,5:1) → `/impeccable hooks on` | NFR-ACC-01, NFR-ACC-02 | § 3.6 | M | S0-11 |
-| S1-10 | Komponen dasar `src/shared/ui` (tombol, kartu, badge label + ikon, `InfoTip` "?", banner status, field form, kerangka tata letak mobile-first) + `shared/config` (`ROUTES`, `EXTERNAL_URLS`) + `widgets/app-shell` (navigasi) | NFR-ACC-01, NFR-ACC-02, NFR-ACC-03, NFR-USA-02, FR-DSB-03 | § 3.6, Pedoman FSD § 4, § 6 | M | S1-09 |
+| S1-10 | Komponen dasar `src/shared/ui` (tombol, kartu, badge label + ikon, `InfoTip` "?", banner status, field form, kerangka tata letak mobile-first) + `shared/config` (`ROUTES`, `EXTERNAL_URLS`) + `widgets/app-shell` (navigasi) | NFR-ACC-01, NFR-ACC-02, NFR-ACC-03, NFR-USA-02, FR-DSB-03 | § 3.6, Pedoman FSD § 4, § 6 | M | S0-12 |
 
 **Sprint goal check:** pemilik gowes, lalu tanpa menyentuh app baris `activity` muncul ≤20 menit (jendela polling) dengan `hr_quality` & detik per zona terisi; tekan "Sync sekarang" dua kali berturut → kedua kalinya 429 `SYNC_COOLDOWN`; aktivitas yang sama lewat webhook + polling tersimpan satu kali; `api_usage` hari itu < 90; `DESIGN.md` disetujui dan halaman contoh komponen `shared/ui` lolos `/impeccable audit` di 375 px & desktop.
 
