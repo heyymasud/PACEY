@@ -7,12 +7,18 @@ services:
     env_file: .env
     ports: ["127.0.0.1:3100:3000"]
     depends_on: { db: { condition: service_healthy } }
+    # Sehat = server menjawab (status apa pun): migrasi di start sudah selesai. Bukan /api/health ok,
+    # karena itu menunggu tick worker (worker menunggu web → deadlock).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(()=>process.exit(0),()=>process.exit(1))"]
+      interval: 5s
+      start_period: 60s
   worker:
     image: ghcr.io/${GHCR_REPO}:latest
     restart: unless-stopped
     env_file: .env
     command: ["node", "--import", "tsx", "worker/index.ts"]
-    depends_on: [web]
+    depends_on: { web: { condition: service_healthy } }
   db:
     image: postgres:16
     restart: unless-stopped
