@@ -8,6 +8,10 @@
 - Teks UI berbahasa Indonesia; rute dari `ROUTES`, URL eksternal dari `EXTERNAL_URLS` (`@/shared/config`); warna & tipografi hanya dari token `src/_app/styles/tokens.css`; dilarang `console.*` di luar uji.
 - Desain UI: skill impeccable (`PRODUCT.md`, `DESIGN.md`, brief per layar di `docs/shared/design/briefs/`). Layar baru tidak dibangun sebelum briefnya disetujui pemilik.
 
+## Branch
+
+- Pengembangan di branch `dev`; `main` = produksi (push ke `main` memicu workflow `deploy`). Merge `dev` → `main` hanya saat VPS siap dan atas permintaan pemilik.
+
 ## Pelacakan sprint (WAJIB setiap sesi implementasi)
 
 - Tracker hidup: [docs/shared/plan/sprint-checklist.md](docs/shared/plan/sprint-checklist.md). Baca sebelum mulai bekerja; perbarui status & bukti setiap kali task berubah status.
