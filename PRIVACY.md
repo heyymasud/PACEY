@@ -23,7 +23,7 @@ Data **tidak dijual**, tidak dipakai untuk iklan, dan tidak dibagikan ke pihak l
 
 ## Pemrosesan AI eksternal dan transfer data
 
-Untuk menjawab dan menjelaskan, PACEY mengirim ringkasan data latihan dan isi percakapan ke **penyedia model AI eksternal**, yang servernya bisa berada di luar Indonesia. PACEY hanya memakai layanan AI berbayar yang ketentuannya **tidak melatih model dari data pengguna**. Data yang dikirim dibatasi pada yang dibutuhkan untuk jawaban itu.
+Untuk menjawab dan menjelaskan, PACEY mengirim ringkasan data latihan dan isi percakapan ke **penyedia model AI eksternal**, yang servernya bisa berada di luar Indonesia. Selama tahap awal (hanya pemilik), PACEY dapat memakai model AI gratis yang penyedianya **mungkin memakai data tersebut untuk melatih model**. Sebelum dibuka untuk pengguna lain, PACEY wajib beralih ke layanan AI berbayar yang ketentuannya **tidak melatih model dari data pengguna**. Data yang dikirim dibatasi pada yang dibutuhkan untuk jawaban itu.
 
 ## Penyimpanan dan keamanan
 
@@ -49,4 +49,4 @@ Buka issue di https://github.com/heyymasud/PACEY/issues atau hubungi pemilik PAC
 
 ## Summary (English)
 
-PACEY is a personal AI cycling coach, currently used by its owner and later by a small invited group. It reads activities, wellness and sport settings from intervals.icu via the official API with the scopes you grant, and writes HR/power zones back only after you approve them. Training summaries and chat messages are sent to an external paid AI model provider (servers may be outside Indonesia) whose terms forbid training on user data. Data is never sold or used for ads. Access tokens are encrypted at rest; all traffic uses HTTPS. Data is kept while the account is active; raw chat older than 12 months is deleted after summarisation; disconnecting or deleting the account removes all data within 30 days. Contact: https://github.com/heyymasud/PACEY/issues.
+PACEY is a personal AI cycling coach, currently used by its owner and later by a small invited group. It reads activities, wellness and sport settings from intervals.icu via the official API with the scopes you grant, and writes HR/power zones back only after you approve them. Training summaries and chat messages are sent to an external AI model provider (servers may be outside Indonesia). During the current owner-only stage this may be a free model whose provider may train on that data; before any other user is admitted, PACEY will switch to a paid provider whose terms forbid training on user data. Data is never sold or used for ads. Access tokens are encrypted at rest; all traffic uses HTTPS. Data is kept while the account is active; raw chat older than 12 months is deleted after summarisation; disconnecting or deleting the account removes all data within 30 days. Contact: https://github.com/heyymasud/PACEY/issues.
