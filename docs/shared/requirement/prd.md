@@ -779,7 +779,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 
 | ID | Asumsi | Jika salah |
 |---|---|---|
-| ASM-01 | Ride dari perangkat pemilik (Watch Fit 3) muncul di intervals.icu lengkap dengan grafik HR (T10) | Build R0 ditahan; cari jalur sync lain |
+| ASM-01 | Ride dari perangkat pemilik (Watch Fit 3) muncul di intervals.icu lengkap dengan grafik HR (T10) | Build R0 ditahan; cari jalur sync lain — **Terbukti 2026-12-21 lewat jalur lain:** sync bawaan Huawei Health → intervals.icu tidak menarik riwayat; aplikasi **Health Sync** (Android) mengirim ride lengkap dengan HR (rata-rata HR | Build R0 ditahan; cari jalur sync lain | Load terhitung). Jalur sync R0 = Huawei Health → Health Sync → intervals.icu |
 | ASM-02 | OAuth app intervals.icu disetujui sebelum R1 | R1 tertunda (multi-user wajib OAuth) |
 | ASM-03 | API Terms intervals.icu (31 Des 2026) tidak berubah merugikan selama R0–R1 | Tinjau ulang PRD |
 | ASM-04 | Endpoint BMKG publik tetap tersedia | Pakai Open-Meteo untuk prakiraan (non-komersial) |
