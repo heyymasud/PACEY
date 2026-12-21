@@ -445,7 +445,7 @@ VAPID key di env. Langganan di `push_subscription`. Setiap notifikasi **selalu**
 
 ## 5. Penjadwalan (worker)
 
-Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `athlete.timezone`, IANA, dari kota — BR-NTF-03) baru melewati suatu slot, lalu meng-enqueue job per pengguna dengan `singletonKey` = `jenis:user:tanggal` (tidak dobel).
+Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `athlete.timezone`, IANA, dari kota — BR-NTF-03) baru melewati suatu slot, lalu meng-enqueue job per pengguna dengan `singletonKey` = `jenis:user:tanggal` (tidak dobel; antrean per pengguna dibuat dengan policy `exclusive`, karena di pg-boss v12 `singletonKey` hanya menolak duplikat pada antrean ber-policy — temuan S0-07). Heartbeat worker = waktu selesai job `tick` terakhir (`pgboss.job`), dibaca `GET /api/health`.
 
 "Jam gowes" = `profile.ride_time` (jam pasti, langkah 30 menit, FR-ONB-08); bila null dipakai `ntf.default_ride_time` (05.30). Job "pagi" berjalan relatif terhadap jam ini, jadi untuk penggowes sore jatuh di sore hari. Zona waktu (`athlete.timezone`) disalin dari `wilayah.timezone` oleh `PUT /api/settings/profile` dalam transaksi yang sama (BR-NTF-03); default `Asia/Jakarta` sampai kelurahan diisi. `tick` juga menandai kartu aksi kedaluwarsa (§ 6.3).
 

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { getMigrations } from "better-auth/db/migration";
 import { auth } from "../server/auth";
 import { closeDb, getOwnerPool } from "../server/db";
+import { createBoss } from "../server/jobs";
 import { logger } from "../server/logger";
 
 const LOCK_KEY = 815_001;
@@ -30,6 +31,9 @@ export async function migrate(): Promise<void> {
         throw error;
       }
     }
+    const boss = createBoss(process.env.DATABASE_OWNER_URL ?? "", true);
+    await boss.start();
+    await boss.stop({ graceful: false });
     const { rowCount } = await client.query("select 1 from pg_namespace where nspname = 'pgboss'");
     if (rowCount) {
       await client.query(`grant usage on schema pgboss to app_rls, app_system;
