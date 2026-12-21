@@ -828,7 +828,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | ID | Pertanyaan | Dampak | Batas keputusan |
 |---|---|---|---|
 | ~~OQ-01~~ | ~~Penerapan perubahan zona HR~~ — **Selesai 2026-12-21:** ditulis ke pengaturan intervals.icu (scope SETTINGS:WRITE) | FR-DAT-06, BR-DAT-04 | — |
-| OQ-02 | Nama produk final (saat ini "AI Cycling Coach" = nama kerja) | Branding | Sebelum R1 |
+| OQ-02 | ~~Nama produk final~~ **Ditutup 2026-12-21: PACEY** (keputusan pemilik saat S0-11; tercatat di `PRODUCT.md`) | Branding | Selesai |
 | ~~OQ-03~~ | ~~Besaran penurunan beban minggu pemulihan~~ — **Selesai 2026-12-21:** 60% (angka awal T3) | BR-PRG-04 | — |
 | ~~OQ-04~~ | ~~Penurunan beban setelah mode jeda~~ — **Selesai 2026-12-21:** 80% / 60% / 50% untuk jeda ≤7 / 8–14 / >14 hari (angka awal T3) | BR-PRG-08 | — |
 | ~~OQ-05~~ | ~~Lama fase fondasi & bangun~~ — **Selesai 2026-12-21:** 4 + 4 minggu, lalu siklus bangun berulang (angka awal T3) | BR-PRG-11 | — |

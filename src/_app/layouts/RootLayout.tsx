@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "../styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "AI Cycling Coach",
-  description: "Pelatih sepeda berbasis AI",
+  title: "PACEY",
+  description: "PACEY — pelatih sepeda berbasis AI",
 };
 
 export function RootLayout({ children }: { children: ReactNode }) {
