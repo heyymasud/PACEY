@@ -475,7 +475,7 @@ Retry default pg-boss: 3× dengan backoff eksponensial; job gagal permanen terca
 
 Konvensi: semua tabel milik pengguna punya kolom `user_id text not null` (FK ke `"user".id` milik better-auth, `on delete cascade`) dan **RLS aktif**. Waktu disimpan `timestamptz`; tanggal lokal pengguna disimpan terpisah sebagai `date` bila dipakai untuk pencocokan (BR-PRG-15).
 
-Tabel `user`, `session`, `account`, `verification` dibuat dan dikelola **better-auth** (migrasi CLI-nya); tidak didefinisikan ulang di sini.
+Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **better-auth** (`getMigrations` dari `better-auth/db/migration`, dijalankan `scripts/migrate.ts`); tidak didefinisikan ulang di sini. Tabel sesi better-auth diberi nama `auth_session` (`session.modelName`) agar tidak bentrok dengan tabel latihan `session` (temuan S0-04).
 
 ### 6.1 Tabel inti (R0)
 
@@ -550,7 +550,7 @@ Sesi `diganti`, `terlewat`, `dibatalkan` tidak dicocokkan ke aktivitas. Aktivita
 
 ## 7. Migrasi SQL
 
-**Urutan setup database:** (1) superuser menjalankan `000_roles.sql`; (2) migrasi CLI better-auth membuat `user`, `session`, `account`, `verification` (dijalankan sebagai `app_owner`); (3) `scripts/migrate.ts` menjalankan 001 dst. sebagai `app_owner` (mencatat di tabel `schema_migration`); (4) pg-boss membuat skemanya sendiri (`pgboss`) saat worker pertama start, sebagai `app_owner`.
+**Urutan setup database:** (1) superuser menjalankan `000_roles.sql`; (2) `scripts/migrate.ts` (sebagai `app_owner`, di bawah kunci advisory) menjalankan migrasi better-auth yang membuat `user`, `auth_session`, `account`, `verification`, (3) lalu menjalankan 001 dst. sebagai `app_owner` (mencatat di tabel `schema_migration`); (4) pg-boss membuat skemanya sendiri (`pgboss`) saat worker pertama start, sebagai `app_owner`.
 
 Tiga role: `app_owner` (pemilik tabel, migrasi, better-auth), `app_rls` (dipakai web & worker untuk pekerjaan per pengguna; **tunduk RLS**), `app_system` (`BYPASSRLS`, dipakai **hanya oleh worker** untuk job lintas pengguna: `tick`, `activity.route`, `reconcile` penjadwalan, `retention.daily`, serta pemilik `admin_list_users()`). Koneksi better-auth (dan penerimaan undangan R1) memakai pool `app_owner` terpisah di web; `app_rls` tidak punya akses ke tabel better-auth.
 
@@ -563,6 +563,9 @@ create role app_rls login;
 create role app_system login bypassrls;
 grant usage, create on schema public to app_owner;
 grant usage on schema public to app_rls, app_system;
+-- Ekstensi butuh superuser; pg-boss membuat skema `pgboss` sendiri sebagai app_owner → butuh CREATE di database (temuan S0-04)
+create extension if not exists pgcrypto;
+do $$ begin execute format('grant create on database %I to app_owner', current_database()); end $$;
 -- Hak default: setiap tabel/sekuens yang dibuat app_owner (termasuk migrasi 006 di R1) otomatis dapat dipakai
 alter default privileges for role app_owner in schema public
   grant select, insert, update, delete on tables to app_rls, app_system;
@@ -573,8 +576,7 @@ alter default privileges for role app_owner in schema public
 ### 001_core.sql
 
 ```sql
--- 001_core.sql — tabel inti profil & koneksi (R0)
-create extension if not exists pgcrypto;
+-- 001_core.sql — tabel inti profil & koneksi (R0); ekstensi pgcrypto dibuat di 000_roles.sql
 
 create table athlete (
   user_id         text primary key references "user"(id) on delete cascade,
@@ -973,8 +975,8 @@ create policy write_own_fuel on fuel_item for all
 -- Hak role aplikasi. Hak default (000_roles) sudah memberi CRUD ke app_rls & app_system untuk tabel baru.
 -- Persempit untuk app_rls:
 revoke insert, update, delete on config_value, wilayah from app_rls;                  -- hanya app_owner (psql via SSH tunnel)
-revoke all on "user", session, account, verification from app_rls;                    -- tabel better-auth: hanya pool app_owner
-revoke all on "user", session, account, verification from app_system;
+revoke all on "user", auth_session, account, verification from app_rls;                    -- tabel better-auth: hanya pool app_owner
+revoke all on "user", auth_session, account, verification from app_system;
 grant select (id, email) on "user" to app_system;                                     -- untuk admin_list_users() (R1)
 -- Skema antrean pg-boss (dibuat oleh app_owner saat worker pertama start):
 --   grant usage on schema pgboss to app_rls, app_system;

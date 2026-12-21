@@ -9,7 +9,7 @@ const rel = relative(process.cwd(), file).replaceAll("\\", "/");
 
 if (/\.(ts|tsx)$/.test(rel) && !rel.startsWith("..") && !rel.startsWith("node_modules/")) {
   const run = (cmd) => spawnSync(cmd, { shell: true, encoding: "utf8" });
-  const checks = [run(`npx eslint --max-warnings 0 "${rel}"`)];
+  const checks = [run(`npx eslint --no-warn-ignored --max-warnings 0 "${rel}"`)];
   if (rel.startsWith("src/")) checks.push(run("npx steiger ./src"));
   const failed = checks.filter((r) => r.status !== 0);
   if (failed.length > 0) {

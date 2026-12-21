@@ -1,0 +1,47 @@
+// Uji isolasi RLS (NFR-SEC-02, BR-ADM-02). Butuh: docker compose up -d db && npm run db:migrate
+import { randomUUID } from "node:crypto";
+import { sql } from "kysely";
+import pg from "pg";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { closeDb, getOwnerPool, withUser } from "./index";
+
+const userA = `rls-a-${randomUUID()}`;
+const userB = `rls-b-${randomUUID()}`;
+
+beforeAll(async () => {
+  for (const id of [userA, userB]) {
+    await getOwnerPool().query(
+      `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ($1, $1, $1 || '@uji.local', false, now(), now())`,
+      [id],
+    );
+    await withUser(id, (trx) => trx.insertInto("athlete").values({ user_id: id }).execute());
+  }
+});
+
+afterAll(async () => {
+  await getOwnerPool().query(`delete from "user" where id = any($1)`, [[userA, userB]]);
+  await closeDb();
+});
+
+test("pengguna hanya melihat barisnya sendiri", async () => {
+  const rows = await withUser(userB, (trx) => trx.selectFrom("athlete").select("user_id").execute());
+  expect(rows.map((r) => r.user_id)).toEqual([userB]);
+});
+
+test("tanpa app.user_id → 0 baris", async () => {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_RLS_URL });
+  await client.connect();
+  const { rowCount } = await client.query("select * from athlete");
+  await client.end();
+  expect(rowCount).toBe(0);
+});
+
+test("menulis baris pengguna lain ditolak", async () => {
+  await expect(
+    withUser(userA, (trx) => trx.insertInto("profile").values({ user_id: userB }).execute()),
+  ).rejects.toThrow(/row-level security/);
+});
+
+test("app_rls tidak bisa membaca tabel better-auth", async () => {
+  await expect(withUser(userA, (trx) => sql`select * from "user"`.execute(trx))).rejects.toThrow(/permission denied/);
+});

@@ -1,0 +1,48 @@
+import { Kysely, PostgresDialect, sql, type Transaction } from "kysely";
+import pg from "pg";
+import type { DB } from "./types";
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Env ${name} belum diisi`);
+  return value;
+}
+
+function createDb(urlEnv: string): Kysely<DB> {
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: requireEnv(urlEnv), max: 5 }) }) });
+}
+
+let rlsDb: Kysely<DB> | undefined;
+let systemDb: Kysely<DB> | undefined;
+let ownerPool: pg.Pool | undefined;
+
+/** Pool app_rls (tunduk RLS). Pakai hanya lewat withUser(). */
+function getRlsDb(): Kysely<DB> {
+  rlsDb ??= createDb("DATABASE_RLS_URL");
+  return rlsDb;
+}
+
+/** Pool app_system (BYPASSRLS) — hanya untuk job worker lintas pengguna (arsitektur § 7). */
+export function getSystemDb(): Kysely<DB> {
+  systemDb ??= createDb("DATABASE_SYSTEM_URL");
+  return systemDb;
+}
+
+/** Pool app_owner — hanya untuk better-auth. */
+export function getOwnerPool(): pg.Pool {
+  ownerPool ??= new pg.Pool({ connectionString: requireEnv("DATABASE_OWNER_URL"), max: 5 });
+  return ownerPool;
+}
+
+/** Jalankan fn dalam transaksi dengan app.user_id terpasang, sehingga RLS membatasi ke baris pengguna itu. */
+export function withUser<T>(userId: string, fn: (trx: Transaction<DB>) => Promise<T>): Promise<T> {
+  return getRlsDb().transaction().execute(async (trx) => {
+    await sql`select set_config('app.user_id', ${userId}, true)`.execute(trx);
+    return fn(trx);
+  });
+}
+
+export async function closeDb(): Promise<void> {
+  await Promise.all([rlsDb?.destroy(), systemDb?.destroy(), ownerPool?.end()]);
+  rlsDb = systemDb = ownerPool = undefined;
+}

@@ -11,7 +11,7 @@ const SRC_IMPORT = { group: ["@/*", "**/src", "**/src/*"], message: "server/ dan
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "db/types.ts"]),
+  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "server/db/types.ts"]),
   {
     plugins: { "check-file": checkFile },
     rules: {
