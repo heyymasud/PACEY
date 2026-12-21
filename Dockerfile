@@ -1,9 +1,11 @@
 # Satu image untuk web & worker (arsitektur § 9.2).
 FROM node:24-slim
 WORKDIR /app
-COPY package.json package-lock.json ./
+RUN chown node:node /app
+USER node
+COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
-COPY . .
+COPY --chown=node:node . .
 # Build tidak menyentuh DB; pool hanya dibuat (belum tersambung) saat modul auth dimuat.
 RUN DATABASE_OWNER_URL=postgres://build@localhost/none npm run build
 ENV NODE_ENV=production
