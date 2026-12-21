@@ -6,3 +6,5 @@ node_modules/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+.impeccable/review/
+.impeccable/direction-payload.json

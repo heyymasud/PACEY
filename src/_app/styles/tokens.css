@@ -1,3 +1,44 @@
-/* Satu-satunya sumber warna & tipografi (Tailwind v4 @theme). Diisi dari DESIGN.md di S1-09. */
-@theme {
+/* PACEY — dunia "Layar Data Bike Computer". Satu-satunya sumber warna & tipografi.
+   Terang = layar LCD transflektif di bawah matahari; gelap = layar dengan lampu latar sebelum subuh.
+   Kontras teks diuji ≥4,5:1 di kedua mode (lihat DESIGN.md). */
+:root {
+  color-scheme: light dark;
+  --c-ground: #e6e9e2;   /* kaca LCD */
+  --c-field: #f3f5f0;    /* bidang data */
+  --c-ink: #0b0c0d;      /* segmen tinta */
+  --c-muted: #4b5149;    /* label field (7,0:1 di ground) */
+  --c-rule: #7d847a;     /* garis grid field (≥3:1 di ground & field, WCAG 1.4.11) */
+  --c-accent: #ff5a1f;   /* aksi utama saja */
+  --c-on-accent: #0b0c0d;
+  --c-danger: #a3241c;   /* error (6,4:1 di field) */
 }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-ground: #0b0c0d;
+    --c-field: #151719;
+    --c-ink: #e9ece6;
+    --c-muted: #a1a79d;  /* 7,4:1 di field */
+    --c-rule: #6b7169;   /* ≥3:1 di ground & field */
+    --c-accent: #ff6a33;
+    --c-on-accent: #0b0c0d;
+    --c-danger: #ff8a7a;
+  }
+}
+
+@theme inline {
+  --color-ground: var(--c-ground);
+  --color-field: var(--c-field);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-rule: var(--c-rule);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-danger: var(--c-danger);
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-data: var(--font-barlow-condensed), var(--font-barlow), system-ui, sans-serif;
+}
+
+/* Permukaan browser ikut dunia: seleksi, caret, fokus, angka tabular. */
+::selection { background: var(--c-ink); color: var(--c-ground); }
+html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-accent); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }

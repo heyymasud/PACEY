@@ -2,7 +2,7 @@
 title: Brief layar — Login (`/masuk`)
 domain: shared
 type: design-brief
-status: menunggu persetujuan pemilik
+status: disetujui pemilik 2026-12-21
 ---
 
 # Brief: Login (`/masuk`) — PACEY

@@ -5,5 +5,5 @@ import { getOwnerPool } from "../db";
 export const auth = betterAuth({
   database: getOwnerPool(),
   emailAndPassword: { enabled: true, disableSignUp: true },
-  session: { modelName: "auth_session" },
+  session: { modelName: "auth_session", expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 }, // 30 hari, diperpanjang saat dipakai
 });
