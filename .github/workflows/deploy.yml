@@ -20,8 +20,15 @@ jobs:
       - uses: docker/build-push-action@v6
         with: { push: true, tags: "${{ steps.img.outputs.name }}:latest" }
       - uses: appleboy/ssh-action@v1
+        env: { GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GHCR_USER: "${{ github.actor }}" }
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          script: cd /opt/coach && docker compose pull && docker compose up -d
+          envs: GHCR_TOKEN,GHCR_USER
+          # Token job hanya berlaku selama job; di-logout setelah pull.
+          script: |
+            cd /opt/coach
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker compose pull && docker compose up -d
+            docker logout ghcr.io
