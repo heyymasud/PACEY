@@ -22,7 +22,7 @@ export const oauthStartGET = withSession(async () => {
 });
 
 function redirectToApp(result: "berhasil" | "gagal"): Response {
-  return Response.redirect(new URL(`${ROUTES.today}?koneksi=${result}`, requireEnv("BETTER_AUTH_URL")), 302);
+  return Response.redirect(new URL(`${ROUTES.home}?koneksi=${result}`, requireEnv("BETTER_AUTH_URL")), 302);
 }
 
 export const oauthCallbackGET = withSession(async (userId, request) => {

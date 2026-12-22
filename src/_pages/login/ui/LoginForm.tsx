@@ -20,7 +20,7 @@ type FieldErrors = { email?: string; password?: string };
 
 export function LoginForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"), ROUTES.today);
+  const next = safeNext(useSearchParams().get("next"), ROUTES.home);
   const emailRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
