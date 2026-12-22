@@ -1338,7 +1338,7 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 
 ### 9.4 CI/CD & observabilitas
 
-- **CI (GitHub Actions)** pada setiap push: `tsc --noEmit`, `eslint .`, `steiger ./src`, `vitest run`, `next build` (§ 3.5). Di `main`: build image → push GHCR → SSH ke VPS → `docker compose pull && docker compose up -d`.
+- **CI (GitHub Actions)** pada setiap push: `tsc --noEmit`, `eslint .`, `steiger ./src`, `vitest run`, `next build` (§ 3.5). Di `main`: build image dari commit yang lolos CI (hanya bila masih ujung `main`) → push GHCR → SSH ke VPS (host key di-pin) → `docker compose pull && docker compose up -d`.
 - **Log**: pino JSON; level `info` untuk job selesai, `error` untuk job gagal permanen, panggilan eksternal gagal, dan pelanggaran validator AI.
 - **Health**: `GET /api/health` (DB tersambung, worker heartbeat < 10 menit) dipantau layanan uptime eksternal gratis; gangguan → email ke pemilik.
 - **Metrik produk**: dihitung dari tabel (`session_assessment`, `rating`, `wellness`, `safety_alert`, `ai_call`) lewat `/api/metrics/summary` — tidak perlu sistem analitik terpisah.

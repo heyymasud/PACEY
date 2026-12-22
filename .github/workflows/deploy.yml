@@ -19,38 +19,52 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ github.event.workflow_run.head_sha }}" }
+      # Dua push berdekatan: hanya commit terbaru main yang di-deploy, agar versi lama tidak menimpa yang baru.
+      - id: tip
+        env: { HEAD_SHA: "${{ github.event.workflow_run.head_sha }}" }
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          [ "$tip" = "$HEAD_SHA" ] && echo "deploy=true" >> "$GITHUB_OUTPUT" || echo "::notice::$HEAD_SHA bukan lagi ujung main ($tip); deploy dilewati"
       - id: img
+        if: steps.tip.outputs.deploy == 'true'
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      # Action pihak ketiga di-pin ke SHA (tag bisa dipindah).
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        if: steps.tip.outputs.deploy == 'true'
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        if: steps.tip.outputs.deploy == 'true'
         with:
+          # Wajib: tanpa context, action membangun github.sha (ujung main), bukan commit yang di-checkout.
+          context: .
           push: true
           # Tag SHA untuk rollback; compose memakai :latest.
           tags: |
             ${{ steps.img.outputs.name }}:latest
             ${{ steps.img.outputs.name }}:${{ github.event.workflow_run.head_sha }}
-      # Action yang memegang kunci SSH di-pin ke SHA (tag bisa dipindah).
-      - uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          source: docker/compose.yml
-          target: /opt/coach
-          strip_components: 1
-      - uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        env: { GHCR_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GHCR_USER: "${{ github.actor }}" }
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER
-          # Token job hanya berlaku selama job; di-logout setelah pull.
-          script: |
+      - name: deploy ke VPS
+        if: steps.tip.outputs.deploy == 'true'
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          # Host key publik VPS (bukan rahasia); koneksi ditolak bila berbeda. VPS diganti → perbarui (docker/vps-setup.md).
+          VPS_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkK95Ozj1GVcxPP2p2sCIfnEu8jpyXWCQg+jj29Njev
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP"
+          trap 'rm -f key' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > key
+          echo "pacey-vps $VPS_HOST_KEY" > known_hosts
+          opts=(-i key -o BatchMode=yes -o HostKeyAlias=pacey-vps -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519)
+          scp "${opts[@]}" "$GITHUB_WORKSPACE/docker/compose.yml" "$VPS:/opt/coach/compose.yml"
+          # Token lewat stdin dan hanya berlaku selama job; di-logout setelah pull.
+          printf '%s' "$GHCR_TOKEN" | ssh "${opts[@]}" "$VPS" "
             set -e
             trap 'docker logout ghcr.io' EXIT
             cd /opt/coach
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker login ghcr.io -u '$GHCR_USER' --password-stdin
             docker compose pull
             docker compose up -d
+          "
