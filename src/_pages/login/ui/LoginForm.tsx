@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { safeNext } from "@/shared/lib";
+import { Button, TextField } from "@/shared/ui";
 
 const MESSAGES = {
   invalid: "Email atau kata sandi salah.",
@@ -63,43 +64,29 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="border border-rule bg-field">
-        <label className="block px-4 pt-3 pb-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
-          <span className="block text-xs font-semibold tracking-wider text-muted uppercase">Email</span>
-          <input
-            ref={emailRef}
-            type="email"
-            name="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={fieldErrors.email ? true : undefined}
-            aria-describedby={fieldErrors.email ? "email-error" : undefined}
-            className="mt-1 h-11 w-full bg-transparent font-data text-2xl font-semibold text-ink outline-none"
-          />
-          {fieldErrors.email && (
-            <span id="email-error" className="block pb-1 text-sm text-danger">{fieldErrors.email}</span>
-          )}
-        </label>
-        <div className="border-t border-rule px-4 pt-3 pb-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
-          <label htmlFor="password" className="block text-xs font-semibold tracking-wider text-muted uppercase">
-            Kata sandi
-          </label>
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={fieldErrors.password ? true : undefined}
-              aria-describedby={fieldErrors.password ? "password-error" : undefined}
-              className="h-11 min-w-0 flex-1 bg-transparent font-data text-2xl font-semibold text-ink outline-none"
-            />
+      <div>
+        <TextField
+          ref={emailRef}
+          label="Email"
+          type="email"
+          name="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={fieldErrors.email}
+        />
+        <TextField
+          label="Kata sandi"
+          type={showPassword ? "text" : "password"}
+          name="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          trailing={
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
@@ -109,11 +96,8 @@ export function LoginForm() {
             >
               {showPassword ? <EyeOff aria-hidden size={22} /> : <Eye aria-hidden size={22} />}
             </button>
-          </div>
-          {fieldErrors.password && (
-            <span id="password-error" className="block pb-1 text-sm text-danger">{fieldErrors.password}</span>
-          )}
-        </div>
+          }
+        />
       </div>
 
       <div aria-live="assertive">
@@ -125,24 +109,12 @@ export function LoginForm() {
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-14 w-full bg-accent font-data text-2xl font-bold tracking-wide text-on-accent uppercase transition-transform active:translate-y-px disabled:cursor-wait"
-      >
-        {pending ? "Masuk…" : "Masuk"}
-      </button>
+      <Button type="submit" variant="utama" pendingLabel={pending && "Masuk…"}>Masuk</Button>
 
       <div>
-        <button
-          type="button"
-          onClick={() => setShowHelp((v) => !v)}
-          aria-expanded={showHelp}
-          aria-controls="forgot-help"
-          className="min-h-11 text-base font-medium text-ink underline underline-offset-4"
-        >
+        <Button variant="teks" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-controls="forgot-help">
           Lupa kata sandi?
-        </button>
+        </Button>
         {showHelp && (
           <p id="forgot-help" className="text-base text-muted">
             Hubungi pemilik PACEY untuk mengatur ulang kata sandi.

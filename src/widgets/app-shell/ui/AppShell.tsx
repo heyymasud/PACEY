@@ -1,0 +1,19 @@
+import type { ReactNode } from "react";
+import { MainNav } from "./MainNav";
+
+const CONTENT_ID = "konten";
+
+/** Kerangka semua layar setelah login: navigasi dan kolom baca. */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <a href={`#${CONTENT_ID}`} className="sr-only z-20 bg-ink font-semibold text-ground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3">
+        Lewati ke konten
+      </a>
+      <MainNav />
+      <main id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[40rem] px-5 pt-8 pb-28 outline-none lg:mx-0 lg:px-10 lg:pb-16">
+        {children}
+      </main>
+    </div>
+  );
+}

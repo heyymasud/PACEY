@@ -101,7 +101,7 @@ Palet netral abu-hijau LCD dengan satu aksen oranye sinyal; semua nilai hanya da
 
 **The Kontras Rule.** Teks ≥4,5:1; garis grid dan komponen non-teks ≥3:1 terhadap ground dan field, di terang dan gelap.
 
-**Keputusan terbuka (S1-10/S3):** warna untuk level keselamatan, label kepatuhan, dan zona HR **belum didefinisikan**. Jangan memakai `danger`, `accent`, atau hex baru untuk itu sebelum keputusan diambil dan token ditambahkan ke `tokens.css`.
+**The Tinta Saja Rule** (keputusan pemilik 2026-12-22). Level keselamatan, label kepatuhan, dan zona HR tidak punya warna sendiri: dibedakan lewat ikon, teks, dan ketebalan garis tinta (Perhatian 2px, Istirahat 4px); Bendera merah = blok tinta terbalik penuh. `danger` hanya untuk galat, `accent` hanya untuk aksi utama.
 
 ## Typography
 
@@ -142,6 +142,18 @@ Sudut siku (0px) di semua elemen. Bentuk dibangun dari garis 1px warna `rule`, p
 - **Hover / Focus / Active:** fokus = outline tinta global; ditekan = turun 1px; `disabled` saat proses, label berganti "Masuk…".
 - **Tautan/teks:** Barlow 500 `ink` bergaris bawah (offset 4px), tinggi minimal 44px.
 - **Ikon:** area 44×44, ikon lucide-react 22px `muted`, hover `ink`; wajib `aria-label`.
+
+- **Biasa:** garis 1px `currentColor`, Barlow 600, tinggi min 48px; mewarisi warna sekitarnya sehingga terbaca di blok terbalik.
+
+### Status & data (`src/shared/ui`)
+- **StatusBanner:** ikon + judul Barlow Condensed + penjelasan + aksi; nada info, perhatian, istirahat, bahaya, galat.
+- **Badge:** ikon + teks, garis tinta; `strong` = terbalik.
+- **DataField:** label lalu nilai 2.25rem + satuan; data kosong berupa kalimat, bukan 0. Field bersebelahan berbagi satu garis.
+- **InfoTip:** nama awam + "?" (target 44px) yang membuka istilah teknis di tempat; Esc menutup.
+- **Panel:** bidang data bergaris; panel berurutan berbagi garis, tidak disarangkan.
+
+### Navigation (`src/widgets/app-shell`)
+- Bilah bawah di HP, kolom kiri ≥1024px; empat tujuan ikon + teks. Aktif = blok tinta terbalik + `aria-current`.
 
 ### Inputs / Fields
 - **Style:** bingkai `rule` 1px di atas latar `field`; label kapital `muted`, input transparan Barlow Condensed 600 1.5rem, tinggi 44px.

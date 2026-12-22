@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import type { ReactNode } from "react";
 import "../styles/globals.css";
@@ -20,10 +20,13 @@ export const metadata: Metadata = {
   description: "PACEY — pelatih sepeda berbasis AI",
 };
 
+/** `cover` membuat env(safe-area-inset-*) terisi di iPhone (navigasi bawah). */
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={`${barlow.variable} ${barlowCondensed.variable}`}>
-      <body className="min-h-dvh bg-ground font-sans text-ink antialiased">
+      <body className="min-h-dvh bg-ground pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink antialiased">
         {children}
       </body>
     </html>
