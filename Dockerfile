@@ -10,5 +10,5 @@ COPY --chown=node:node . .
 RUN DATABASE_OWNER_URL=postgres://build@localhost/none npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
-# web: migrasi (kunci advisory) lalu start; worker menimpa CMD di compose.
-CMD ["sh", "-c", "node --import tsx scripts/migrate.ts && npx next start -p 3000"]
+# web: migrasi (kunci advisory) lalu start; `exec` agar next menerima SIGTERM dan berhenti bersih. Worker menimpa CMD di compose.
+CMD ["sh", "-c", "node --import tsx scripts/migrate.ts && exec node node_modules/next/dist/bin/next start -p 3000"]
