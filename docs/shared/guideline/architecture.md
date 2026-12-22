@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.4 |
+| Versi dokumen | 1.5 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -21,6 +21,7 @@ type: guideline
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
 | 1.3 | 2026-12-22 | S0-09: VPS dipakai bersama app lain (livechat) — reverse proxy = **nginx host** yang sudah ada + certbot (bukan Caddy); `web` di `127.0.0.1:3100`; VPS 3,8 GB / 1 vCPU + swap 2 GB; domain `pacey.web.id` |
+| 1.5 | 2026-12-22 | Ride yang dihitung ulang intervals.icu diproses lagi (`analyzed` > `processed_at`) dan ride yang dihapus di sana ikut dihapus setelah API menjawab 404; rekonsiliasi memeriksa 42 hari; webhook wellness & sport settings ternyata tersedia |
 | 1.4 | 2026-12-22 | Sprint 1: impor riwayat = 3 request (ringkasan HR hanya 7 hari terakhir), zona HR & penanda impor disimpan di `connection` (migrasi 005b), jeda rekaman `hr.max_sample_gap_s`, V-02 dari cookbook resmi, batas keras 100 request, penundaan job, `scripts/connect-intervals.ts`, `AppShell` sebagai layout route group `(app)` |
 | 1.2 | 2026-12-21 | Keputusan pemilik: frontend Feature-Sliced Design v2.1 di `src/` (layer `_app`/`_pages`), backend dipindah dari `lib/` ke `server/` di luar FSD; § 3.5 guardrail (Steiger, ESLint, lefthook, hook Claude Code, `/code-audit`); § 3.6 desain UI/UX dengan impeccable; pemetaan modul § 3.2 ke slice FSD; CI menambah Steiger & build; status disetujui |
 
@@ -29,7 +30,7 @@ type: guideline
 | OQ PRD | Keputusan | Alasan |
 |---|---|---|
 | OQ-01 | Perubahan zona HR yang disetujui pengguna **ditulis ke pengaturan zona intervals.icu** (scope `SETTINGS:WRITE`) | BR-DAT-04 mengambil metrik dari intervals.icu; bila zona hanya di app, beban & waktu-per-zona intervals.icu memakai zona lama dan tidak konsisten dengan penilaian app |
-| OQ-07 | Wellness diambil **2× sebelum jam gowes** (−60 menit + ulang 2 jam kemudian bila data belum masuk) **+ saat app dibuka** (maks 1× per 30 menit) | Tidak ada webhook wellness; ±10 request/hari, jauh di bawah batas 100 (C2) |
+| OQ-07 | Wellness diambil **2× sebelum jam gowes** (−60 menit + ulang 2 jam kemudian bila data belum masuk) **+ saat app dibuka** (maks 1× per 30 menit) | Webhook wellness ada di formulir OAuth tetapi belum dipakai; ±10 request/hari, jauh di bawah batas 100 (C2) |
 | OQ-03/04/05 | Angka awal program ditetapkan pemilik (PRD v1.2 BR-PRG-04/08/11/16) dan disimpan di `config_value` | Membuka blokir penyusunan program R0 |
 | Polling | Jendela polling **05.00–21.00 waktu lokal** + tombol **Sync sekarang** (FR-DAT-10) | Muat di batas 100 request/hari; pengguna tetap bisa sync seketika |
 | OQ-10 | LLM lewat **9Router** (gateway OpenAI-compatible, self-host) dengan **nama model per tugas di konfigurasi**. **R0: model gratis** yang mendukung tool calling & keluaran JSON. **Sebelum R1: wajib pindah ke model berbayar** dengan ketentuan tidak melatih model dari data pengguna. Anggaran R1 **≤ $2/pengguna/bulan**, kuota chat **20 pesan/hari** — angka awal (T3) | Pilihan pemilik. Model gratis = biaya $0 untuk R0 yang hanya memakai data pemilik sendiri; risiko pelatihan model tidak dapat diterima untuk data kesehatan teman (R1) |
@@ -144,7 +145,8 @@ flowchart LR
 ```mermaid
 flowchart TD
   A[Webhook ACTIVITY_ANALYZED<br/>atau polling 15 menit] --> B{Sudah ada<br/>intervals_id?}
-  B -- ya --> Z[Abaikan, EC-DAT-04]
+  B -- ya, tidak dihitung ulang --> Z[Metrik diperbarui, stream tidak diambil, EC-DAT-04]
+  B -- dihapus di intervals.icu, 404 --> Y[Hapus baris activity]
   B -- tidak --> C[Job activity.process]
   C --> D[GET activity; streams time, heartrate,<br/>velocity hanya untuk sepeda]
   D --> E[Ringkas HR: detik per zona<br/>bergerak saja, lonjakan, kualitas HR]
@@ -410,7 +412,7 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Polling cadangan OAuth | Bila rekonsiliasi menemukan aktivitas yang terlewat **dan** tidak ada webhook diterima >24 jam untuk pengguna itu → `connection.poll_fallback = true` → pengguna ikut `poll.activities` sampai webhook diterima lagi (BR-DAT-01) |
 | Sync sekarang | `POST /api/sync` (FR-DAT-10): ambil daftar aktivitas 2 hari terakhir + wellness hari ini, segera, juga di luar jendela polling. Maks 1× per 5 menit per pengguna; tunduk batas lunak request harian |
 | API key → OAuth | Setelah OAuth app disetujui, pemilik menjalankan `/api/oauth/intervals/start`; callback menimpa baris `connection` (`method='oauth'`, token baru; `intervals_athlete_id` wajib sama, bila beda ditolak). Polling berhenti otomatis (filter `api_key`/`poll_fallback`); riwayat tidak diimpor ulang |
-| Rekonsiliasi | Harian 03.00 lokal: daftar aktivitas 7 hari terakhir dibanding tabel `activity`; yang belum tersimpan atau belum selesai diproses di-enqueue ulang (NFR-REL-01) |
+| Rekonsiliasi | Harian 03.00 lokal: satu request daftar aktivitas 42 hari dibanding tabel `activity`. 7 hari terakhir: yang belum tersimpan, belum selesai diproses, atau dihitung ulang intervals.icu di-enqueue (NFR-REL-01). 42 hari: metrik (mis. beban) diperbarui; yang hilang dari daftar dicek `activity.process` dan dihapus hanya bila `GET /activity/{id}` menjawab 404 |
 | Impor riwayat | Saat koneksi pertama: daftar aktivitas sejauh tersedia (Huawei maks 1 tahun, C3) + wellness 42 hari; 3 request (daftar aktivitas dalam satu panggilan, wellness, zona) lewat job `import.history`. Idempoten: bila anggaran habis, job diulang setelah 00.00 lokal; bila gagal permanen, dicoba lagi tiap 03.00. Diulang juga setelah koneksi `terputus` tersambung lagi (rekonsiliasi hanya melihat 7 hari). Ringkasan HR (stream) hanya dihitung untuk 7 hari terakhir lewat rekonsiliasi; aktivitas lama tetap `hr_quality` null. `connection.history_imported_at` mencegah impor ulang dan dikosongkan saat `terputus` |
 | Zona | Dibaca dari pengaturan olahraga (sport settings) jenis Ride sekali sehari bersama wellness pagi → `connection.hr_zones` (batas atas tiap zona) & `max_hr`; usulan yang disetujui ditulis kembali (FR-DAT-06) |
 | Anggaran request | Tabel `api_usage(user_id, date, count)` dinaikkan **sebelum** tiap request. Batas lunak `intervals.daily_soft_limit` = 90: di atas itu hanya job prioritas (`activity.process`) yang jalan sampai batas resmi 100, polling & impor ditunda ke besok. Global: maks 8 request/detik per IP (token bucket di worker), 429 → tidak ada request lagi untuk pengguna itu sampai `Retry-After` lewat; `activity.process`, `import.history`, `reconcile` dijadwalkan ulang, polling & wellness menunggu slot berikutnya (EC-DAT-06, NFR-API-01) |

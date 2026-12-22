@@ -1,4 +1,5 @@
 // Aktivitas dari intervals.icu → tabel activity (arsitektur § 2.2 tahap ambil & simpan).
+import { sql } from "kysely";
 import { getNumberConfig } from "../config";
 import { withUser } from "../db";
 import type { IntervalsActivity } from "../intervals/client";
@@ -47,15 +48,32 @@ export async function saveActivities(userId: string, activities: IntervalsActivi
   });
 }
 
-/** Dari daftar id, mana yang belum tersimpan (`stored`) atau belum selesai diproses (`processed`). */
-export async function findMissing(userId: string, intervalsIds: string[], known: "stored" | "processed"): Promise<string[]> {
+/** Dari daftar id, mana yang belum tersimpan. */
+export async function findUnstored(userId: string, intervalsIds: string[]): Promise<string[]> {
   if (intervalsIds.length === 0) return [];
-  const rows = await withUser(userId, (trx) =>
-    trx.selectFrom("activity").select("intervals_id").where("intervals_id", "in", intervalsIds)
-      .$if(known === "processed", (query) => query.where("processed_at", "is not", null)).execute(),
-  );
+  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("intervals_id", "in", intervalsIds).execute());
   const found = new Set(rows.map((row) => row.intervals_id));
   return intervalsIds.filter((id) => !found.has(id));
+}
+
+/** Sudah diproses, dan intervals.icu tidak menghitung ulang setelahnya (mis. zona HR diubah). */
+function isUpToDate(processedAt: Date | null | undefined, analyzed: string | null | undefined): boolean {
+  return processedAt != null && !(analyzed && new Date(analyzed) > processedAt);
+}
+
+/** Id yang belum diproses atau dihitung ulang intervals.icu sejak terakhir diproses. */
+export async function findOutdated(userId: string, activities: IntervalsActivity[]): Promise<string[]> {
+  if (activities.length === 0) return [];
+  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select(["intervals_id", "processed_at"]).where("intervals_id", "in", activities.map((a) => a.id)).execute());
+  const processedAt = new Map(rows.map((row) => [row.intervals_id, row.processed_at]));
+  return activities.filter((a) => !isUpToDate(processedAt.get(a.id), a.analyzed)).map((a) => a.id);
+}
+
+/** Id tersimpan sejak `oldest` yang tidak ada di daftar intervals.icu: mungkin dihapus di sana. */
+export async function findUnlisted(userId: string, oldest: string, listedIds: string[]): Promise<string[]> {
+  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("date_local", ">=", sql<Date>`${oldest}::date`).execute());
+  const listed = new Set(listedIds);
+  return rows.map((row) => row.intervals_id).filter((id) => !listed.has(id));
 }
 
 async function loadHrThresholds(): Promise<HrThresholds> {
@@ -69,13 +87,22 @@ async function loadHrThresholds(): Promise<HrThresholds> {
   return { movingSpeedMinMs, dropoutRatioMax, jumpBpmPerS, jumpCountMax, maxSampleGapS };
 }
 
-/** Job activity.process: ambil detail + stream, simpan ringkasan HR, buang stream mentah. Aktivitas yang sudah diproses diabaikan. */
+/**
+ * Job activity.process: ambil detail + stream, simpan ringkasan HR, buang stream mentah.
+ * Stream hanya diambil bila belum diproses atau sudah dihitung ulang; 404 = dihapus di intervals.icu, jadi dihapus di sini juga.
+ */
 export async function processActivity(userId: string, intervalsId: string): Promise<void> {
-  if ((await findMissing(userId, [intervalsId], "processed")).length === 0) return;
+  const startedAt = new Date(); // sebelum mengambil data: hitung ulang yang terjadi selama proses tetap terdeteksi
   await withConnection(userId, { priority: true }, async ({ client, hrZones }) => {
     const activity = await client.getActivity(intervalsId);
+    if (activity === "terhapus") {
+      await withUser(userId, (trx) => trx.deleteFrom("activity").where("intervals_id", "=", intervalsId).execute());
+      return;
+    }
     if (!activity) return; // Strava (BR-DAT-02)
+    const outdated = (await findOutdated(userId, [activity])).length > 0;
     await saveActivities(userId, [activity]);
+    if (!outdated) return;
 
     let hr = {};
     if (RIDE_KINDS[activity.type]) {
@@ -88,6 +115,6 @@ export async function processActivity(userId: string, intervalsId: string): Prom
       );
       hr = { hr_quality: quality, hr_summary: JSON.stringify(summary) };
     }
-    await withUser(userId, (trx) => trx.updateTable("activity").set({ ...hr, processed_at: new Date() }).where("intervals_id", "=", intervalsId).execute());
+    await withUser(userId, (trx) => trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).execute());
   });
 }

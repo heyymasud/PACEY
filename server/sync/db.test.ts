@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { processActivity } from "../activities";
+import { processActivity, saveActivities } from "../activities";
 import { closeDb, withUser } from "../db";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { needsHistory, saveConnection } from "../intervals/connection";
@@ -49,7 +49,7 @@ afterAll(async () => {
   await closeDb();
 });
 
-test("ride diproses: sumber, perangkat, detik per zona, hr_quality; pemrosesan kedua diabaikan (EC-DAT-04)", async () => {
+test("ride diproses: sumber, perangkat, detik per zona, hr_quality; pemrosesan kedua tidak mengambil stream lagi (EC-DAT-04)", async () => {
   const calls = stubIntervals({ "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
   await processActivity(userId, "a1");
   expect(await readActivity("a1")).toMatchObject({
@@ -57,7 +57,7 @@ test("ride diproses: sumber, perangkat, detik per zona, hr_quality; pemrosesan k
     hr_summary: { movingS: 60, zoneS: [0, 40, 20, 0, 0], aboveTarget: [] },
   });
   await processActivity(userId, "a1");
-  expect(calls).toHaveLength(2);
+  expect(calls.map((c) => c.url.pathname.split("/").at(-1))).toEqual(["a1", "streams.json", "a1"]);
   expect(await withUser(userId, (trx) => trx.selectFrom("activity").select("id").execute())).toHaveLength(1);
 });
 
@@ -95,6 +95,39 @@ test("rekonsiliasi & impor menunggu ride yang masih dianalisis; ride lama diambi
   await importHistory(boss, userId, NOW);
   expect(await readActivity("baru")).toBeUndefined();
   expect(await readActivity("lama")).toBeDefined();
+});
+
+test("ride yang dihitung ulang intervals.icu diproses lagi; rasa ride tetap", async () => {
+  stubIntervals({ "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  await processActivity(userId, "a1");
+  await withUser(userId, (trx) => trx.updateTable("activity").set({ rpe: "pas" }).execute());
+  const list = `/athlete/${athleteId}/activities`;
+  const start_date_local = `${addDays(TODAY, -2)}T06:00:00`;
+  stubIntervals({ [list]: [fakeActivity("a1", { start_date_local })] });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process)).toHaveLength(0);
+
+  const changed = fakeActivity("a1", { start_date_local, analyzed: new Date(Date.now() + 60_000).toISOString(), icu_training_load: 55, icu_hr_zones: [100, 120, 145, 170, 190] });
+  stubIntervals({ [list]: [changed], "/activity/a1": changed, "/activity/a1/streams.json": streams });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["a1"]);
+  await processActivity(userId, "a1");
+  expect(await readActivity("a1")).toMatchObject({ load: "55", rpe: "pas", hr_summary: { zoneS: [0, 0, 40, 20, 0] } });
+});
+
+test("ride yang hilang dari daftar dihapus hanya setelah API menjawab 404", async () => {
+  const day = (n: number) => `${addDays(TODAY, -n)}T06:00:00`;
+  const [hapus, ada, tua] = [fakeActivity("hapus", { start_date_local: day(20) }), fakeActivity("ada", { start_date_local: day(3) }), fakeActivity("tua", { start_date_local: day(60) })];
+  await saveActivities(userId, [hapus, ada, tua]);
+  await withUser(userId, (trx) => trx.updateTable("activity").set({ processed_at: new Date() }).execute());
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [], "/activity/ada": ada });
+  await reconcileActivities(boss, userId, NOW);
+  const candidates = jobsNamed(JOBS.process).map((j) => String(j.data.intervalsId));
+  expect(candidates.sort()).toEqual(["ada", "hapus"]);
+  for (const id of candidates) await processActivity(userId, id);
+  expect(await readActivity("hapus")).toBeUndefined();
+  expect(await readActivity("ada")).toBeDefined();
+  expect(await readActivity("tua")).toBeDefined();
 });
 
 test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling", async () => {

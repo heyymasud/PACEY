@@ -369,7 +369,7 @@ Stack, hosting, model AI & biaya **sengaja tidak diputuskan di sini** → tahap 
 | Aturan | Keputusan |
 |---|---|
 | Auth intervals.icu | **Daftarkan OAuth app sejak R0** (webhook ride baru hanya untuk OAuth; R1 wajib OAuth). Selama menunggu persetujuan: API key pribadi pemilik + cek berkala (±15 menit; jangan tiap menit) |
-| Wellness | Diambil berkala (tidak ada webhook wellness) |
+| Wellness | Diambil berkala (webhook WELLNESS_UPDATED ada, belum dipakai; dikoreksi 2026-12-22) |
 | Form % | Dihitung sendiri: (CTL − ATL) / CTL × 100 (API tidak menyediakan) |
 | Program di kalender intervals.icu | **Tidak — program hanya di app** (izin OAuth lebih sedikit). Secara teknis bisa (CALENDAR:WRITE) bila nanti dibutuhkan |
 | Privasi & AI | Kebijakan privasi wajib menjelaskan pemrosesan oleh AI eksternal & transfer data (API Terms §10.4) + persetujuan eksplisit pengguna (UU PDP, data kesehatan = data spesifik). App tidak diposisikan sebagai layanan medis (§10.4) |
@@ -397,7 +397,7 @@ Stack, hosting, model AI & biaya **sengaja tidak diputuskan di sini** → tahap 
 |---|---|---|---|
 | intervals.icu API Terms (berlaku 31 Des 2026) | Komersial & app berbayar boleh (§4.1–4.2); AI boleh tanpa persetujuan khusus (§10.3) tapi wajib diungkap (§10.4); multi-user wajib OAuth (§3.1, §8.2); tanpa biaya saat ini (§12.1); data sumber lain tunduk pada aturan sumbernya (§7) | Tinggi (dibaca langsung) | https://www.intervals.icu/api-terms/ |
 | OAuth intervals.icu | Daftar di /oauth/apply → status Pending sampai disetujui; scope ACTIVITY/WELLNESS/CALENDAR/…; tanpa refresh token | Tinggi | https://forum.intervals.icu/t/intervals-icu-oauth-support/2759 |
-| Webhook | ACTIVITY_UPLOADED/ANALYZED, CALENDAR_UPDATED, SPORT_SETTINGS_UPDATED; hanya OAuth; tidak ada webhook wellness; webhook untuk API key belum ada (Okt 2026) | Sedang-tinggi | https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090 , https://forum.intervals.icu/t/api-upload-a-file-onto-an-existing-activity-and-a-new-activity-webhook-for-api-key-users/132953 |
+| Webhook | ACTIVITY_UPLOADED/ANALYZED, CALENDAR_UPDATED, SPORT_SETTINGS_UPDATED; hanya OAuth; ~~tidak ada webhook wellness~~ (dikoreksi 2026-12-22: formulir OAuth menyediakan WELLNESS_UPDATED); webhook untuk API key belum ada (Okt 2026) | Sedang-tinggi | https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090 , https://forum.intervals.icu/t/api-upload-a-file-onto-an-existing-activity-and-a-new-activity-webhook-for-api-key-users/132953 |
 | Rate limit | OAuth: 100 request/pengguna/hari (maks 500 pengguna); 10/detik per IP; 429 + Retry-After | Sedang (forum) | https://forum.intervals.icu/t/api-access-to-intervals-icu/609 |
 | Endpoint | Aktivitas & streams, wellness (ctl, atl, sleepSecs, restingHR, hrv, weight), sport-settings (zona), events (tulis program), upload file | Tinggi | https://intervals.icu/api/v1/docs |
 | Integrasi Huawei | Ride dengan GPS & HR (HR ±5 detik), tidur, resting HR, berat, VO2max; riwayat maks 1 tahun; tanpa HRV harian; planned workout ke jam hanya lari/jalan/hiking. Watch Fit 3 tidak disebut namanya → **pemilik tes sendiri** | Tinggi | https://www.intervals.icu/integrations/huawei/ |

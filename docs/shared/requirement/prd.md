@@ -21,7 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
-| 1.3 | 2026-12-22 | Keputusan pemilik: putus koneksi intervals.icu tidak lagi menghapus data otomatis (BR-ADM-03). Kebijakan privasi `/privasi` dimajukan ke R0 untuk pengajuan OAuth (S0-02); persetujuan eksplisit tetap R1 (FR-ONB-14) |
+| 1.3 | 2026-12-22 | Keputusan pemilik: putus koneksi intervals.icu tidak lagi menghapus data otomatis (BR-ADM-03). Kebijakan privasi `/privasi` dimajukan ke R0 untuk pengajuan OAuth (S0-02); persetujuan eksplisit tetap R1 (FR-ONB-14). EC-DAT-08/09 ditambahkan; C2 dikoreksi |
 
 ## 0. Cara membaca dokumen ini
 
@@ -125,7 +125,7 @@ Lihat tabel di atas.
 | Kode | Batasan |
 |---|---|
 | C1 | Semua data latihan & wellness hanya lewat **intervals.icu API** (API Terms berlaku 31 Des 2026: komersial & AI diizinkan, AI wajib diungkap di kebijakan privasi §10.4, multi-user wajib OAuth §3.1) |
-| C2 | Webhook aktivitas hanya untuk app OAuth; **tidak ada webhook wellness**; OAuth maks **100 request/pengguna/hari**, maks 500 pengguna sebelum menghubungi intervals.icu; 10 request/detik per IP |
+| C2 | Webhook aktivitas hanya untuk app OAuth; webhook wellness tersedia di formulir OAuth (dicek 2026-12-22), belum dipakai; OAuth maks **100 request/pengguna/hari**, maks 500 pengguna sebelum menghubungi intervals.icu; 10 request/detik per IP |
 | C3 | Riwayat & jenis data tergantung integrasi perangkat (Huawei: maks 1 tahun, tanpa HRV harian, HR ±5 detik) |
 | C4 | Semua sesi harus dapat dijalankan **outdoor dengan panduan HR saja** |
 | C5 | Biaya AI ditanggung pemilik → kuota chat (R1) |
@@ -758,6 +758,8 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | EC-DAT-05 | DAT | Aktivitas diunggah terlambat (beberapa hari kemudian) | Dicocokkan ke sesi pada tanggal aktivitas bila sesi belum dinilai; jika sudah lewat minggu programnya, dianggap ride bebas untuk minggu itu |
 | EC-DAT-06 | DAT | Rate limit 429 | Tunda sesuai Retry-After; insight mundur, tidak hilang |
 | EC-DAT-07 | DAT | Wellness tidak masuk (mis. sinyal tidur/resting HR hilang) | Sinyal terkait tidak dievaluasi hari itu; kartu menampilkan "data tidur belum masuk" |
+| EC-DAT-08 | DAT | intervals.icu menghitung ulang ride yang sudah diproses (mis. zona HR diubah) | Beban & detik per zona diperbarui (webhook, atau rekonsiliasi harian untuk 7 hari terakhir); rasa ride tetap |
+| EC-DAT-09 | DAT | Ride dihapus di intervals.icu | Ikut dihapus di PACEY setelah API memastikan ride tidak ada (rekonsiliasi harian sampai 42 hari ke belakang) |
 | EC-PRG-01 | PRG | Semua hari di minggu depan "tidak bisa" | Program minggu itu kosong + pesan; tidak dianggap terlewat |
 | EC-PRG-02 | PRG | Maks menit hari ride panjang < durasi ride panjang yang dibutuhkan | Ride panjang dibatasi maks menit; coach menjelaskan dampaknya |
 | EC-PRG-03 | PRG | Dua aktivitas di hari sesi | Dicocokkan sesuai BR-PRG-15 |

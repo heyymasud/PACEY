@@ -111,8 +111,13 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
       const raw = await get(`/athlete/${encodeURIComponent(athleteId)}/activities`, z.array(z.unknown()), { oldest, fields: ACTIVITY_FIELDS, ...(limit ? { limit: String(limit) } : {}) });
       return raw.flatMap((item) => parseActivity(item) ?? []);
     },
-    async getActivity(id: string): Promise<IntervalsActivity | null> {
-      return parseActivity(await get(`/activity/${encodeURIComponent(id)}`, z.unknown()));
+    async getActivity(id: string): Promise<IntervalsActivity | "terhapus" | null> {
+      try {
+        return parseActivity(await get(`/activity/${encodeURIComponent(id)}`, z.unknown()));
+      } catch (error) {
+        if (error instanceof IntervalsHttpError && error.status === 404) return "terhapus";
+        throw error;
+      }
     },
     /** Stream yang tidak tersedia menjadi larik kosong (mis. aktivitas manual). */
     async getStreams(id: string): Promise<IntervalsStreams> {

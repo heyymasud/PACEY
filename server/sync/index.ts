@@ -1,6 +1,6 @@
 // Sinkronisasi aktivitas: polling, rekonsiliasi, impor riwayat, webhook (arsitektur § 4.1).
 import type { PgBoss } from "pg-boss";
-import { findMissing, saveActivities } from "../activities";
+import { findOutdated, findUnlisted, findUnstored, saveActivities } from "../activities";
 import { getSystemDb, withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import type { IntervalsActivity } from "../intervals/client";
@@ -10,6 +10,7 @@ import { addDays } from "../time";
 import { refreshHrZones, saveWellness } from "../wellness";
 
 const RECONCILE_DAYS = 7; // NFR-REL-01
+const REFRESH_DAYS = 42; // beban & penghapusan dicek sejauh jendela kebugaran (CTL); tetap 1 request
 const HISTORY_WELLNESS_DAYS = 42; // arsitektur § 4.1
 const HISTORY_OLDEST = "2000-01-01"; // "sejauh tersedia" (FR-DAT-03)
 const WEBHOOK_SILENCE_MS = 24 * 3600_000; // BR-DAT-01
@@ -32,18 +33,28 @@ export async function pollActivities(boss: PgBoss, userId: string, now = new Dat
   const today = await localToday(userId, now);
   await withConnection(userId, {}, async ({ client, athleteId }) => {
     const activities = await client.listActivities(athleteId, addDays(today, -1));
-    await enqueueProcess(boss, userId, await findMissing(userId, activities.filter((a) => isReady(a, today)).map((a) => a.id), "stored"), "polling");
+    await enqueueProcess(boss, userId, await findUnstored(userId, activities.filter((a) => isReady(a, today)).map((a) => a.id)), "polling");
     await withUser(userId, (trx) => trx.updateTable("connection").set({ last_sync_at: now }).execute());
   });
 }
 
-/** Bandingkan 7 hari terakhir (NFR-REL-01). OAuth tanpa webhook >24 jam padahal ada yang terlewat → polling cadangan. */
+/**
+ * Bandingkan 7 hari terakhir (NFR-REL-01): yang terlewat atau dihitung ulang diproses. Sampai 42 hari ke belakang, metrik
+ * diperbarui dan ride yang hilang dari daftar dikonfirmasi activity.process sebelum dihapus.
+ * OAuth tanpa webhook >24 jam padahal ada yang terlewat → polling cadangan.
+ */
 export async function reconcileActivities(boss: PgBoss, userId: string, now = new Date()): Promise<void> {
   const today = await localToday(userId, now);
   await withConnection(userId, {}, async ({ client, athleteId }) => {
-    const ids = (await client.listActivities(athleteId, addDays(today, -RECONCILE_DAYS))).filter((a) => isReady(a, today)).map((a) => a.id);
-    const [unstored, unprocessed] = [await findMissing(userId, ids, "stored"), await findMissing(userId, ids, "processed")];
-    await enqueueProcess(boss, userId, unprocessed, "polling");
+    const oldest = addDays(today, -REFRESH_DAYS);
+    const listed = await client.listActivities(athleteId, oldest);
+    const ready = listed.filter((a) => isReady(a, today));
+    const recent = ready.filter((a) => a.start_date_local.slice(0, 10) >= addDays(today, -RECONCILE_DAYS));
+    const unstored = await findUnstored(userId, recent.map((a) => a.id));
+    const unlisted = await findUnlisted(userId, oldest, listed.map((a) => a.id));
+    const outdated = await findOutdated(userId, recent);
+    await saveActivities(userId, ready.filter((a) => !outdated.includes(a.id))); // yang outdated disimpan activity.process
+    await enqueueProcess(boss, userId, [...outdated, ...unlisted], "polling");
     if (unstored.length === 0) return;
     const silentSince = new Date(now.getTime() - WEBHOOK_SILENCE_MS);
     await withUser(userId, (trx) =>
