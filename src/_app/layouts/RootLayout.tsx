@@ -18,6 +18,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 export const metadata: Metadata = {
   title: "PACEY",
   description: "PACEY — pelatih sepeda berbasis AI",
+  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
+  appleWebApp: { title: "PACEY", capable: true },
 };
 
 /** `cover` membuat env(safe-area-inset-*) terisi di iPhone (navigasi bawah). */

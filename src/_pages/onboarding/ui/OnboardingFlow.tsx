@@ -1,0 +1,85 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { type SaveResult, saveOnboardingStep, type Settings, useSettings } from "@/entities/athlete";
+import { DoctorClearance } from "@/features/doctor-clearance";
+import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
+import { ROUTES } from "@/shared/config";
+import { useSubmit } from "@/shared/lib";
+import { Button, StatusBanner } from "@/shared/ui";
+import { ConnectStep } from "./ConnectStep";
+import { InstallStep } from "./InstallStep";
+import { ScreeningStep } from "./ScreeningStep";
+import { StepHeader } from "./StepHeader";
+import { WelcomeStep } from "./WelcomeStep";
+
+/** Urutan sama dengan STEP_SECTIONS di server/profile/onboarding.ts. */
+const STEPS = [
+  { title: "Kenalan dulu", intro: "Sekitar 5 menit. Boleh berhenti kapan saja; kamu lanjut dari layar terakhir." },
+  { title: "Hubungkan intervals.icu", intro: "Dari sini PACEY membaca ride, detak jantung, dan tidurmu." },
+  { title: "Pakai alat apa?", intro: "Jenis sensor menentukan seberapa jauh angka detak jantungmu bisa dipercaya." },
+  { title: "Tentang kamu", intro: "Untuk menghitung beban latihan, saran makan, dan cuaca di tempatmu." },
+  { title: "Cek kesehatan", intro: "Jawab jujur. Jawabanmu hanya dipakai untuk menjaga latihanmu aman." },
+  { title: "Mau ke mana?", intro: "Program disusun untuk target utamamu." },
+  { title: "Kapan bisa gowes?", intro: "Sesi hanya dijadwalkan di hari yang kamu centang." },
+  { title: "Pasang di layar utama", intro: "PACEY terbuka seperti aplikasi biasa, tanpa mengetik alamat." },
+] as const;
+
+type FlowProps = { settings: Settings; reload: () => Promise<unknown> };
+
+function Flow({ settings, reload }: FlowProps) {
+  const router = useRouter();
+  const [step, setStep] = useState(() => Math.min(settings.onboardingStep, STEPS.length));
+  const [replaced, setReplaced] = useState<SaveResult["wilayahReplaced"]>();
+  const goTo = (target: number) => {
+    setReplaced(undefined);
+    setStep(target);
+  };
+  const save = async (data?: unknown) => {
+    const result = await saveOnboardingStep(step, data);
+    if (step === STEPS.length) return router.replace(ROUTES.home);
+    await reload();
+    goTo(step + 1);
+    setReplaced(result.wilayahReplaced);
+  };
+  const plain = useSubmit(() => save(step === 1 ? { language: "id" } : undefined));
+  const clearance = settings.locked ? <DoctorClearance onCleared={() => reload().then(() => document.querySelector("h1")?.focus())} /> : null;
+  const form = { submitLabel: "Lanjut", onSave: save };
+
+  const screens: ReactNode[] = [
+    <WelcomeStep key={1} {...plain} />,
+    <ConnectStep key={2} {...plain} connection={settings.connection} onChanged={reload} />,
+    <DeviceForm key={3} {...form} initial={settings.device} deviceHint={settings.connection.deviceHint} />,
+    <ProfileForm key={4} {...form} initial={settings.profile} />,
+    <ScreeningStep key={5} settings={settings} clearance={clearance} reload={reload} onNext={() => goTo(step + 1)} />,
+    <GoalsForm key={6} {...form} initial={settings.goals} />,
+    <ScheduleForm key={7} {...form} initial={settings.schedule} />,
+    <InstallStep key={8} {...plain} clearance={clearance} />,
+  ];
+  const current = STEPS[step - 1] ?? STEPS[0];
+  return (
+    <>
+      <StepHeader step={step} total={STEPS.length} title={current.title} intro={current.intro} onBack={step > 1 ? () => goTo(step - 1) : undefined} />
+      {replaced && (
+        <div className="mt-6">
+          <StatusBanner tone="info" title={`Cuaca memakai ${replaced.used}`}>Prakiraan cuaca belum ada untuk {replaced.chosen}. Kami pakai {replaced.used}, kelurahan terdekat di kota yang sama.</StatusBanner>
+        </div>
+      )}
+      <div className="mt-8">{screens[step - 1]}</div>
+    </>
+  );
+}
+
+export function OnboardingFlow() {
+  const { settings, error, reload, retry } = useSettings();
+  if (settings) return <Flow settings={settings} reload={reload} />;
+  if (error) return <StatusBanner tone="galat" title="Belum bisa dibuka" action={<Button onClick={retry}>Coba lagi</Button>}>{error}</StatusBanner>;
+  return (
+    <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
+      <div className="h-2 bg-rule" />
+      <div className="mt-10 h-12 w-3/4 bg-rule" />
+      <div className="h-40 border border-rule bg-field" />
+    </div>
+  );
+}

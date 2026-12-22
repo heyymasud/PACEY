@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
-import { Panel } from "@/shared/ui";
+import { LINK_CLASS, Panel } from "@/shared/ui";
 
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
@@ -9,7 +9,7 @@ export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 const EFFECTIVE_DATE = "22 Desember 2026";
 const OPERATOR = "PT Hanasta Digital Indonesia";
 const CONTACT_EMAIL = "hanastadigital@gmail.com";
-const LINK_CLASS = "inline-flex min-h-11 max-w-full items-center font-medium wrap-anywhere underline underline-offset-4";
+const PROSE_LINK = `${LINK_CLASS} max-w-full font-medium wrap-anywhere`;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,13 +25,13 @@ function Items({ children }: { children: ReactNode }) {
 }
 
 function ContactLink() {
-  return <a href={`mailto:${CONTACT_EMAIL}`} className={LINK_CLASS}>{CONTACT_EMAIL}</a>;
+  return <a href={`mailto:${CONTACT_EMAIL}`} className={PROSE_LINK}>{CONTACT_EMAIL}</a>;
 }
 
 export function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
-      <Link href={ROUTES.login} className={`${LINK_CLASS} font-data text-2xl font-bold`}>PACEY</Link>
+      <Link href={ROUTES.login} className={`${PROSE_LINK} font-data text-2xl font-bold`}>PACEY</Link>
       <h1 className="mt-6 font-data text-[min(3rem,13vw)] leading-none font-bold tracking-tight">Kebijakan privasi</h1>
       <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
 
@@ -54,6 +54,10 @@ export function PrivacyPage() {
           <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, dan nama perangkat.</li>
           <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, dan kelelahan.</li>
+          <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
+          <li><strong>Makanan:</strong> alergi, vegetarian atau tidak, dan pantangan yang kamu tulis.</li>
+          <li><strong>Cek kesehatan:</strong> jawabanmu atas enam pertanyaan kesehatan, hasilnya, dan tanggal kamu menyatakan sudah diizinkan dokter.</li>
+          <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes.</li>
           <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
           <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
           <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
@@ -62,13 +66,14 @@ export function PrivacyPage() {
       </Section>
 
       <Section title="Untuk apa">
-        <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya.</p>
+        <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Jawaban cek kesehatan dipakai untuk mengunci program sampai kamu diizinkan dokter. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya.</p>
         <p>Kami tidak memakai datamu untuk melatih model AI.</p>
       </Section>
 
       <Section title="Pihak lain">
         <Items>
           <li><strong>intervals.icu:</strong> sumber data, terhubung hanya atas izinmu.</li>
+          <li><strong>BMKG:</strong> menerima kode kelurahanmu untuk prakiraan cuaca, tanpa nama atau identitas lain.</li>
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
           <li><strong>AI:</strong> saat ini belum ada data yang dikirim ke layanan AI. Kami berencana memakai AI eksternal untuk menulis penjelasan latihan. Sebelum aktif, halaman ini akan menyebut penyedia, negaranya, dan data yang dikirim.</li>
         </Items>
@@ -100,7 +105,8 @@ export function PrivacyPage() {
         <Section title="English summary">
           <p>
             PACEY is an invitation-only cycling coach run by {OPERATOR}. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
-            your training and suggest sessions. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
+            your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
+            you confirm a doctor has cleared you. Only your village code is sent to BMKG, the Indonesian weather agency. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
           </p>
           <p>
             Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models. No data is sent to external AI services today; this page will name
