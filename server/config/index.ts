@@ -22,3 +22,9 @@ export const getConfig = createConfig(async (key) => {
   const row = await getRlsDb().selectFrom("config_value").select("value").where("key", "=", key).executeTakeFirst();
   return row?.value;
 });
+
+export async function getNumberConfig(key: string): Promise<number> {
+  const value = await getConfig(key);
+  if (typeof value !== "number") throw new Error(`config_value "${key}" harus angka`);
+  return value;
+}

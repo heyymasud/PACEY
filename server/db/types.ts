@@ -148,10 +148,13 @@ export interface ConfigValue {
 
 export interface Connection {
   connected_at: Timestamp | null;
+  history_imported_at: Timestamp | null;
+  hr_zones: Generated<number[]>;
   intervals_athlete_id: string | null;
   last_manual_sync_at: Timestamp | null;
   last_sync_at: Timestamp | null;
   last_webhook_at: Timestamp | null;
+  max_hr: number | null;
   method: string | null;
   poll_fallback: Generated<boolean>;
   scopes: Generated<string[]>;
