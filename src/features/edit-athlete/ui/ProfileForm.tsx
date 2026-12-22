@@ -5,6 +5,7 @@ import { type Bike, BIKES, type Profile, type SectionData, type Sex, SEXES, type
 import { useSubmit } from "@/shared/lib";
 import { ChoiceField, FormActions, TextField } from "@/shared/ui";
 import { COMMON_ALLERGIES, joinList, splitAllergies, splitList, toNumber } from "../lib/food-lists";
+import { BirthYearField } from "./BirthYearField";
 import type { FormProps } from "./form-props";
 import { WilayahField } from "./WilayahField";
 
@@ -30,7 +31,7 @@ export function ProfileForm({ initial, submitLabel, onSave, onCancel }: FormProp
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       <div>
-        <TextField label="Tahun lahir" {...numberField("birthYear")} />
+        <BirthYearField value={numbers.birthYear} onChange={(birthYear) => setNumbers((n) => ({ ...n, birthYear }))} error={fieldError("birthYear")} />
         <TextField label="Berat (kg)" {...numberField("weightKg")} />
         <TextField label="Tinggi (cm)" {...numberField("heightCm")} />
       </div>

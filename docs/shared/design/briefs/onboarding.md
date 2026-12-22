@@ -24,7 +24,7 @@ Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06,
 | 1 | Kenalan dulu | Yang akan ditanyakan, ±5 menit, bisa berhenti kapan saja. Bahasa: Indonesia (Inggris menyusul). Tautan kebijakan privasi |
 | 2 | Hubungkan intervals.icu | 3 langkah bernomor + tautan: buat akun → hubungkan perangkat → beri izin. OAuth bila sudah aktif; selama belum, form ID atlet + API key. Tombol "Cek koneksi" menampilkan ride terakhir & nama perangkat. **"Lewati dulu"** selalu ada (AC-ONB-01) |
 | 3 | Pakai alat apa? | Jenis sensor HR: pergelangan / chest strap / armband, masing-masing satu kalimat; nama perangkat opsional, terisi dari intervals.icu bila ada |
-| 4 | Tentang kamu | Tahun lahir, jenis kelamin, berat, tinggi; cari kelurahan; sepeda (road/MTB/gravel/harian); vegetarian; alergi (kacang, gluten, susu, telur, seafood, kedelai, + tulis lainnya); pantangan lain |
+| 4 | Tentang kamu | Tahun lahir (diketik atau dipilih dari daftar yang tersaring), jenis kelamin, berat, tinggi; cari kelurahan; sepeda (road/MTB/gravel/harian); vegetarian; alergi (kacang, gluten, susu, telur, seafood, kedelai, + tulis lainnya); pantangan lain |
 | 5 | Cek kesehatan | Disclaimer medis (§ 4) → 6 pertanyaan ya/tidak → hasil |
 | 6 | Mau ke mana? | Target utama (wajib) + sekunder (opsional): Naik performa, Bugar, Turun berat badan. Persiapan event belum ditampilkan (R1) |
 | 7 | Kapan bisa gowes? | 7 hari: bisa/tidak + maksimal menit (awal 60, langkah 15, min 30); hari ride panjang (dari hari yang bisa); jam gowes langkah 30 menit, awal 05.30 |
@@ -64,7 +64,7 @@ Layar "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8) dibangun di S3-03 
 - Usia di bawah 18, atau yang baru 18 di tahun berjalan (hanya tahun lahir yang disimpan), ditolak dengan pesan jelas: aturan remaja baru ada di R2 (BR-SAF-09).
 
 ## 7. Batasan
-- Kontrol asli browser (radio, checkbox, select, number), diberi gaya token; target ≥44 px; 320 px dan teks 200% tanpa gulir samping; terang & gelap.
+- Kontrol asli browser (radio, checkbox, select, number; kecuali daftar tahun lahir, combobox ARIA di `BirthYearField`), diberi gaya token; target ≥44 px; 320 px dan teks 200% tanpa gulir samping; terang & gelap.
 - Komponen baru di `shared/ui`: `ChoiceField` (radio/checkbox bergaris grid) dan `SelectField`. Lainnya memakai yang ada.
 - Panduan koneksi memakai langkah bernomor + ikon, bukan tangkapan layar intervals.icu (mudah usang).
 - Ditambah manifest PWA + ikon "P" sederhana (tinta di atas kaca LCD) supaya ikon di layar utama layak.
