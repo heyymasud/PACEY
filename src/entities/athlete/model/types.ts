@@ -1,0 +1,35 @@
+export type Wilayah = { code: string; kelurahan: string; kecamatan: string; kabkota: string; provinsi: string };
+export type HrSensor = "pergelangan" | "chest_strap" | "armband";
+export type Goal = "performa" | "bugar" | "turun_berat";
+export type Bike = "road" | "mtb" | "gravel" | "harian";
+export type Sex = "pria" | "wanita";
+
+export type Device = { hrSensor: HrSensor; deviceName: string | null };
+export type Goals = { primary: Goal; secondary: Goal | null };
+export type Schedule = { days: { available: boolean; maxMinutes: number }[]; longRideWeekday: number | null; rideTime: string };
+export type ProfileBase = { birthYear: number; sex: Sex; weightKg: number; heightCm: number; bikes: Bike[]; vegetarian: boolean; allergies: string[]; foodRestrictions: string[] };
+export type Profile = ProfileBase & { wilayah: Wilayah };
+export type Connection = { status: "belum" | "terhubung" | "terputus"; oauthAvailable: boolean; deviceHint: string | null };
+
+/** Jawaban GET /api/settings; bagian yang belum diisi = null. */
+export type Settings = {
+  onboardingStep: number;
+  locked: "skrining" | "bendera_merah" | null;
+  language: string;
+  tone: string;
+  connection: Connection;
+  device: Device | null;
+  profile: Profile | null;
+  goals: Goals | null;
+  schedule: Schedule | null;
+  screening: { result: "aman" | "berisiko"; doctorCleared: boolean } | null;
+};
+
+/** Yang dikirim formulir; angka kosong menjadi null dan ditolak server dengan pesan per field. */
+export type SectionData = {
+  profile: Omit<ProfileBase, "sex"> & { sex: Sex | undefined; wilayahCode: string | undefined };
+  schedule: Schedule;
+  device: { hrSensor: HrSensor | undefined; deviceName: string | null };
+  goals: { primary: Goal | undefined; secondary: Goal | null };
+};
+export type SaveResult = { wilayahReplaced?: { chosen: string; used: string } };

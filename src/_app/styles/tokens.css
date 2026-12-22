@@ -41,4 +41,5 @@
 /* Permukaan browser ikut dunia: seleksi, caret, fokus, angka tabular. */
 ::selection { background: var(--c-ink); color: var(--c-ground); }
 html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-accent); font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+/* Di layer base supaya utilitas outline-* komponen bisa menggantinya. */
+@layer base { :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; } }

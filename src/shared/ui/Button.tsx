@@ -5,7 +5,7 @@ const VARIANTS = {
   /** Satu per layar (DESIGN.md: Satu Oranye). */
   utama: "min-h-14 w-full bg-accent px-4 py-2 text-2xl font-bold tracking-wide text-on-accent uppercase font-data",
   biasa: "min-h-12 border border-current px-4 py-2 text-base font-semibold",
-  teks: "min-h-11 text-base font-medium underline underline-offset-4",
+  teks: "min-h-11 min-w-11 text-base font-medium underline underline-offset-4",
 } as const;
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

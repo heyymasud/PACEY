@@ -1,7 +1,8 @@
 import { Check, CircleDashed, HeartPulse, Minus } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Badge, Button, DataField, Panel, StatusBanner, TextField } from "@/shared/ui";
+import { Badge, Button, DataField, Panel, SelectField, StatusBanner, TextField } from "@/shared/ui";
+import { ChoiceExamples } from "./ChoiceExamples";
 
 export const componentGalleryMetadata = { title: "Komponen — PACEY" };
 
@@ -59,7 +60,9 @@ export function ComponentGalleryPage() {
         <div>
           <TextField label="Berat badan" name="weight" inputMode="decimal" defaultValue="68" help="Dalam kilogram." />
           <TextField label="Tahun lahir" name="birthYear" inputMode="numeric" defaultValue="19" error="Isi empat angka, misalnya 1990." />
+          <SelectField label="Jam gowes" defaultValue="05:30" options={[{ value: "05:30", label: "05.30" }, { value: "06:00", label: "06.00" }]} />
         </div>
+        <ChoiceExamples />
       </Example>
 
       <Example title="Tombol">

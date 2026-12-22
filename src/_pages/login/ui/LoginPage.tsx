@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ROUTES } from "@/shared/config";
+import { LINK_CLASS } from "@/shared/ui";
 import { LoginForm } from "./LoginForm";
 
 export const loginMetadata = { title: "Masuk — PACEY" };
@@ -16,7 +17,7 @@ export function LoginPage() {
         <Suspense>
           <LoginForm />
         </Suspense>
-        <Link href={ROUTES.privacy} className="-mt-6 inline-flex min-h-11 items-center self-start text-base text-muted underline underline-offset-4">Kebijakan privasi</Link>
+        <Link href={ROUTES.privacy} className={`${LINK_CLASS} -mt-6 self-start text-base text-muted`}>Kebijakan privasi</Link>
       </div>
     </main>
   );
