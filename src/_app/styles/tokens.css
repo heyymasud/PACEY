@@ -42,4 +42,9 @@
 ::selection { background: var(--c-ink); color: var(--c-ground); }
 html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-accent); font-variant-numeric: tabular-nums; }
 /* Di layer base supaya utilitas outline-* komponen bisa menggantinya. */
-@layer base { :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; } }
+@layer base {
+  :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+  /* Tailwind v4 memberi tombol kursor panah; semua yang bisa diklik memakai pointer. */
+  :is(button, select, input:is([type="checkbox"], [type="radio"])):enabled, summary { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+}
