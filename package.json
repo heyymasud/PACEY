@@ -12,8 +12,9 @@
     "test": "vitest run",
     "worker": "node --env-file-if-exists=.env --import tsx worker/index.ts",
     "create-owner": "node --env-file-if-exists=.env --import tsx scripts/create-owner.ts",
+    "connect-intervals": "node --env-file-if-exists=.env --import tsx scripts/connect-intervals.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
-    "db:types": "kysely-codegen --url \"$DATABASE_OWNER_URL\" --out-file server/db/types.ts --exclude-pattern schema_migration"
+    "db:types": "kysely-codegen --url \"$DATABASE_OWNER_URL\" --out-file server/db/types.ts --include-pattern \"public.*\" --exclude-pattern schema_migration"
   },
   "dependencies": {
     "better-auth": "^1.7.31",

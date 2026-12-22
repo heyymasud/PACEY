@@ -1,0 +1,42 @@
+// Pembungkus route handler (arsitektur § 8): sesi, cek Origin non-GET (CSRF § 10.1), format error seragam.
+import { auth } from "@server/auth";
+import { requireEnv } from "@server/db";
+import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
+import { logger } from "@server/logger";
+import { z } from "zod";
+
+export function apiError(status: number, code: string, message: string, extra: object = {}): Response {
+  return Response.json({ error: { code, message, ...extra } }, { status });
+}
+
+function toErrorResponse(error: unknown): Response {
+  if (error instanceof z.ZodError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: z.flattenError(error).fieldErrors });
+  if (error instanceof SyntaxError) return apiError(400, "VALIDATION", "Body harus JSON.");
+  if (error instanceof IntervalsAuthError) return apiError(422, "INTERVALS_REJECTED", "intervals.icu menolak kredensial ini. Periksa lagi isinya.");
+  if (error instanceof AthleteConflictError) return apiError(409, "ATHLETE_CONFLICT", "Akun intervals.icu ini tidak bisa dipakai: PACEY sudah terhubung ke akun lain.");
+  if (error instanceof NotConnectedError) return apiError(409, "NOT_CONNECTED", "Hubungkan intervals.icu dulu.");
+  if (error instanceof IntervalsDeferredError) {
+    return apiError(429, "INTERVALS_LIMIT", "Batas permintaan intervals.icu tercapai. Coba lagi nanti.", { retryAfterS: Math.max(1, Math.ceil((error.retryAt.getTime() - Date.now()) / 1000)) });
+  }
+  logger.error({ err: error }, "route handler gagal");
+  if (error instanceof IntervalsUnavailableError) {
+    return apiError(503, "INTERVALS_UNAVAILABLE", "intervals.icu sedang tidak bisa dihubungi. Coba lagi nanti.");
+  }
+  return apiError(500, "INTERNAL", "Terjadi kesalahan. Coba lagi.");
+}
+
+/** Handler untuk pengguna yang sudah login. */
+export function withSession(handler: (userId: string, request: Request) => Promise<Response>) {
+  return async (request: Request): Promise<Response> => {
+    try {
+      if (request.method !== "GET" && request.headers.get("origin") !== new URL(requireEnv("BETTER_AUTH_URL")).origin) {
+        return apiError(403, "BAD_ORIGIN", "Permintaan ditolak.");
+      }
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session) return apiError(401, "UNAUTHENTICATED", "Masuk dulu.");
+      return await handler(session.user.id, request);
+    } catch (error) {
+      return toErrorResponse(error);
+    }
+  };
+}
