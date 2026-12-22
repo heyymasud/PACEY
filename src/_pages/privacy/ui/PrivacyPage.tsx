@@ -55,7 +55,7 @@ export function PrivacyPage() {
           <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, dan kelelahan.</li>
           <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
-          <li><strong>Koneksi:</strong> ID intervals.icu dan token akses, disimpan terenkripsi.</li>
+          <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
           <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
         </Items>
         <p>Kami tidak meminta atau menyimpan jalur GPS.</p>

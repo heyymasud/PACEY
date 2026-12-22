@@ -16,7 +16,7 @@ export type JobName = (typeof JOBS)[keyof typeof JOBS];
 
 /** Event webhook yang belum dipetakan ke pengguna. */
 export const ROUTE = "activity.route";
-export type RouteData = { athleteId: string; intervalsId: string };
+export type RouteData = { athleteId: string; intervalsId: string; deleted: boolean };
 
 const RETRY = { retryLimit: 3, retryDelay: 30, retryBackoff: true };
 

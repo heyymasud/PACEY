@@ -89,7 +89,7 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
     }).catch((cause: unknown) => {
       throw new IntervalsUnavailableError(`intervals.icu tidak terjangkau untuk ${path}`, { cause });
     });
-    if (response.status === 401 || response.status === 403) throw new IntervalsAuthError();
+    if (response.status === 401 || response.status === 403) throw new IntervalsAuthError(response.status);
     if (response.status === 429) {
       const retryAt = parseRetryAfter(response.headers.get("retry-after"));
       blockedUntil.set(userId, retryAt.getTime());

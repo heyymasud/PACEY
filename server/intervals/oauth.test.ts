@@ -27,10 +27,17 @@ test("URL izin memuat state, redirect URI, dan scope dipisah koma", () => {
 
 test("kode ditukar menjadi token dan koneksi oauth tersimpan", async () => {
   const athleteId = `i${randomBytes(6).readUIntBE(0, 6)}`;
-  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ access_token: "token", scope: "ACTIVITY:READ", athlete: { id: athleteId } }));
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ access_token: "token", scope: "ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE", athlete: { id: athleteId } }));
   vi.stubGlobal("fetch", fetchMock);
   await connectWithOAuthCode(userId, "kode");
   expect(String(fetchMock.mock.calls[0]?.[1].body)).toBe("client_id=42&client_secret=rahasia&code=kode");
   const row = await withUser(userId, (trx) => trx.selectFrom("connection").select(["method", "scopes", "intervals_athlete_id"]).executeTakeFirst());
-  expect(row).toEqual({ method: "oauth", scopes: ["ACTIVITY:READ"], intervals_athlete_id: athleteId });
+  expect(row).toEqual({ method: "oauth", scopes: ["ACTIVITY:READ", "WELLNESS:READ", "SETTINGS:WRITE"], intervals_athlete_id: athleteId });
+});
+
+test("izin sebagian ditolak dan koneksi yang ada tidak ditimpa", async () => {
+  const before = await withUser(userId, (trx) => trx.selectFrom("connection").selectAll().executeTakeFirst());
+  vi.stubGlobal("fetch", async () => Response.json({ access_token: "token2", scope: "ACTIVITY:READ,WELLNESS:READ", athlete: { id: before?.intervals_athlete_id } }));
+  await expect(connectWithOAuthCode(userId, "kode")).rejects.toThrow("SETTINGS:WRITE");
+  expect(await withUser(userId, (trx) => trx.selectFrom("connection").selectAll().executeTakeFirst())).toEqual(before);
 });

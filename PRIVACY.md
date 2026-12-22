@@ -1,4 +1,7 @@
-# Kebijakan Privasi PACEY
+# Kebijakan Privasi PACEY (draf lama, tidak berlaku)
+
+> **Kebijakan yang berlaku ada di https://pacey.web.id/privasi.** Draf di bawah sudah digantikan sejak 22 Desember 2026.
+> The privacy policy in force is at https://pacey.web.id/privasi. The draft below is superseded.
 
 Berlaku: 21 Desember 2026 · Versi awal (akan diperbarui sebelum PACEY dibuka untuk pengguna undangan)
 

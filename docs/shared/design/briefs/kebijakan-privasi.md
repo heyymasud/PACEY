@@ -47,7 +47,7 @@ PACEY adalah aplikasi pelatih sepeda yang dikelola {nama pengelola}. Akun hanya 
 - *Detak jantung:* waktu per zona dan penanda kualitas rekaman. Rekaman detik per detik dibaca untuk menghitung ringkasan ini, lalu dibuang.
 - *Kesehatan harian:* tidur, detak jantung istirahat, berat badan, kebugaran, dan kelelahan.
 - *Pengaturan:* batas zona dan detak jantung maksimum.
-- *Koneksi:* ID intervals.icu dan token akses, disimpan terenkripsi.
+- *Koneksi:* ID intervals.icu, dan token akses yang disimpan terenkripsi.
 
 - *Catatan teknis server:* alamat IP dan halaman yang diminta (ditambahkan saat dibangun: log nginx).
 

@@ -1,6 +1,6 @@
 // Sinkronisasi aktivitas: polling, rekonsiliasi, impor riwayat, webhook (arsitektur § 4.1).
 import type { PgBoss } from "pg-boss";
-import { findOutdated, findUnlisted, findUnstored, saveActivities } from "../activities";
+import { findOutdated, findUnlisted, findUnstored, isStoredBefore, saveActivities } from "../activities";
 import { getSystemDb, withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import type { IntervalsActivity } from "../intervals/client";
@@ -11,6 +11,8 @@ import { refreshHrZones, saveWellness } from "../wellness";
 
 const RECONCILE_DAYS = 7; // NFR-REL-01
 const REFRESH_DAYS = 42; // beban & penghapusan dicek sejauh jendela kebugaran (CTL); tetap 1 request
+// ponytail: sisanya dicek malam berikutnya; tiap kandidat 1 request prioritas, jadi hapus massal tidak menghabiskan jatah polling
+const MAX_DELETION_CHECKS = 10;
 const HISTORY_WELLNESS_DAYS = 42; // arsitektur § 4.1
 const HISTORY_OLDEST = "2000-01-01"; // "sejauh tersedia" (FR-DAT-03)
 const WEBHOOK_SILENCE_MS = 24 * 3600_000; // BR-DAT-01
@@ -54,7 +56,7 @@ export async function reconcileActivities(boss: PgBoss, userId: string, now = ne
     const unlisted = await findUnlisted(userId, oldest, listed.map((a) => a.id));
     const outdated = await findOutdated(userId, recent);
     await saveActivities(userId, ready.filter((a) => !outdated.includes(a.id))); // yang outdated disimpan activity.process
-    await enqueueProcess(boss, userId, [...outdated, ...unlisted], "polling");
+    await enqueueProcess(boss, userId, [...outdated, ...unlisted.slice(0, MAX_DELETION_CHECKS)], "polling");
     if (unstored.length === 0) return;
     const silentSince = new Date(now.getTime() - WEBHOOK_SILENCE_MS);
     await withUser(userId, (trx) =>
@@ -84,13 +86,19 @@ export async function enqueueImport(boss: PgBoss, userId: string): Promise<void>
   await enqueueForUser(boss, JOBS.importHistory, userId, "awal");
 }
 
-/** Event webhook → pengguna (role sistem). Data tetap diambil ulang dari API, bukan dari isi webhook. */
-export async function routeWebhookActivity(boss: PgBoss, { athleteId, intervalsId }: RouteData, now = new Date()): Promise<void> {
+/**
+ * Event webhook → pengguna (role sistem). Data tetap diambil ulang dari API, bukan dari isi webhook. Hitung ulang ride tersimpan
+ * yang lebih tua dari 7 hari dilewati: hitung ulang massal (zona diubah) bisa menghabiskan anggaran; detik per zonanya tetap, bebannya diperbarui rekonsiliasi sampai 42 hari.
+ */
+export async function routeWebhookActivity(boss: PgBoss, { athleteId, intervalsId, deleted }: RouteData, now = new Date()): Promise<void> {
   const connection = await getSystemDb()
     .updateTable("connection")
     .set({ last_webhook_at: now, poll_fallback: false })
     .where("intervals_athlete_id", "=", athleteId)
     .returning("user_id")
     .executeTakeFirst();
-  if (connection) await enqueueProcess(boss, connection.user_id, [intervalsId], "webhook");
+  if (!connection) return;
+  const userId = connection.user_id;
+  if (!deleted && (await isStoredBefore(userId, intervalsId, addDays(await localToday(userId, now), -RECONCILE_DAYS)))) return;
+  await enqueueProcess(boss, userId, [intervalsId], "webhook");
 }

@@ -19,6 +19,6 @@ export function parseWebhook(body: unknown, authorization: string | null, secret
   // Event jenis lain diabaikan; ANALYZED dipilih karena metriknya sudah dihitung; DELETED dikonfirmasi ke API oleh activity.process.
   return parsed.data.events.flatMap((event) => {
     const parsedEvent = activityEventSchema.safeParse(event);
-    return parsedEvent.success ? [{ athleteId: parsedEvent.data.athlete_id, intervalsId: parsedEvent.data.activity.id }] : [];
+    return parsedEvent.success ? [{ athleteId: parsedEvent.data.athlete_id, intervalsId: parsedEvent.data.activity.id, deleted: parsedEvent.data.type === "ACTIVITY_DELETED" }] : [];
   });
 }

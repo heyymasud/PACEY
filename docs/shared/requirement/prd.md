@@ -758,8 +758,8 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | EC-DAT-05 | DAT | Aktivitas diunggah terlambat (beberapa hari kemudian) | Dicocokkan ke sesi pada tanggal aktivitas bila sesi belum dinilai; jika sudah lewat minggu programnya, dianggap ride bebas untuk minggu itu |
 | EC-DAT-06 | DAT | Rate limit 429 | Tunda sesuai Retry-After; insight mundur, tidak hilang |
 | EC-DAT-07 | DAT | Wellness tidak masuk (mis. sinyal tidur/resting HR hilang) | Sinyal terkait tidak dievaluasi hari itu; kartu menampilkan "data tidur belum masuk" |
-| EC-DAT-08 | DAT | intervals.icu menghitung ulang ride yang sudah diproses (mis. zona HR diubah) | Beban & detik per zona diperbarui (webhook, atau rekonsiliasi harian untuk 7 hari terakhir); rasa ride tetap |
-| EC-DAT-09 | DAT | Ride dihapus di intervals.icu | Ikut dihapus di PACEY setelah API memastikan ride tidak ada (rekonsiliasi harian sampai 42 hari ke belakang) |
+| EC-DAT-08 | DAT | intervals.icu menghitung ulang ride yang sudah diproses (mis. zona HR diubah) | Beban & detik per zona diperbarui untuk ride 7 hari terakhir (webhook atau rekonsiliasi harian); ride 8–42 hari hanya bebannya; yang lebih lama tetap. Rasa ride tidak berubah |
+| EC-DAT-09 | DAT | Ride dihapus di intervals.icu | Ikut dihapus di PACEY setelah API memastikan ride tidak ada (rekonsiliasi harian sampai 42 hari ke belakang, maks 10 per malam, tertua dulu) |
 | EC-PRG-01 | PRG | Semua hari di minggu depan "tidak bisa" | Program minggu itu kosong + pesan; tidak dianggap terlewat |
 | EC-PRG-02 | PRG | Maks menit hari ride panjang < durasi ride panjang yang dibutuhkan | Ride panjang dibatasi maks menit; coach menjelaskan dampaknya |
 | EC-PRG-03 | PRG | Dua aktivitas di hari sesi | Dicocokkan sesuai BR-PRG-15 |

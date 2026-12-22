@@ -5,7 +5,9 @@ import { withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import type { IntervalsWellness } from "../intervals/client";
 import { type ConnectedClient, withConnection } from "../intervals/connection";
+import { IntervalsAuthError } from "../intervals/errors";
 import { enqueueForUser, JOBS } from "../jobs";
+import { logger } from "../logger";
 import { addDays } from "../time";
 
 const OPEN_REFRESH_MS = 30 * 60_000; // FR-DAT-02: saat app dibuka maks 1×/30 menit
@@ -28,8 +30,15 @@ export async function saveWellness(userId: string, days: IntervalsWellness[]): P
   });
 }
 
+/** 403 di sini = izin pengaturan tidak ada, bukan token dicabut: zona lama dipakai, koneksi tidak diputus. */
 export async function refreshHrZones(userId: string, { client, athleteId }: ConnectedClient): Promise<void> {
-  const { zones, maxHr } = await client.getRideHrZones(athleteId);
+  const settings = await client.getRideHrZones(athleteId).catch((err: unknown) => {
+    if (!(err instanceof IntervalsAuthError && err.status === 403)) throw err;
+    logger.warn({ userId }, "zona HR tidak boleh dibaca, dilewati");
+    return null;
+  });
+  if (!settings) return;
+  const { zones, maxHr } = settings;
   await withUser(userId, (trx) => trx.updateTable("connection").set({ hr_zones: zones, max_hr: maxHr }).execute());
 }
 

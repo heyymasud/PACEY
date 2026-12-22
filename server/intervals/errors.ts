@@ -1,6 +1,6 @@
 /** 401/403: token dicabut atau salah (EC-DAT-01). */
 export class IntervalsAuthError extends Error {
-  constructor() {
+  constructor(readonly status: 401 | 403 = 401) {
     super("intervals.icu menolak kredensial");
   }
 }

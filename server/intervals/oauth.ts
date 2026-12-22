@@ -7,7 +7,7 @@ import { IntervalsHttpError } from "./errors";
 const AUTHORIZE_URL = "https://intervals.icu/oauth/authorize";
 const TOKEN_URL = "https://intervals.icu/api/oauth/token";
 // WRITE sudah mencakup READ (V-01).
-const SCOPES = "ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE";
+const SCOPES = ["ACTIVITY:READ", "WELLNESS:READ", "SETTINGS:WRITE"];
 const TIMEOUT_MS = 30_000;
 
 const tokenSchema = z.object({ access_token: z.string().min(1), scope: z.string().nullish(), athlete: z.object({ id: z.string() }) });
@@ -21,7 +21,7 @@ function redirectUri(): string {
 }
 
 export function authorizeUrl(state: string): string {
-  const query = new URLSearchParams({ client_id: requireEnv("INTERVALS_CLIENT_ID"), redirect_uri: redirectUri(), scope: SCOPES, state });
+  const query = new URLSearchParams({ client_id: requireEnv("INTERVALS_CLIENT_ID"), redirect_uri: redirectUri(), scope: SCOPES.join(","), state });
   return `${AUTHORIZE_URL}?${query}`;
 }
 
@@ -33,5 +33,9 @@ export async function connectWithOAuthCode(userId: string, code: string): Promis
   });
   if (!response.ok) throw new IntervalsHttpError(response.status, "/api/oauth/token");
   const token = tokenSchema.parse(await response.json());
-  await saveConnection(userId, { method: "oauth", token: token.access_token, athleteId: token.athlete.id, scopes: token.scope?.split(",") ?? [] });
+  const granted = token.scope?.split(/[\s,]+/);
+  // Izin sebagian akan ditolak 403 di tengah impor, jadi ditolak di sini sebelum disimpan.
+  const missing = granted ? SCOPES.filter((scope) => !granted.includes(scope)) : [];
+  if (missing.length > 0) throw new Error(`Izin intervals.icu kurang: ${missing.join(", ")}`);
+  await saveConnection(userId, { method: "oauth", token: token.access_token, athleteId: token.athlete.id, scopes: granted ?? [] });
 }

@@ -132,13 +132,47 @@ test("ride yang hilang dari daftar dihapus hanya setelah API menjawab 404", asyn
 
 test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling", async () => {
   await withUser(userId, (trx) => trx.updateTable("connection").set({ poll_fallback: true }).execute());
-  await routeWebhookActivity(boss, { athleteId, intervalsId: "a1" }, NOW);
-  await routeWebhookActivity(boss, { athleteId: "tidak-dikenal", intervalsId: "a1" }, NOW);
+  await routeWebhookActivity(boss, { athleteId, intervalsId: "a1", deleted: false }, NOW);
+  await routeWebhookActivity(boss, { athleteId: "tidak-dikenal", intervalsId: "a1", deleted: false }, NOW);
   stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1")] });
   await pollActivities(boss, userId, NOW);
   const keys = jobsNamed(JOBS.process).map((j) => j.options.singletonKey);
   expect(keys).toEqual([keys[0], keys[0]]);
   expect(await readConnection()).toMatchObject({ poll_fallback: false, last_webhook_at: NOW });
+});
+
+test("webhook: hitung ulang ride tersimpan >7 hari dilewati, penghapusannya tidak", async () => {
+  const day = (n: number) => `${addDays(TODAY, -n)}T06:00:00`;
+  await saveActivities(userId, [fakeActivity("tua", { start_date_local: day(8) }), fakeActivity("batas", { start_date_local: day(7) })]);
+  for (const intervalsId of ["tua", "batas", "baru"]) await routeWebhookActivity(boss, { athleteId, intervalsId, deleted: false }, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["batas", "baru"]);
+  await routeWebhookActivity(boss, { athleteId, intervalsId: "tua", deleted: true }, NOW);
+  expect(jobsNamed(JOBS.process)).toHaveLength(3);
+});
+
+test("rekonsiliasi: paling banyak 10 penghapusan dicek per malam, tertua dulu", async () => {
+  await saveActivities(userId, Array.from({ length: 12 }, (_, i) => fakeActivity(`x${i}`, { start_date_local: `${addDays(TODAY, -20 - i)}T06:00:00` })));
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [] });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => `x${i}`));
+});
+
+test("ride yang diubah menjadi bukan sepeda kehilangan ringkasan HR", async () => {
+  stubIntervals({ "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  await processActivity(userId, "a1");
+  await saveActivities(userId, [fakeActivity("a1", { type: "Run" })]);
+  expect(await readActivity("a1")).toMatchObject({ is_cycling: false, hr_quality: null, hr_summary: null });
+});
+
+test("zona ditolak 403: impor tetap selesai dan koneksi tidak terputus; 401 tetap memutus", async () => {
+  const replies = { [`/athlete/${athleteId}/activities`]: [], [`/athlete/${athleteId}/wellness`]: [] };
+  const zones = `/athlete/${athleteId}/sport-settings/Ride`;
+  stubIntervals({ ...replies, [zones]: () => new Response("", { status: 403 }) });
+  await importHistory(boss, userId, NOW);
+  expect(await readConnection()).toMatchObject({ status: "terhubung", history_imported_at: NOW });
+  stubIntervals({ ...replies, [zones]: () => new Response("", { status: 401 }) });
+  await expect(importHistory(boss, userId, NOW)).rejects.toThrow();
+  expect((await readConnection()).status).toBe("terputus");
 });
 
 test("rekonsiliasi: yang terlewat diproses; polling cadangan hanya untuk OAuth tanpa webhook >24 jam", async () => {

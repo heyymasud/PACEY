@@ -35,10 +35,11 @@ function toRow(userId: string, activity: IntervalsActivity) {
     elevation_m: activity.total_elevation_gain ?? null,
     load: activity.icu_training_load ?? null,
     avg_speed_ms: activity.average_speed ?? null,
+    ...(rideKind === null && { hr_quality: null, hr_summary: null }),
   };
 }
 
-/** Simpan atau perbarui data dari intervals.icu; ringkasan HR dan rasa ride yang sudah ada tidak disentuh. Dedup per id (EC-DAT-04). */
+/** Simpan atau perbarui data dari intervals.icu; rasa ride tidak disentuh, ringkasan HR hanya dikosongkan bila bukan sepeda. Dedup per id (EC-DAT-04). */
 export async function saveActivities(userId: string, activities: IntervalsActivity[]): Promise<void> {
   await withUser(userId, async (trx) => {
     for (const activity of activities) {
@@ -69,11 +70,17 @@ export async function findOutdated(userId: string, activities: IntervalsActivity
   return activities.filter((a) => !isUpToDate(processedAt.get(a.id), a.analyzed)).map((a) => a.id);
 }
 
-/** Id tersimpan sejak `oldest` yang tidak ada di daftar intervals.icu: mungkin dihapus di sana. */
+/** Id tersimpan sejak `oldest` yang tidak ada di daftar intervals.icu: mungkin dihapus di sana. Tertua dulu, sebelum keluar dari jendela. */
 export async function findUnlisted(userId: string, oldest: string, listedIds: string[]): Promise<string[]> {
-  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("date_local", ">=", sql<Date>`${oldest}::date`).execute());
+  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("date_local", ">=", sql<Date>`${oldest}::date`).orderBy("date_local").execute());
   const listed = new Set(listedIds);
   return rows.map((row) => row.intervals_id).filter((id) => !listed.has(id));
+}
+
+/** Ride tersimpan yang tanggalnya sebelum `date`. */
+export async function isStoredBefore(userId: string, intervalsId: string, date: string): Promise<boolean> {
+  const row = await withUser(userId, (trx) => trx.selectFrom("activity").select("id").where("intervals_id", "=", intervalsId).where("date_local", "<", sql<Date>`${date}::date`).executeTakeFirst());
+  return row !== undefined;
 }
 
 async function loadHrThresholds(): Promise<HrThresholds> {
