@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.5 |
+| Versi dokumen | 1.6 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -21,6 +21,7 @@ type: guideline
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
 | 1.3 | 2026-12-22 | S0-09: VPS dipakai bersama app lain (livechat) — reverse proxy = **nginx host** yang sudah ada + certbot (bukan Caddy); `web` di `127.0.0.1:3100`; VPS 3,8 GB / 1 vCPU + swap 2 GB; domain `pacey.web.id` |
+| 1.6 | 2026-12-22 | Sprint 2: dataset & endpoint BMKG (§ 4.2, migrasi 005c), aturan program yang dirinci saat implementasi + `prg.load_per_hour` & `prg.long_ride` (§ 3.3c, migrasi 005d), langkah onboarding & `/api/settings` (§ 8.6), gerbang halaman `proxy.ts`, layar skrining di dalam `_pages/onboarding` |
 | 1.5 | 2026-12-22 | Ride yang dihitung ulang intervals.icu diproses lagi (`analyzed` > `processed_at`) dan ride yang dihapus di sana ikut dihapus setelah API menjawab 404; rekonsiliasi memeriksa 42 hari; webhook wellness & sport settings ternyata tersedia |
 | 1.4 | 2026-12-22 | Sprint 1: impor riwayat = 3 request (ringkasan HR hanya 7 hari terakhir), zona HR & penanda impor disimpan di `connection` (migrasi 005b), jeda rekaman `hr.max_sample_gap_s`, V-02 dari cookbook resmi, batas keras 100 request, penundaan job, `scripts/connect-intervals.ts`, `AppShell` sebagai layout route group `(app)` |
 | 1.2 | 2026-12-21 | Keputusan pemilik: frontend Feature-Sliced Design v2.1 di `src/` (layer `_app`/`_pages`), backend dipindah dari `lib/` ke `server/` di luar FSD; § 3.5 guardrail (Steiger, ESLint, lefthook, hook Claude Code, `/code-audit`); § 3.6 desain UI/UX dengan impeccable; pemetaan modul § 3.2 ke slice FSD; CI menambah Steiger & build; status disetujui |
@@ -254,7 +255,7 @@ server/                   BACKEND, di luar FSD; tidak boleh mengimpor src/
   rules/                  MESIN ATURAN — TypeScript murni, tanpa I/O, diuji Vitest
     compliance.ts         BR-INS-01…06 (label, lonjakan, panas, MTB, HR rusak)
     hr-summary.ts         ringkasan stream: detik per zona, lonjakan, kualitas
-    program.ts            buildConstraints, validateWeek, fallbackWeek, BR-PRG-*
+    program.ts            pintu mesin program: program-constraints (buildConstraints), program-validate (validateWeek), program-fallback (fallbackWeek), BR-PRG-*
     adjust.ts             penyesuaian harian BR-PRG-05/06, BR-SAF-*, BR-WEA-*
     safety.ts             sinyal & level BR-SAF-01…03, detektor bendera merah
     fueling.ts            BR-FUE-01…07, jadwal per menit & km
@@ -280,7 +281,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 
 | Modul | Tanggung jawab | Referensi PRD |
 |---|---|---|
-| `_pages/onboarding` + `features/screening`, `features/connect-intervals` | Layar 1–9 onboarding, simpan & lanjut; target ±5 menit (NFR-USA-01) | FR-ONB-01, FR-ONB-02, FR-ONB-03, FR-ONB-04, FR-ONB-05, FR-ONB-06, FR-ONB-07, FR-ONB-08, FR-ONB-09, FR-ONB-10, FR-ONB-11, FR-ONB-13, FR-ONB-14 (R1), FR-ONB-16, PRD § 8.1 |
+| `_pages/onboarding` (termasuk skrining) + `features/connect-intervals`, `features/edit-athlete` | Layar 1–9 onboarding, simpan & lanjut; target ±5 menit (NFR-USA-01) | FR-ONB-01, FR-ONB-02, FR-ONB-03, FR-ONB-04, FR-ONB-05, FR-ONB-06, FR-ONB-07, FR-ONB-08, FR-ONB-09, FR-ONB-10, FR-ONB-11, FR-ONB-13, FR-ONB-14 (R1), FR-ONB-16, PRD § 8.1 |
 | `_pages/settings` | Ubah profil, jadwal, target, perangkat, bahasa, nada | FR-ONB-12, FR-ONB-02, FR-CHT-08, BR-PRG-13 |
 | `server/intervals` + `_app/api-routes` (oauth, webhooks, sync) + `features/sync-now` | OAuth, API key R0, webhook, polling, Sync sekarang, impor riwayat, tulis zona, upload (R1), putus koneksi (R1) | FR-DAT-01, FR-DAT-10, FR-DAT-02, FR-DAT-03, FR-DAT-04, FR-DAT-06, FR-DAT-07 (R1), FR-DAT-08 (R1), BR-DAT-01, BR-DAT-02, BR-DAT-04, C1, C2 |
 | `server/rules/hr-summary.ts` | Deteksi HR rusak, ringkasan zona | FR-DAT-05, BR-INS-06 |
@@ -328,7 +329,17 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 4. **Program pertama** (onboarding selesai hari X): `week_start` = Senin minggu itu, sesi hanya dibuat untuk tanggal ≥ X; minggu parsial ini dihitung sebagai minggu pertama fasenya. Setelah itu `weekly.plan` normal.
 5. Mode jeda tidak memajukan nomor minggu; minggu saat jeda tidak dihitung.
 6. Target Turun berat badan (BR-PRG-17): `buildConstraints` mengutamakan sesi Zona 2 untuk slot sisa (tidak mengubah batas sesi berat); prompt coach memuat larangan hitung kalori & larangan menyarankan ride dalam kondisi sangat lapar.
-7. Event (R1): fase `puncak`/`taper` dihitung mundur dari tanggal event utama (BR-EVT-03) dan menggantikan siklus berjalan. Minggu setelah event (FR-EVT-06) = minggu pemulihan: fase `bangun`, `week_in_cycle` = 4, lalu siklus `bangun` baru.
+7. Rincian yang ditetapkan saat implementasi (S2-04):
+   - Beban sesi diperkirakan dari menit per zona × `prg.load_per_hour` (Zona 1–4 = 30/50/70/90 per jam, angka awal).
+   - Ride panjang maksimal `prg.long_ride.start_min` (90 menit) atau 110% ride terpanjang 4 minggu terakhir (`growth_ratio`), mana yang lebih besar, tetap dalam maks menit hari itu.
+   - "Mayoritas Zona 2" (BR-PRG-01) = jumlah sesi Zona 2 > jumlah sesi berat. Maksimal 6 hari gowes. Hari pertama yang disusun tidak boleh berat bila sehari sebelumnya berat (BR-PRG-02 lintas minggu & susun ulang).
+   - Minggu parsial memakai `sisa hari × CTL` di rumus beban maksimum. Interval hanya di fase bangun; blok Zona 4 maksimal 8 menit; total blok sesi berat maksimal separuh durasi (sisanya pemanasan & pendinginan).
+   - **Untuk S3-02:** saat menyusun ulang di tengah minggu, sesi berat dan beban yang sudah dijalani minggu itu harus dikurangkan dulu. `validateWeek` belum melarang sesi berat di minggu pemulihan (`fallbackWeek` tidak pernah membuatnya); putuskan sebelum AI menyusun draf.
+   - Riwayat untuk kalibrasi = lama riwayat **saat program pertama dibuat**, tetap selama kalibrasi.
+   - Minggu pemulihan tanpa beban minggu sebelumnya (kosong/0) memakai batas ramp × `prg.recovery_week_load_ratio`.
+   - `prg.phase_weeks.bangun` belum berpengaruh: fase bangun berulang per siklus 4 minggu.
+   - `notes` memberi bahan penjelasan coach: `tanpa_hari` (EC-PRG-01), `ride_panjang_terbatas` (EC-PRG-02).
+8. Event (R1): fase `puncak`/`taper` dihitung mundur dari tanggal event utama (BR-EVT-03) dan menggantikan siklus berjalan. Minggu setelah event (FR-EVT-06) = minggu pemulihan: fase `bangun`, `week_in_cycle` = 4, lalu siklus `bangun` baru.
 
 **d. Keselamatan (`safety.ts`).** `evaluateDay(wellness30d, checkinToday, rpeSantaiYesterday, formToday, alerts14d)` → level sesuai BR-SAF-01/02. Sinyal yang datanya tidak ada tidak dievaluasi (EC-DAT-07, BR-DAT-03). Baseline resting HR = rata-rata `saf.rhr_baseline_days` (30) hari; "berturut" = `saf.consecutive_days` (2). Setiap hari dengan ≥1 sinyal menyimpan baris `safety_alert` (sinyal tercatat di `signals`); aturan "1 sinyal bertahan ≥3 hari" dan "Istirahat >7 hari → sarankan dokter" (AC-SAF-04) dihitung dari baris `safety_alert` 14 hari terakhir. `detectRedFlag(text)` → pencocokan kata/frasa bahasa Indonesia & Inggris (contoh: "nyeri dada", "pingsan", "berdebar", "sesak napas"; **daftar lengkap = seed 005** `saf.red_flag_terms`). Detektor ini **berjalan sebelum LLM** di setiap pesan chat (EC-CHT-02), sehingga tidak bergantung pada kualitas model gratis. Positif palsu diterima (lebih aman); pengguna dapat membuka kunci lewat konfirmasi izin dokter (EC-SAF-02).
 
@@ -440,10 +451,10 @@ Semua pemanggilan dibungkus `server/intervals/client.ts` sehingga koreksi nama f
 
 | Sumber | Pemanggilan | Cache | PRD |
 |---|---|---|---|
-| BMKG prakiraan (JSON publik per kode wilayah adm4) | Per kode kelurahan unik yang dipakai pengguna, saat dibutuhkan job malam & pagi | 3 jam per kode (`weather_snapshot`); saat refresh, slot ≤24 jam ke belakang dari snapshot lama digabungkan (untuk heat index aktivitas, § 3.3f) | FR-WEA-01, FR-WEA-05, BR-INS-04 |
+| BMKG prakiraan (JSON publik `https://www.bmkg.go.id/publik/cuaca/{adm4}`; 404 = kode tidak dikenal) | Per kode kelurahan unik yang dipakai pengguna, saat dibutuhkan job malam & pagi | 3 jam per kode (`weather_snapshot`); saat refresh, slot ≤24 jam ke belakang dari snapshot lama digabungkan (untuk heat index aktivitas, § 3.3f) | FR-WEA-01, FR-WEA-05, BR-INS-04 |
 | Open-Meteo Air Quality (`us_aqi` per jam) | Per koordinat kelurahan (dibulatkan 2 desimal) | 1 jam | FR-WEA-02 |
 
-Kode wilayah: tabel `wilayah` diisi dari dataset kode wilayah Kemendagri yang dipakai BMKG (sumber dataset & lisensinya diperiksa saat implementasi). Kelurahan tak ditemukan → kelurahan terdekat sekota (EC-ONB-02). Koordinat diambil dari respons BMKG. Gagal → "cuaca tidak tersedia" (NFR-REL-03). Atribusi "Sumber: BMKG" di setiap tampilan prakiraan (FR-WEA-05); label "perkiraan" untuk AQI.
+Kode wilayah: tabel `wilayah` (migrasi 005c, 83.763 kelurahan) dari [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) `wilayah_2023.sql`, lisensi MIT (teksnya di berkas migrasi), isi mengikuti Kepmendagri 100.1.1-6117/2022 yang dirujuk BMKG. Dataset belum memuat Papua Barat Daya; enam kabupaten/kotanya dipindah dari kode 92 ke 96 seperti BMKG (dicek satu kode per kabupaten). Saat profil disimpan, kode dicek ke BMKG; tidak dikenal → kelurahan terdekat sekota yang dikenal (EC-ONB-02). Dataset tidak punya koordinat, jadi "terdekat" = kecamatan yang sama dulu, lalu kecamatan dengan kode berdekatan (maks 2 kelurahan per kecamatan, 6 calon). BMKG tidak menjawab → pilihan pengguna dipakai apa adanya. Koordinat diambil dari respons BMKG. Gagal → "cuaca tidak tersedia" (NFR-REL-03). Atribusi "Sumber: BMKG" di setiap tampilan prakiraan (FR-WEA-05); label "perkiraan" untuk AQI.
 
 ### 4.3 Web push
 
@@ -553,7 +564,7 @@ Sesi `diganti`, `terlewat`, `dibatalkan` tidak dicocokkan ke aktivitas. Aktivita
 
 **Kartu aksi (`action_card.status`)**: `pending` → `accepted`/`rejected` oleh pengguna; → `invalid` bila validasi ulang saat diputuskan gagal; → `expired` oleh `tick` bila tanggal sesi terkait sudah lewat **atau** umur kartu > `cht.card_ttl_h` (48) jam.
 
-**Kunci program (`athlete.locked_reason`)**: diisi `skrining` saat skrining berisiko, atau `bendera_merah` saat bendera merah (bendera merah menimpa skrining). `POST /api/safety/doctor-clearance` dalam satu transaksi: set `screening.doctor_cleared_at` pada skrining berisiko terbaru (bila ada), set `resolved_at` pada semua `safety_alert` merah yang terbuka, kosongkan `locked_reason`/`locked_at`, lalu susun ulang sisa minggu berjalan. Satu konfirmasi membuka kedua sebab sekaligus.
+**Kunci program (`athlete.locked_reason`)**: diisi `skrining` saat skrining berisiko, atau `bendera_merah` saat bendera merah (bendera merah menimpa skrining). `POST /api/safety/doctor-clearance` dalam satu transaksi: set `screening.doctor_cleared_at` pada skrining berisiko terbaru (bila ada), set `resolved_at` pada semua `safety_alert` merah yang terbuka, kosongkan `locked_reason`/`locked_at`, lalu susun ulang sisa minggu berjalan (penyusunan ulang ditambahkan bersama `weekly.plan`, S3-02). Mengisi ulang skrining tidak membuka kunci. Satu konfirmasi membuka kedua sebab sekaligus.
 
 ## 7. Migrasi SQL
 
@@ -1086,6 +1097,19 @@ insert into config_value (key, value, description) values
  ('hr.max_sample_gap_s', '10', 'FR-DAT-05 jeda antar titik rekaman di atas ini dianggap perekaman berhenti (angka awal)');
 ```
 
+### 005c_wilayah_data.sql
+
+Hanya data: 83.763 baris `wilayah` + teks lisensi MIT sumbernya (§ 4.2). Zona waktu dari provinsi (BR-NTF-03).
+
+### 005d_program_config.sql
+
+```sql
+-- 005d_program_config.sql — angka awal (T3) mesin aturan program yang belum ada di 005 (arsitektur § 3.3c).
+insert into config_value (key, value, description) values
+ ('prg.load_per_hour', '{"1":30,"2":50,"3":70,"4":90}', 'BR-PRG-03 perkiraan beban per jam tiap zona, hanya untuk perencanaan'),
+ ('prg.long_ride',     '{"start_min":90,"growth_ratio":1.1}', 'PRD § 8.3 ride panjang naik bertahap: maks start_min, atau ride terpanjang 4 minggu terakhir x growth_ratio');
+```
+
 ### 006_r1.sql (dijalankan saat R1)
 
 ```sql
@@ -1335,9 +1359,9 @@ event: red_flag     data: {"emergency":["112","119"]}            (menggantikan s
 
 ### 8.6 Pengaturan, fueling, notifikasi
 
-`PUT /api/onboarding/step` `{ "step": 5, "data": {…} }` → simpan progres (FR-ONB-11); `POST /api/screening` `{ "version": "1", "answers": {…} }` → `{ "result": "aman" | "berisiko" }`, berisiko → kunci (BR-SAF-08); `POST /api/onboarding/complete` → tentukan titik awal (BR-PRG-16), susun program pertama (§ 3.3c langkah 4) — FR-ONB-01…11
+`PUT /api/onboarding/step` `{ "step": 6, "data": {…} }` → simpan progres (FR-ONB-11). Langkah: 1 bahasa, 2 koneksi (tanpa data), 3 perangkat, 4 profil, 5 skrining (hanya lewat `POST /api/screening`), 6 target, 7 jadwal, 8 pasang di layar utama (tanpa data); `athlete.onboarding_step` = 9 berarti selesai. Melompati langkah → 409 `ONBOARDING_ORDER`. S3-03 menyisipkan layar titik awal & hasil sebelum langkah 8. `proxy.ts` mengarahkan halaman aplikasi ke `/onboarding` sampai selesai; `POST /api/screening` `{ "version": "1", "answers": {…} }` → `{ "result": "aman" | "berisiko" }`, berisiko → kunci (BR-SAF-08); `POST /api/onboarding/complete` → tentukan titik awal (BR-PRG-16), susun program pertama (§ 3.3c langkah 4) — FR-ONB-01…11
 
-`GET/PUT /api/settings/{profile|schedule|device|goals|language|tone}` — FR-ONB-12, FR-ONB-02, FR-CHT-08 (perubahan berlaku minggu depan — BR-PRG-13). `PUT …/profile` menyalin `wilayah.timezone` ke `athlete.timezone` (BR-NTF-03); `ride_time` divalidasi kelipatan 30 menit (FR-ONB-08).
+`GET /api/settings` → semua bagian sekaligus + status koneksi, skrining, kunci; `PUT /api/settings/{profile|schedule|device|goals|language|tone}` → simpan satu bagian — FR-ONB-12, FR-ONB-02, FR-CHT-08 (perubahan berlaku minggu depan — BR-PRG-13). `PUT …/profile` menyalin `wilayah.timezone` ke `athlete.timezone` (BR-NTF-03); `ride_time` divalidasi kelipatan 30 menit (FR-ONB-08).
 
 Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `psql` sebagai `app_owner` melalui SSH tunnel.
 `GET /api/fuel/items?q=pisang`, `POST /api/fuel/items` `{ "name": "Gel X", "carbGPerPortion": 22, "portionDesc": "1 sachet" }`, `PUT /api/fuel/stock` `{ "itemIds": [3, 9, 41] }` — FR-FUE-04, FR-FUE-05

@@ -1,0 +1,33 @@
+---
+title: Brief layar — Pengaturan (`/pengaturan`)
+domain: shared
+type: design-brief
+status: disetujui pemilik 2026-12-22
+---
+
+# Brief: Pengaturan (`/pengaturan`) — PACEY
+
+Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.
+
+## 1. Tugas
+- Mengubah satu hal lalu pergi: jadwal berubah, ganti sensor, berat badan baru. Dibuka malam atau akhir pekan.
+
+## 2. Bentuk
+- Satu halaman di dalam `AppShell`. Tiap bagian = satu baris: nama + ringkasan nilai sekarang + "Ubah". "Ubah" membuka formulir **di tempat**, satu bagian pada satu waktu; formulirnya sama persis dengan onboarding.
+- Bagian: **Jadwal · Target · Profil · Perangkat · Koneksi intervals.icu · Bahasa · Nada coach**.
+- Tombol "Simpan" oranye hanya di formulir yang terbuka; "Batal" mengembalikan nilai lama.
+
+## 3. Perilaku
+- Setelah simpan Jadwal/Target/Profil: "Tersimpan. Berlaku mulai program minggu depan; minggu ini tidak berubah." (BR-PRG-13, AC-ONB-04). Perangkat, bahasa, nada: "Tersimpan."
+- Profil: kelurahan baru ikut mengubah zona waktu (BR-NTF-03).
+- Bahasa: Indonesia; Inggris tampil nonaktif "menyusul". Nada: Santai; Formal & Tegas tampil nonaktif "menyusul" (R1).
+- Program terkunci → banner di paling atas berisi kotak centang izin dokter, sama dengan onboarding.
+- Koneksi: status + ride terakhir + "Cek koneksi"; form API key bila belum terhubung atau terputus. Putus koneksi = R1.
+- Paling bawah: Keluar, tautan kebijakan privasi.
+
+## 4. State
+Memuat, menyimpan, isian salah, gagal simpan: sama dengan brief onboarding § 5. Memuat gagal → banner galat + "Coba lagi".
+
+## 5. Batasan
+- Target ≥44 px, 320 px, teks 200%, terang & gelap. Fokus pindah ke formulir saat dibuka dan kembali ke "Ubah" saat ditutup.
+- Skrining ulang tidak ada di sini pada R0.

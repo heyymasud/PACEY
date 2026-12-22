@@ -45,10 +45,10 @@ Path file ini sengaja `docs/fsd_guideline.md` karena skill `/code-audit` dan `/a
 
 | Layer | Slice | Isi utama | Rute (`app/`) |
 |---|---|---|---|
-| `_app` | — (segment: `providers`, `styles`, `api-routes`, `layouts`) | Provider, `styles/tokens.css`, semua handler `/api/*` | `app/layout.tsx`, `app/api/**/route.ts` |
+| `_app` | — (segment: `providers`, `styles`, `api-routes`, `layouts`, `config`) | Provider, `styles/tokens.css`, semua handler `/api/*` | `app/layout.tsx`, `app/api/**/route.ts` |
 | `_pages` | `login`, `onboarding`, `today`, `session`, `insight`, `chat`, `memories`, `fueling-stock`, `weekly-report`, `metrics-summary`, `settings`, `notifications`, `privacy`, `component-gallery` (contoh `shared/ui`, 404 di produksi) | Komposisi halaman | `/masuk`, `/onboarding`, `/hari-ini`, `/sesi/[id]`, `/insight/[id]`, `/coach`, `/coach/memori`, `/stok-fueling`, `/laporan/[weekStart]`, `/ringkasan`, `/pengaturan`, `/notifikasi`, `/komponen`, `/privasi` |
 | `widgets` | `today-card`, `trend-panel`, `pre-ride-card`, `insight-card`, `chat-thread`, `safety-banner`, `weather-panel`, `app-shell` (dipakai `_app/layouts/AppLayout` untuk route group `(app)`) | Blok UI mandiri | — |
-| `features` | `checkin`, `move-session`, `replace-session`, `decide-action-card`, `rate-coach`, `set-rpe`, `sync-now`, `pause-program`, `report-red-flag`, `doctor-clearance`, `edit-memory`, `manage-fuel-stock`, `push-subscribe`, `connect-intervals`, `screening` | Aksi pengguna | — |
+| `features` | `checkin`, `move-session`, `replace-session`, `decide-action-card`, `rate-coach`, `set-rpe`, `sync-now`, `pause-program`, `report-red-flag`, `doctor-clearance`, `edit-memory`, `manage-fuel-stock`, `push-subscribe`, `connect-intervals`, `edit-athlete` (formulir perangkat, profil, target, jadwal; dipakai onboarding & Pengaturan) | Aksi pengguna | — |
 | `entities` | `session`, `program-week`, `activity`, `assessment`, `wellness`, `safety-alert`, `weather`, `fuel-item`, `memory`, `chat-message`, `action-card`, `notification`, `athlete` | Tipe, tampilan dasar, pemanggil API per entitas | — |
 | `shared` | segment `ui`, `api`, `lib`, `config` | Komponen dasar, klien `fetch` ke `/api`, util, `routes.ts`, `external-urls.ts` | — |
 

@@ -160,6 +160,10 @@ Sudut siku (0px) di semua elemen. Bentuk dibangun dari garis 1px warna `rule`, p
 - **Focus:** outline tinta 2px di dalam batas field (bukan pada input).
 - **Error:** teks `danger` kecil di bawah nilai, terhubung `aria-describedby`; galat global = ikon `AlertTriangle` + teks `danger` di region `aria-live`.
 
+- **ChoiceField:** radio/checkbox asli browser sebagai baris bergaris grid ≥48 px; terpilih = tinta terbalik + tanda kontrol. Opsi "Menyusul" nonaktif.
+- **SelectField:** `<select>` asli dengan label dan bidang yang sama seperti TextField.
+- **FormActions:** galat umum tepat di atas tombol oranye, lalu "Batal".
+
 ## Do's and Don'ts
 
 ### Do:
