@@ -30,12 +30,12 @@ function toSamples({ time, heartrate, velocity }: HrStreams, thresholds: HrThres
     if (startS === null) return [];
     const gap = (time[i + 1] ?? startS + 1) - startS;
     const beforeStop = gap > thresholds.maxSampleGapS;
-    const speed = velocity[i] ?? 0;
+    const speed = velocity[i] ?? null;
     return [{
       startS,
       durationS: beforeStop ? 1 : gap,
       beforeStop,
-      moving: velocity.length === 0 || speed >= thresholds.movingSpeedMinMs, // tanpa stream kecepatan: anggap selalu bergerak
+      moving: speed === null || speed >= thresholds.movingSpeedMinMs, // kecepatan tidak diketahui (GPS hilang, tanpa stream): perekaman jalan, jadi dianggap bergerak
       bpm: heartrate[i] || null,
     }];
   });

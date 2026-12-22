@@ -1,29 +1,30 @@
 import { expect, test } from "vitest";
 import { type HrThresholds, summarizeHr } from "./hr-summary";
+import ride from "./ride-nyata.fixture.json";
 
 const T: HrThresholds = { movingSpeedMinMs: 0.5, dropoutRatioMax: 0.1, jumpBpmPerS: 25, jumpCountMax: 5, maxSampleGapS: 10 };
 const ZONES = [120, 140, 160, 180];
 
-function ride(bpm: (number | null)[], options: { step?: number; speed?: number[] } = {}) {
+function fakeRide(bpm: (number | null)[], options: { step?: number; speed?: number[] } = {}) {
   const step = options.step ?? 1;
   return { time: bpm.map((_, i) => i * step), heartrate: bpm, velocity: options.speed ?? bpm.map(() => 5) };
 }
 const fill = (n: number, value: number | null) => Array.from({ length: n }, () => value);
 
 test("detik per zona: batas atas inklusif, di atas HR maks masuk zona tertinggi", () => {
-  const { quality, summary } = summarizeHr(ride([120, 121, 140, 141, 160, 180, 199]), ZONES, null, T);
+  const { quality, summary } = summarizeHr(fakeRide([120, 121, 140, 141, 160, 180, 199]), ZONES, null, T);
   expect(quality).toBe("ok");
   expect(summary).toEqual({ movingS: 7, zoneS: [1, 2, 2, 2], aboveTarget: [] });
 });
 
 test("BR-INS-01: detik berhenti tidak dihitung", () => {
-  const { summary } = summarizeHr(ride(fill(10, 130), { speed: [5, 5, 5, 0, 0, 0.4, 0.5, 5, 5, 5] }), ZONES, null, T);
+  const { summary } = summarizeHr(fakeRide(fill(10, 130), { speed: [5, 5, 5, 0, 0, 0.4, 0.5, 5, 5, 5] }), ZONES, null, T);
   expect(summary.movingS).toBe(7);
   expect(summary.zoneS).toEqual([0, 7, 0, 0]);
 });
 
 test("rekaman tiap 2 detik dibobot; jeda > 10 detik dianggap berhenti", () => {
-  expect(summarizeHr(ride(fill(5, 130), { step: 2 }), ZONES, null, T).summary.movingS).toBe(9);
+  expect(summarizeHr(fakeRide(fill(5, 130), { step: 2 }), ZONES, null, T).summary.movingS).toBe(9);
   const paused = { time: [0, 1, 2, 600, 601], heartrate: fill(5, 130), velocity: fill(5, 5) };
   expect(summarizeHr(paused, ZONES, null, T).summary.movingS).toBe(5);
   expect(summarizeHr(paused, ZONES, 1, T).summary.aboveTarget).toEqual([{ startS: 0, durationS: 3 }, { startS: 600, durationS: 2 }]);
@@ -31,7 +32,7 @@ test("rekaman tiap 2 detik dibobot; jeda > 10 detik dianggap berhenti", () => {
 
 test("segmen di atas zona target terputus oleh HR turun atau berhenti", () => {
   const bpm = [130, 150, 151, 152, 130, 150, 150, 150];
-  const { summary } = summarizeHr(ride(bpm, { speed: [5, 5, 5, 5, 5, 5, 0, 5] }), ZONES, 2, T);
+  const { summary } = summarizeHr(fakeRide(bpm, { speed: [5, 5, 5, 5, 5, 5, 0, 5] }), ZONES, 2, T);
   expect(summary.aboveTarget).toEqual([{ startS: 1, durationS: 3 }, { startS: 5, durationS: 1 }, { startS: 7, durationS: 1 }]);
 });
 
@@ -45,18 +46,31 @@ test("EC-DAT-03: tanpa HR → tidak_ada, waktu bergerak tetap ada", () => {
 });
 
 test("rusak bila > 10% detik bergerak tanpa HR; tepat 10% masih ok", () => {
-  expect(summarizeHr(ride([...fill(90, 130), ...fill(10, null)]), ZONES, null, T).quality).toBe("ok");
-  expect(summarizeHr(ride([...fill(89, 130), ...fill(11, null)]), ZONES, null, T).quality).toBe("rusak");
+  expect(summarizeHr(fakeRide([...fill(90, 130), ...fill(10, null)]), ZONES, null, T).quality).toBe("ok");
+  expect(summarizeHr(fakeRide([...fill(89, 130), ...fill(11, null)]), ZONES, null, T).quality).toBe("rusak");
 });
 
 test("rusak bila lompatan > 25 bpm/detik lebih dari 5 kali; tepat 5 masih ok", () => {
   const jumps = (n: number) => Array.from({ length: n + 1 }, (_, i) => (i % 2 ? 160 : 130));
-  expect(summarizeHr(ride(jumps(5)), ZONES, null, T).quality).toBe("ok");
-  expect(summarizeHr(ride(jumps(6)), ZONES, null, T).quality).toBe("rusak");
-  expect(summarizeHr(ride(jumps(6), { step: 2 }), ZONES, null, T).quality).toBe("ok"); // 30 bpm per 2 detik = 15/detik
+  expect(summarizeHr(fakeRide(jumps(5)), ZONES, null, T).quality).toBe("ok");
+  expect(summarizeHr(fakeRide(jumps(6)), ZONES, null, T).quality).toBe("rusak");
+  expect(summarizeHr(fakeRide(jumps(6), { step: 2 }), ZONES, null, T).quality).toBe("ok"); // 30 bpm per 2 detik = 15/detik
 });
 
 test("tanpa stream kecepatan dianggap selalu bergerak; tanpa batas zona → zoneS kosong", () => {
   const { summary } = summarizeHr({ time: [0, 1, 2], heartrate: [100, 100, 100], velocity: [] }, [], 2, T);
   expect(summary).toEqual({ movingS: 3, zoneS: [], aboveTarget: [] });
+});
+
+test("titik tanpa kecepatan (GPS hilang) dihitung bergerak; kecepatan 0 tidak", () => {
+  const streams = { time: [0, 1, 2, 3], heartrate: fill(4, 130), velocity: [5, null, null, 0] };
+  expect(summarizeHr(streams, ZONES, null, T).summary.movingS).toBe(3);
+});
+
+// Ride jam Huawei pemilik (tanpa GPS, tanggal, dan identitas): 39% titik tanpa kecepatan, HR putus ±30% waktu.
+test("fixture ride nyata: waktu bergerak & detik per zona dalam 2% dari hitungan intervals.icu", () => {
+  const { quality, summary } = summarizeHr(ride, ride.zones, null, T);
+  expect(quality).toBe("rusak");
+  expect(Math.abs(summary.movingS / ride.expected.movingS - 1)).toBeLessThan(0.02);
+  ride.expected.zoneS.forEach((seconds, i) => expect(Math.abs((summary.zoneS[i] ?? 0) - seconds)).toBeLessThanOrEqual(0.02 * seconds));
 });
