@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.3 |
+| Versi dokumen | 1.4 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -21,6 +21,7 @@ type: guideline
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
 | 1.3 | 2026-12-22 | S0-09: VPS dipakai bersama app lain (livechat) — reverse proxy = **nginx host** yang sudah ada + certbot (bukan Caddy); `web` di `127.0.0.1:3100`; VPS 3,8 GB / 1 vCPU + swap 2 GB; domain `pacey.web.id` |
+| 1.4 | 2026-12-22 | Sprint 1: impor riwayat = 3 request (ringkasan HR hanya 7 hari terakhir), zona HR & penanda impor disimpan di `connection` (migrasi 005b), jeda rekaman `hr.max_sample_gap_s`, V-02 dari cookbook resmi, batas keras 100 request, penundaan job, `scripts/connect-intervals.ts`, `AppShell` sebagai layout route group `(app)` |
 | 1.2 | 2026-12-21 | Keputusan pemilik: frontend Feature-Sliced Design v2.1 di `src/` (layer `_app`/`_pages`), backend dipindah dari `lib/` ke `server/` di luar FSD; § 3.5 guardrail (Steiger, ESLint, lefthook, hook Claude Code, `/code-audit`); § 3.6 desain UI/UX dengan impeccable; pemetaan modul § 3.2 ke slice FSD; CI menambah Steiger & build; status disetujui |
 
 ## 0. Keputusan yang menutup pertanyaan terbuka PRD
@@ -145,7 +146,7 @@ flowchart TD
   A[Webhook ACTIVITY_ANALYZED<br/>atau polling 15 menit] --> B{Sudah ada<br/>intervals_id?}
   B -- ya --> Z[Abaikan, EC-DAT-04]
   B -- tidak --> C[Job activity.process]
-  C --> D[GET activity + streams<br/>time, heartrate, velocity]
+  C --> D[GET activity; streams time, heartrate,<br/>velocity hanya untuk sepeda]
   D --> E[Ringkas HR: detik per zona<br/>bergerak saja, lonjakan, kualitas HR]
   E --> F[Buang stream mentah]
   F --> G{Sepeda?}
@@ -299,7 +300,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 
 Semua fungsi murni: input objek, output objek, tanpa akses DB/jaringan. Nilai ambang dibaca dari `config_value` oleh pemanggil dan diteruskan sebagai argumen.
 
-**a. Ringkasan HR (`hr-summary.ts`, FR-DAT-05).** Input stream `time` (detik), `heartrate`, `velocity_smooth`. Detik dianggap **bergerak** bila kecepatan ≥ `hr.moving_speed_min_ms` (awal 0,5 m/s). Keluaran: detik bergerak per zona (batas zona dari pengaturan intervals.icu), daftar segmen kontinu di atas batas atas zona target (mulai, durasi), dan `hr_quality`:
+**a. Ringkasan HR (`hr-summary.ts`, FR-DAT-05).** Input stream `time` (detik), `heartrate`, `velocity_smooth`. Tiap titik rekaman mewakili waktu sampai titik berikutnya (perekaman bisa tidak per detik); jeda > `hr.max_sample_gap_s` (awal 10 detik) dianggap perekaman berhenti. Waktu dianggap **bergerak** bila kecepatan ≥ `hr.moving_speed_min_ms` (awal 0,5 m/s); tanpa stream kecepatan, semua dianggap bergerak. Keluaran: detik bergerak per zona (batas zona yang melekat di aktivitas, `icu_hr_zones`; cadangan `connection.hr_zones`), daftar segmen kontinu di atas batas atas zona target (mulai, durasi; kosong untuk ride bebas), dan `hr_quality`:
 - `tidak_ada` bila stream HR kosong (EC-DAT-03);
 - `rusak` bila > `hr.dropout_ratio_max` (awal 10%) detik bergerak tanpa HR, **atau** ada lompatan > `hr.jump_bpm_per_s` (awal 25 bpm/detik) lebih dari `hr.jump_count_max` kali (awal 5);
 - selain itu `ok`.
@@ -405,14 +406,14 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Mode koneksi | **R0**: API key pribadi pemilik (Basic auth) selama OAuth app belum disetujui. **R1**: OAuth wajib (C1) |
 | Scope OAuth | `ACTIVITY:READ`, `WELLNESS:READ`, `SETTINGS:READ`, `SETTINGS:WRITE` (OQ-01); `ACTIVITY:WRITE` ditambahkan di R1 untuk upload file (FR-DAT-07) |
 | Token | Disimpan terenkripsi AES-256-GCM (`connection.token_enc`); tidak ada refresh token → respons 401/403 = koneksi `terputus` (EC-DAT-01) |
-| Aktivitas baru | Webhook `ACTIVITY_ANALYZED` (diutamakan karena metrik sudah dihitung) → web meng-enqueue `activity.route` → worker (role sistem) memetakan `athlete_id` ke pengguna → `activity.process`. Mode API key: polling daftar aktivitas tiap 15 menit **hanya 05.00–21.00 waktu lokal** (BR-DAT-01) |
+| Aktivitas baru | Webhook `ACTIVITY_ANALYZED` (diutamakan karena metrik sudah dihitung) → web meng-enqueue `activity.route` → worker (role sistem) memetakan `athlete_id` ke pengguna → `activity.process`. Mode API key: polling daftar aktivitas tiap 15 menit **hanya 05.00–21.00 waktu lokal** (BR-DAT-01), melewati aktivitas yang belum selesai dianalisis (`analyzed` kosong) |
 | Polling cadangan OAuth | Bila rekonsiliasi menemukan aktivitas yang terlewat **dan** tidak ada webhook diterima >24 jam untuk pengguna itu → `connection.poll_fallback = true` → pengguna ikut `poll.activities` sampai webhook diterima lagi (BR-DAT-01) |
 | Sync sekarang | `POST /api/sync` (FR-DAT-10): ambil daftar aktivitas 2 hari terakhir + wellness hari ini, segera, juga di luar jendela polling. Maks 1× per 5 menit per pengguna; tunduk batas lunak request harian |
 | API key → OAuth | Setelah OAuth app disetujui, pemilik menjalankan `/api/oauth/intervals/start`; callback menimpa baris `connection` (`method='oauth'`, token baru; `intervals_athlete_id` wajib sama, bila beda ditolak). Polling berhenti otomatis (filter `api_key`/`poll_fallback`); riwayat tidak diimpor ulang |
-| Rekonsiliasi | Harian 03.00 lokal: daftar aktivitas 7 hari terakhir dibanding tabel `activity` (NFR-REL-01) |
-| Impor riwayat | Saat koneksi pertama: daftar aktivitas sejauh tersedia (Huawei maks 1 tahun, C3) + wellness 42 hari; dijalankan bertahap agar ≤ anggaran request harian; sisanya dilanjutkan hari berikutnya |
-| Zona | Dibaca dari pengaturan olahraga (sport settings) jenis Ride; usulan yang disetujui ditulis kembali (FR-DAT-06) |
-| Anggaran request | Tabel `api_usage(user_id, date, count)` dinaikkan **sebelum** tiap request. Batas lunak `intervals.daily_soft_limit` = 90: di atas itu hanya job prioritas (aktivitas baru) yang jalan, polling & impor ditunda ke besok. Global: maks 8 request/detik per IP (token bucket di worker), 429 → tunda sesuai `Retry-After` (EC-DAT-06, NFR-API-01) |
+| Rekonsiliasi | Harian 03.00 lokal: daftar aktivitas 7 hari terakhir dibanding tabel `activity`; yang belum tersimpan atau belum selesai diproses di-enqueue ulang (NFR-REL-01) |
+| Impor riwayat | Saat koneksi pertama: daftar aktivitas sejauh tersedia (Huawei maks 1 tahun, C3) + wellness 42 hari; 3 request (daftar aktivitas dalam satu panggilan, wellness, zona) lewat job `import.history`. Idempoten: bila anggaran habis, job diulang setelah 00.00 lokal; bila gagal permanen, dicoba lagi tiap 03.00. Diulang juga setelah koneksi `terputus` tersambung lagi (rekonsiliasi hanya melihat 7 hari). Ringkasan HR (stream) hanya dihitung untuk 7 hari terakhir lewat rekonsiliasi; aktivitas lama tetap `hr_quality` null. `connection.history_imported_at` mencegah impor ulang dan dikosongkan saat `terputus` |
+| Zona | Dibaca dari pengaturan olahraga (sport settings) jenis Ride sekali sehari bersama wellness pagi → `connection.hr_zones` (batas atas tiap zona) & `max_hr`; usulan yang disetujui ditulis kembali (FR-DAT-06) |
+| Anggaran request | Tabel `api_usage(user_id, date, count)` dinaikkan **sebelum** tiap request. Batas lunak `intervals.daily_soft_limit` = 90: di atas itu hanya job prioritas (`activity.process`) yang jalan sampai batas resmi 100, polling & impor ditunda ke besok. Global: maks 8 request/detik per IP (token bucket di worker), 429 → tidak ada request lagi untuk pengguna itu sampai `Retry-After` lewat; `activity.process`, `import.history`, `reconcile` dijadwalkan ulang, polling & wellness menunggu slot berikutnya (EC-DAT-06, NFR-API-01) |
 | Strava | Aktivitas bersumber Strava tidak dikembalikan API untuk app pihak ketiga; bila tetap muncul dengan `source` Strava, diabaikan (BR-DAT-02) |
 
 **Perkiraan request per pengguna per hari** (mode OAuth): aktivitas 2 ride × 3 (detail, streams, cadangan) = 6; wellness pagi 2 + buka app ±6 = 8; rekonsiliasi 1; zona 1 → **±16/hari**. Mode polling R0: 64 polling + ±12 lainnya = **±76/hari**, di bawah 90; sisa ±14 cukup untuk ±4 kali Sync sekarang (3 request/kali). Bila batas lunak tercapai, tombol Sync menampilkan "batas sinkronisasi hari ini tercapai, coba besok" dan polling berhenti sampai 00.00 lokal.
@@ -422,8 +423,8 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Kode | Hal yang diverifikasi | Hasil verifikasi S0-08 (2026-12-21) | Status |
 |---|---|---|---|
 | V-01 | URL authorize & token OAuth, format scope, masa berlaku token | Authorize `https://intervals.icu/oauth/authorize?client_id&redirect_uri&scope&state`; token `POST https://intervals.icu/api/oauth/token` (form: client_id, client_secret, code; tukar ≤2 menit). Scope **dipisah koma** (`ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE`; WRITE mencakup READ). Respons berisi `access_token`, `scope`, `athlete.id`; header `Authorization: Bearer`. **Tanpa refresh token**; masa berlaku tidak didokumentasikan → tetap 401/403 = `terputus`. Cabut: `DELETE /api/v1/disconnect-app` (juga menghentikan webhook). PKCE S256 didukung. API key: Basic auth user `API_KEY`; athlete id `0` = pemilik key/token. Sumber: forum "Intervals.icu OAuth support" & "API access to Intervals.icu" | ✅ |
-| V-02 | Mekanisme verifikasi webhook (secret/signature) dan bentuk payload ACTIVITY_* | **Tidak terdokumentasi publik**: webhook dikonfigurasi di halaman "Manage App" OAuth app (butuh persetujuan app, S0-02); nama event, payload, dan secret/signature tidak ada di spec OpenAPI maupun forum. Desain tetap aman karena data selalu diambil ulang dari API (§ 10.2). **Temuan form `/oauth/apply` (2026-12-22):** ada kolom *Webhook Authorization Header* (nilai kita tentukan; diasumsikan dikirim di header `Authorization` tiap webhook, belum diuji), URL wajib https, dan jenis event: `APP_SCOPE_CHANGED`, `ACTIVITY_UPLOADED`/`ANALYZED`/`UPDATED`/`DELETED`, `WELLNESS_UPDATED`, `SPORT_SETTINGS_UPDATED`, dll. Payload masih belum diketahui. **Diverifikasi ulang** dari halaman Manage App setelah OAuth disetujui (S1-03 dibangun lebih dulu, S0-02 diajukan sesudahnya); sampai itu R0 memakai polling (mode API key) | ⏳ terblokir S0-02 |
-| V-03 | Nama field aktivitas: beban (training load), moving time, jarak, elevasi, jenis (Ride / MountainBikeRide / GravelRide / VirtualRide), nama perangkat, sumber | Skema `Activity` (spec OpenAPI `/api/v1/docs`): `icu_training_load`, `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `type` (string; nilai sepeda: Ride, MountainBikeRide, GravelRide, TrackRide, VirtualRide, EBikeRide, EMountainBikeRide), `device_name`, `source` (enum mis. STRAVA, HUAWEI, GARMIN_CONNECT, UPLOAD, MANUAL). Detail `GET /api/v1/activity/{id}`; daftar `GET /api/v1/athlete/{id}/activities?oldest&newest` | ✅ |
+| V-02 | Mekanisme verifikasi webhook (secret/signature) dan bentuk payload ACTIVITY_* | Terdokumentasi di forum resmi "Intervals.icu API Integration Cookbook" (dicek 2026-12-22): body `{ "secret": "…", "events": [{ "athlete_id", "type", "timestamp", "activity": {…} }] }`; keaslian dari `secret`; respons non-2xx diulang dengan backoff; `ACTIVITY_ANALYZED` dikirim ±60 detik setelah analisis; tidak ada webhook untuk aktivitas Strava. Form `/oauth/apply` juga punya kolom *Webhook Authorization Header* → kode menerima secret dari body **atau** header itu (`INTERVALS_WEBHOOK_SECRET`). **Belum diuji dengan webhook nyata** (termasuk apakah `athlete_id` di event sama persis dengan `athlete.id` dari token) sampai OAuth disetujui (S0-02) | ⚠️ sebagian |
+| V-03 | Nama field aktivitas: beban (training load), moving time, jarak, elevasi, jenis (Ride / MountainBikeRide / GravelRide / VirtualRide), nama perangkat, sumber | Skema `Activity` (spec OpenAPI `/api/v1/docs`): `icu_training_load`, `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `type` (string; nilai sepeda: Ride, MountainBikeRide, GravelRide, TrackRide, Cyclocross, VirtualRide, EBikeRide, EMountainBikeRide), `device_name`, `source` (enum mis. STRAVA, HUAWEI, GARMIN_CONNECT, UPLOAD, MANUAL). Detail `GET /api/v1/activity/{id}`; daftar `GET /api/v1/athlete/{id}/activities?oldest&newest` | ✅ |
 | V-04 | Endpoint & nama stream (`time`, `heartrate`, `velocity_smooth`) | `GET /api/v1/activity/{id}/streams{ext}` (`?types=` larik string, tanpa enum). `heartrate` muncul di spec; `time` & `velocity_smooth` tidak terdokumentasi → dipastikan dengan respons nyata ride pemilik di S1-07 (fixture) | ⚠️ sebagian |
 | V-05 | Field wellness: CTL, ATL, resting HR, durasi tidur, berat | Skema `Wellness`: `ctl`, `atl`, `restingHR`, `sleepSecs`, `weight`. `GET /api/v1/athlete/{id}/wellness/{date}`; daftar `…/wellness?oldest&newest` | ✅ |
 | V-06 | Endpoint baca & tulis zona HR di sport settings | `GET /api/v1/athlete/{id}/sport-settings/{type}` (mis. `Ride`); `PUT …/sport-settings/{type}?recalcHrZones=true\|false` (parameter wajib). Field `hr_zones` (int[]), `lthr`, `max_hr` | ✅ |
@@ -454,7 +455,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 
 | Job | Slot (waktu lokal) | Isi | PRD |
 |---|---|---|---|
-| `wellness.fetch` | Jam gowes − 60 menit; ulang +2 jam bila tidur/resting HR belum ada | Ambil wellness hari ini | FR-DAT-02, OQ-07 |
+| `wellness.fetch` | Jam gowes − 60 menit; ulang +2 jam bila tidur/resting HR belum ada | Ambil wellness 7 hari terakhir s.d. hari ini (1 request; tidur yang terlambat sinkron ikut terisi) | FR-DAT-02, OQ-07 |
 | `daily.morning` | Jam gowes − 45 menit | Tandai sesi kemarin tanpa penilaian → `terlewat` (§ 6.3) → BR-PRG-05 → evaluasi keselamatan → penyesuaian harian → cuaca → kartu Hari ini → push pengingat | S2, FR-PRG-08, FR-SAF-01, FR-WEA-04 |
 | `safety.reevaluate` | Event: `wellness.fetch` ulang membawa data baru, `POST /api/checkin`, `POST /api/sync` | Jalankan ulang `evaluateDay` + penyesuaian untuk hari itu, **hanya bila sesi hari itu belum dinilai**; check-in "sakit" langsung menghasilkan Istirahat (BR-SAF-02) | BR-SAF-01/02 |
 | `weather.evening` | `wea.evening_notify_time` (awal 19.30; OQ-19 PRD) | Cek cuaca besok di jam gowes → kartu usulan + push | FR-WEA-04 |
@@ -462,6 +463,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `reconcile` | 03.00 | NFR-REL-01 | NFR-REL-01 |
 | `inactivity.check` | 10.00 | Tidak ada aktivitas ≥ `ntf.inactive_days` (awal 5) & bukan mode jeda → pengingat, maks 1 per `ntf.inactive_repeat_days` (3) hari | BR-NTF-02 |
 | `poll.activities` | Tiap 15 menit, 05.00–21.00, koneksi `api_key` **atau** `poll_fallback = true` | BR-DAT-01 | BR-DAT-01 |
+| `import.history` | Event (koneksi pertama atau tersambung lagi); 03.00 bila belum berhasil | Impor riwayat § 4.1, lalu `reconcile` | FR-DAT-03 |
 | `activity.route` | Event webhook | Petakan `athlete_id` → pengguna (role sistem) → `activity.process` | FR-DAT-01 |
 | `activity.process` | Event (webhook/polling) | § 2.2 | S1 |
 | `insight.retry` | +30 menit setelah fallback, maks 3×; lalu satu percobaan terakhir +`ai.final_retry_h` (12) jam (limit harian model gratis) | NFR-REL-02 | NFR-REL-02 |
@@ -472,7 +474,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `xp.backfill` (R1) | Sekali, saat R1 diaktifkan | Hitung XP & tier dari `session_assessment`, `wellness`, `activity` sejak R0 (idempoten) | FR-GAM-06 |
 | `ai.cost_report` (R1) | Tanggal 1 (waktu server) | Biaya AI per pengguna bulan lalu vs `ai.budget_usd_per_user_month` → notifikasi Admin | NFR-CST-01 |
 
-Retry default pg-boss: 3× dengan backoff eksponensial; job gagal permanen tercatat dan muncul di log.
+Retry: 3× dengan backoff eksponensial (polling tidak diulang; slot berikutnya 15 menit lagi). Antrean dibuat `scripts/migrate.ts`, sehingga proses web dapat mengirim job sebelum worker hidup; job gagal permanen tercatat dan muncul di log.
 
 ## 6. Skema database
 
@@ -488,7 +490,7 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `profile` | `user_id` PK, `birth_year`, `sex`, `weight_kg`, `height_cm`, `city`, `adm4_code`, `bikes` text[], `allergies` text[], `vegetarian`, `food_restrictions` text[], `long_ride_weekday`, `ride_time` (time) | FR-ONB-05, FR-ONB-08 |
 | `schedule_day` | PK(`user_id`, `weekday` 0=Senin…6), `available`, `max_minutes` | FR-ONB-08, BR-PRG-09 |
 | `device` | `user_id` PK, `device_name`, `hr_sensor` (pergelangan/chest_strap/armband) | FR-ONB-04, BR-INS-05 |
-| `connection` | `user_id` PK, `method` (oauth/api_key), `intervals_athlete_id`, `token_enc` bytea, `scopes` text[], `status` (belum/terhubung/terputus), `poll_fallback`, `last_webhook_at`, `last_manual_sync_at`, `connected_at`, `last_sync_at` | FR-ONB-03, FR-DAT-10, BR-DAT-01, NFR-SEC-01, EC-DAT-01 |
+| `connection` | `user_id` PK, `method` (oauth/api_key), `intervals_athlete_id`, `token_enc` bytea, `scopes` text[], `status` (belum/terhubung/terputus), `poll_fallback`, `last_webhook_at`, `last_manual_sync_at`, `connected_at`, `last_sync_at`, `hr_zones` int[], `max_hr`, `history_imported_at` | FR-ONB-03, FR-DAT-10, BR-DAT-01, NFR-SEC-01, EC-DAT-01 |
 | `screening` | `id`, `user_id`, `questionnaire_version`, `answers` jsonb, `result` (aman/berisiko), `has_medical_condition`, `doctor_cleared_at`, `created_at` | FR-ONB-06, BR-SAF-08, BR-FUE-06 |
 | `goal` | `user_id` PK, `primary_goal`, `secondary_goal`, `main_event_id` (R1) | FR-ONB-07 |
 | `program_week` | `id`, `user_id`, `week_start` (Senin), `phase` (kalibrasi/fondasi/bangun/puncak/taper), `cycle_no`, `week_in_cycle` (1–4; null saat kalibrasi; 4 = minggu pemulihan), `explanation`, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | FR-PRG-01, FR-PRG-03, BR-PRG-04, BR-PRG-11 |
@@ -1070,6 +1072,18 @@ create policy own_rows on fuel_stock using (user_id = app_uid())
   with check (user_id = app_uid() and exists (select 1 from fuel_item f where f.id = fuel_item_id));
 ```
 
+### 005b_intervals.sql
+
+```sql
+-- 005b_intervals.sql — kebutuhan Sprint 1: zona HR dari intervals.icu (FR-DAT-04) & penanda impor riwayat (FR-DAT-03).
+alter table connection
+  add column hr_zones int[] not null default '{}',   -- batas atas tiap zona (sport settings Ride), bpm
+  add column max_hr int,
+  add column history_imported_at timestamptz;
+insert into config_value (key, value, description) values
+ ('hr.max_sample_gap_s', '10', 'FR-DAT-05 jeda antar titik rekaman di atas ini dianggap perekaman berhenti (angka awal)');
+```
+
 ### 006_r1.sql (dijalankan saat R1)
 
 ```sql
@@ -1209,10 +1223,11 @@ Format error seragam: `{ "error": { "code": "RULE_VIOLATION", "message": "Dua se
 | `GET /api/oauth/intervals/start` | Redirect ke halaman izin intervals.icu dengan `state` acak (disimpan di cookie) | FR-ONB-03 |
 | `GET /api/oauth/intervals/callback?code&state` | Cek `state`, tukar `code` → token, simpan terenkripsi, enqueue impor riwayat | FR-ONB-03, FR-DAT-03 |
 | `POST /api/connection/api-key` (R0) | `{ "athleteId": "i12345", "apiKey": "…" }` → uji 1 request → simpan terenkripsi | FR-ONB-03, BR-DAT-01 |
+| `scripts/connect-intervals.ts` (R0) | Jalur sementara sampai layar koneksi ada (S2-02): meminta API key di terminal tanpa menampilkannya, lalu sama dengan endpoint di atas | FR-ONB-03 |
 | `POST /api/connection/check` | Uji koneksi → `{ "status": "terhubung", "lastActivityAt": "2026-12-20T06:12:00+07:00", "deviceName": "…" }` | FR-ONB-03 |
 | `POST /api/connection/disconnect` (R1) | Cabut, hapus token, jadwalkan penghapusan data | FR-DAT-08, BR-ADM-03 |
 | `POST /api/webhooks/intervals` | Verifikasi (V-02) → enqueue `activity.route` dengan `athleteId` mentah → **balas 200 segera**. Web tidak memakai role sistem; pemetaan ke pengguna dilakukan worker | FR-DAT-01 |
-| `POST /api/sync` | Sync sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` + `safety.reevaluate` untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
+| `POST /api/sync` | Sync sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` (+ `safety.reevaluate` mulai S6-03) untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
 | `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 | FR-DAT-07 |
 
 Contoh payload internal job:
