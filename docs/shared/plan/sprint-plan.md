@@ -274,7 +274,7 @@ Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint
 |---|---|---|---|---|---|
 | R1-01 | Staging (compose project kedua, DB & domain terpisah) + uji pemulihan sebelum R1 | NFR-REL-04 | § 9.1, § 9.3 | M | S8-07 |
 | R1-02 | Model AI berbayar tanpa pelatihan data (lolos `ai-smoke`) + `ai_call` + anggaran + `ai.cost_report` | NFR-PRV-01, NFR-CST-01 | § 3.4, § 5 | M | S8-07 |
-| R1-03 | Kebijakan privasi + persetujuan eksplisit sebelum data diproses; nama produk PACEY (OQ-02 ditutup di S0-11) dipakai di kebijakan privasi | FR-ONB-14, NFR-PRV-01 | § 8.6, § 10.1 | M | R1-02 |
+| R1-03 | Lengkapi kebijakan privasi `/privasi` (halaman awal terbit di S0-02: penyedia AI, negara, data yang dikirim) + persetujuan eksplisit sebelum data diproses; nama produk PACEY (OQ-02 ditutup di S0-11) dipakai di kebijakan privasi | FR-ONB-14, NFR-PRV-01 | § 8.6, § 10.1 | M | R1-02 |
 | R1-04 | **OQ-09**: kuesioner skrining final ditinjau dokter (versi "2") | BR-SAF-08 | § 12 | S | — |
 | R1-05 | Pindah pemilik dari API key ke OAuth; OAuth wajib untuk pengguna baru | FR-DAT-01, C1 | § 4.1 | S | S0-02 |
 | R1-06 | Migrasi 006 + undangan (`POST /api/admin/invites`, `/undangan/:code`, accept dalam satu transaksi) + **OQ-18** | FR-ADM-01, FR-ONB-01, BR-ADM-01, EC-ADM-01, UF-11 | § 7 (006), § 8.7 | L | R1-01 |

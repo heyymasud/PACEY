@@ -1225,7 +1225,7 @@ Format error seragam: `{ "error": { "code": "RULE_VIOLATION", "message": "Dua se
 | `POST /api/connection/api-key` (R0) | `{ "athleteId": "i12345", "apiKey": "…" }` → uji 1 request → simpan terenkripsi | FR-ONB-03, BR-DAT-01 |
 | `scripts/connect-intervals.ts` (R0) | Jalur sementara sampai layar koneksi ada (S2-02): meminta API key di terminal tanpa menampilkannya, lalu sama dengan endpoint di atas | FR-ONB-03 |
 | `POST /api/connection/check` | Uji koneksi → `{ "status": "terhubung", "lastActivityAt": "2026-12-20T06:12:00+07:00", "deviceName": "…" }` | FR-ONB-03 |
-| `POST /api/connection/disconnect` (R1) | Cabut, hapus token, jadwalkan penghapusan data | FR-DAT-08, BR-ADM-03 |
+| `POST /api/connection/disconnect` (R1) | Cabut izin di intervals.icu (`DELETE /api/v1/disconnect-app`, menurut forum), hapus token; data tetap tersimpan sampai diminta dihapus | FR-DAT-08, BR-ADM-03 |
 | `POST /api/webhooks/intervals` | Verifikasi (V-02) → enqueue `activity.route` dengan `athleteId` mentah → **balas 200 segera**. Web tidak memakai role sistem; pemetaan ke pengguna dilakukan worker | FR-DAT-01 |
 | `POST /api/sync` | Sync sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` (+ `safety.reevaluate` mulai S6-03) untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
 | `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 | FR-DAT-07 |

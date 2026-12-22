@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.2 |
+| Versi dokumen | 1.3 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.3 | 2026-12-22 | Keputusan pemilik: putus koneksi intervals.icu tidak lagi menghapus data otomatis (BR-ADM-03). Kebijakan privasi `/privasi` dimajukan ke R0 untuk pengajuan OAuth (S0-02); persetujuan eksplisit tetap R1 (FR-ONB-14) |
 
 ## 0. Cara membaca dokumen ini
 
@@ -575,7 +576,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-NTF-03 | Semua waktu terjadwal memakai zona waktu lokal pengguna (dari kota di profil) |
 | BR-ADM-01 | Hanya Admin yang membuat undangan; tanpa batas jumlah. Bila pengguna OAuth mendekati 500, Admin harus menghubungi intervals.icu (C2) |
 | BR-ADM-02 | Data setiap pengguna terpisah total; tidak ada peran yang melihat data kesehatan pengguna lain |
-| BR-ADM-03 | Putus koneksi / hapus akun → semua data pengguna dihapus **≤30 hari** |
+| BR-ADM-03 | Hapus akun atau permintaan penghapusan → semua data pengguna dihapus **≤30 hari**. Putus koneksi intervals.icu hanya menghentikan pengambilan; data tersimpan sampai diminta dihapus |
 | BR-ADM-04 | Data disimpan selama akun aktif. Isi chat mentah **>12 bulan dihapus** setelah diringkas ke memori coach. Kebijakan retensi dipublikasikan di kebijakan privasi |
 
 ## 10. Kebutuhan non-fungsional (NFR)

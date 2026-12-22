@@ -1,0 +1,117 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ROUTES } from "@/shared/config";
+import { Panel } from "@/shared/ui";
+
+export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
+
+/** Perbarui tiap kali isi berubah. Hanya menyebut yang benar-benar berjalan di kode (brief kebijakan-privasi § 2). */
+const EFFECTIVE_DATE = "22 Desember 2026";
+const OPERATOR = "PT Hanasta Digital Indonesia";
+const CONTACT_EMAIL = "hanastadigital@gmail.com";
+const LINK_CLASS = "inline-flex min-h-11 max-w-full items-center font-medium wrap-anywhere underline underline-offset-4";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10 flex flex-col gap-3">
+      <h2 className="font-data text-3xl leading-tight font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Items({ children }: { children: ReactNode }) {
+  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>;
+}
+
+function ContactLink() {
+  return <a href={`mailto:${CONTACT_EMAIL}`} className={LINK_CLASS}>{CONTACT_EMAIL}</a>;
+}
+
+export function PrivacyPage() {
+  return (
+    <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
+      <Link href={ROUTES.login} className={`${LINK_CLASS} font-data text-2xl font-bold`}>PACEY</Link>
+      <h1 className="mt-6 font-data text-[min(3rem,13vw)] leading-none font-bold tracking-tight">Kebijakan privasi</h1>
+      <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
+
+      <Panel title="Ringkasnya">
+        <Items>
+          <li>PACEY membaca data latihan dan kesehatanmu dari intervals.icu untuk menyusun saran bersepeda.</li>
+          <li>Datamu tidak dijual, tidak dipakai untuk iklan, dan tidak terlihat oleh pengguna lain.</li>
+          <li>Kamu bisa meminta salinan atau penghapusan datamu kapan saja.</li>
+        </Items>
+      </Panel>
+
+      <Section title="Siapa pengelolanya">
+        <p>PACEY adalah aplikasi pelatih sepeda yang dikelola {OPERATOR}. Akun hanya dibuat oleh pengelola; tidak ada pendaftaran umum.</p>
+        <p>Kontak: <ContactLink /></p>
+      </Section>
+
+      <Section title="Data yang kami simpan">
+        <Items>
+          <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
+          <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, dan nama perangkat.</li>
+          <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
+          <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, dan kelelahan.</li>
+          <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
+          <li><strong>Koneksi:</strong> ID intervals.icu dan token akses, disimpan terenkripsi.</li>
+          <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
+        </Items>
+        <p>Kami tidak meminta atau menyimpan jalur GPS.</p>
+      </Section>
+
+      <Section title="Untuk apa">
+        <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya.</p>
+        <p>Kami tidak memakai datamu untuk melatih model AI.</p>
+      </Section>
+
+      <Section title="Pihak lain">
+        <Items>
+          <li><strong>intervals.icu:</strong> sumber data, terhubung hanya atas izinmu.</li>
+          <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
+          <li><strong>AI:</strong> saat ini belum ada data yang dikirim ke layanan AI. Kami berencana memakai AI eksternal untuk menulis penjelasan latihan. Sebelum aktif, halaman ini akan menyebut penyedia, negaranya, dan data yang dikirim.</li>
+        </Items>
+      </Section>
+
+      <Section title="Berapa lama disimpan">
+        <p>Selama akunmu aktif. Bila izin intervals.icu dicabut, pengambilan data berhenti, tetapi data yang sudah tersimpan tetap ada sampai kamu memintanya dihapus. Permintaan penghapusan diselesaikan paling lama 30 hari.</p>
+      </Section>
+
+      <Section title="Hakmu">
+        <p>Minta melihat, memperbaiki, menyalin, atau menghapus datamu lewat <ContactLink /></p>
+        <p>Izin akses dapat dicabut kapan saja di pengaturan intervals.icu.</p>
+      </Section>
+
+      <Section title="Keamanan dan cookie">
+        <p>Semua lalu lintas memakai HTTPS dan data tiap pengguna dipisahkan di database. Cookie hanya dipakai untuk login dan menghubungkan intervals.icu; tidak ada cookie iklan atau pelacak.</p>
+      </Section>
+
+      <Section title="Bukan layanan medis">
+        <p>Saran PACEY bukan diagnosis dan bukan pemantauan darurat. Bila kamu merasakan nyeri dada, pingsan, atau sesak napas, hentikan latihan dan cari pertolongan medis.</p>
+      </Section>
+
+      <Section title="Perubahan">
+        <p>Tanggal di atas diperbarui tiap kali isi berubah. Perubahan penting diberitahukan sebelum berlaku.</p>
+        <p>PACEY bukan bagian dari intervals.icu dan tidak didukung olehnya.</p>
+      </Section>
+
+      <div lang="en" className="mt-12 border-t border-rule">
+        <Section title="English summary">
+          <p>
+            PACEY is an invitation-only cycling coach run by {OPERATOR}. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
+            your training and suggest sessions. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
+          </p>
+          <p>
+            Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models. No data is sent to external AI services today; this page will name
+            the provider, its country and the data sent before that changes.
+          </p>
+          <p>
+            If you revoke access, we stop fetching data and keep what is stored until you ask us to delete it, which we complete within 30 days. PACEY is not a medical or emergency service
+            and is not endorsed by intervals.icu. Contact: <ContactLink />
+          </p>
+        </Section>
+      </div>
+    </main>
+  );
+}
