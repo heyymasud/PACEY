@@ -43,7 +43,8 @@ services:
       - db-data:/var/lib/postgresql/data
       - ./db-init:/docker-entrypoint-initdb.d:ro
       - ./migrations:/migrations:ro
-    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 5s }
+    # -h 127.0.0.1: saat inisialisasi pertama Postgres hanya menjawab lewat socket, belum lewat TCP.
+    healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"], interval: 5s }
   9router:
     image: decolua/9router:0.6.3
     restart: unless-stopped

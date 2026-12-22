@@ -15,7 +15,7 @@ services:
       - ./docker/db-init:/docker-entrypoint-initdb.d:ro
       - ./db/migrations:/migrations:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 2s
   9router:
     image: decolua/9router:0.6.3
