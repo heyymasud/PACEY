@@ -1,0 +1,55 @@
+// Pendaftaran handler job di proses worker.
+import type { PgBoss } from "pg-boss";
+import { processActivity } from "../activities";
+import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
+import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
+import { logger } from "../logger";
+import { fetchWellness, type WellnessReason } from "../wellness";
+import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
+
+export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason };
+
+const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<void>> = {
+  [JOBS.poll]: (boss, { userId }) => pollActivities(boss, userId),
+  [JOBS.reconcile]: (boss, { userId }) => reconcileActivities(boss, userId),
+  [JOBS.importHistory]: (boss, { userId }) => importHistory(boss, userId),
+  [JOBS.wellness]: (_boss, { userId, reason }) => fetchWellness(userId, reason ?? "langsung"),
+  [JOBS.process]: (_boss, { userId, intervalsId }) => {
+    if (!intervalsId) throw new Error("activity.process tanpa intervalsId");
+    return processActivity(userId, intervalsId);
+  },
+};
+
+/** Job yang tidak boleh hilang saat ditunda. Polling & wellness punya slot berikutnya sendiri. */
+const DEFERRABLE: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.importHistory, JOBS.reconcile]);
+
+export async function runUserJob(boss: PgBoss, job: JobName, data: UserJobData, handler = HANDLERS[job]): Promise<void> {
+  const { userId, slot } = data;
+  try {
+    await handler(boss, data);
+  } catch (error) {
+    if (error instanceof IntervalsDeferredError) {
+      logger.warn({ job, userId, retryAt: error.retryAt, reason: error.message }, "job ditunda");
+      if (!DEFERRABLE.has(job)) return;
+      // Slot baru: job ini masih aktif, jadi singletonKey yang sama akan ditolak.
+      await enqueueForUser(boss, job, userId, `${slot.split("@")[0]}@${error.retryAt.toISOString()}`, data, { startAfter: error.retryAt });
+      return;
+    }
+    if (error instanceof IntervalsAuthError || error instanceof NotConnectedError) {
+      logger.warn({ job, userId, reason: error.message }, "job dilewati: koneksi intervals.icu tidak aktif");
+      return; // mengulang tidak membantu sampai pengguna menghubungkan lagi
+    }
+    throw error;
+  }
+}
+
+export async function registerSyncJobs(boss: PgBoss): Promise<void> {
+  for (const job of Object.values(JOBS)) {
+    await boss.work<UserJobData>(job, async (batch) => {
+      for (const { data } of batch) await runUserJob(boss, job, data);
+    });
+  }
+  await boss.work<RouteData>(ROUTE, async (batch) => {
+    for (const { data } of batch) await routeWebhookActivity(boss, data);
+  });
+}

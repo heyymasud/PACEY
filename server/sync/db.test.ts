@@ -1,0 +1,218 @@
+// Alur sinkronisasi terhadap DB termigrasi; intervals.icu dipalsukan.
+import { randomBytes } from "node:crypto";
+import { sql } from "kysely";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { processActivity } from "../activities";
+import { closeDb, withUser } from "../db";
+import { createTestUser, deleteTestUsers } from "../db/test-user";
+import { needsHistory, saveConnection } from "../intervals/connection";
+import { IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
+import { fakeActivity, stubIntervals } from "../intervals/test-fetch";
+import { JOBS } from "../jobs";
+import { createFakeBoss, type SentJob } from "../jobs/fake-boss";
+import { addDays, localClock } from "../time";
+import { fetchWellness, refreshWellnessOnOpen } from "../wellness";
+import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
+import { requestManualSync } from "./manual";
+import { runUserJob } from "./worker";
+
+const users: string[] = [];
+const NOW = new Date();
+const TODAY = localClock(NOW, "Asia/Jakarta").date;
+let userId = "";
+let athleteId = "";
+let boss = createFakeBoss().boss;
+let sent: SentJob[] = [];
+
+const readActivity = (id: string) => withUser(userId, (trx) => trx.selectFrom("activity").selectAll().where("intervals_id", "=", id).executeTakeFirst());
+const setConnection = (values: { last_webhook_at?: Date; connected_at?: Date }) => withUser(userId, (trx) => trx.updateTable("connection").set(values).execute());
+const readConnection = () => withUser(userId, (trx) => trx.selectFrom("connection").selectAll().executeTakeFirstOrThrow());
+const readUsage = async () => (await withUser(userId, (trx) => trx.selectFrom("api_usage").select("count").executeTakeFirst()))?.count ?? 0;
+const jobsNamed = (name: string) => sent.filter((job) => job.name === name);
+const streams = [
+  { type: "time", data: Array.from({ length: 60 }, (_, i) => i) },
+  { type: "heartrate", data: Array.from({ length: 60 }, (_, i) => (i < 40 ? 130 : 150)) },
+  { type: "velocity_smooth", data: Array.from({ length: 60 }, () => 6) },
+];
+
+beforeAll(() => vi.stubEnv("APP_ENCRYPTION_KEY", randomBytes(32).toString("base64")));
+beforeEach(async () => {
+  userId = await createTestUser();
+  users.push(userId);
+  athleteId = `i${randomBytes(6).readUIntBE(0, 6)}`;
+  ({ boss, sent } = createFakeBoss());
+  await saveConnection(userId, { method: "api_key", token: "kunci", athleteId });
+});
+afterEach(() => vi.unstubAllGlobals());
+afterAll(async () => {
+  await deleteTestUsers(users);
+  await closeDb();
+});
+
+test("ride diproses: sumber, perangkat, detik per zona, hr_quality; pemrosesan kedua diabaikan (EC-DAT-04)", async () => {
+  const calls = stubIntervals({ "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  await processActivity(userId, "a1");
+  expect(await readActivity("a1")).toMatchObject({
+    source: "HUAWEI", device_name: "Jam Uji", ride_kind: "road", is_cycling: true, hr_quality: "ok",
+    hr_summary: { movingS: 60, zoneS: [0, 40, 20, 0, 0], aboveTarget: [] },
+  });
+  await processActivity(userId, "a1");
+  expect(calls).toHaveLength(2);
+  expect(await withUser(userId, (trx) => trx.selectFrom("activity").select("id").execute())).toHaveLength(1);
+});
+
+test("EC-DAT-02: lari disimpan tanpa penilaian HR", async () => {
+  const calls = stubIntervals({ "/activity/r1": fakeActivity("r1", { type: "Run" }) });
+  await processActivity(userId, "r1");
+  const row = await readActivity("r1");
+  expect(row).toMatchObject({ is_cycling: false, ride_kind: null, hr_quality: null });
+  expect(row?.processed_at).not.toBeNull();
+  expect(calls).toHaveLength(1);
+});
+
+test("EC-DAT-03: ride tanpa stream HR → tidak_ada", async () => {
+  stubIntervals({ "/activity/g1": fakeActivity("g1", { icu_hr_zones: null }), "/activity/g1/streams.json": streams.filter((s) => s.type !== "heartrate") });
+  await processActivity(userId, "g1");
+  expect((await readActivity("g1"))?.hr_quality).toBe("tidak_ada");
+});
+
+test("polling hanya meng-enqueue aktivitas baru yang sudah dianalisis", async () => {
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1"), fakeActivity("a2", { analyzed: null })], "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  await pollActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["a1"]);
+  await processActivity(userId, "a1");
+  await pollActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process)).toHaveLength(1);
+  expect((await readConnection()).last_sync_at).toEqual(NOW);
+});
+
+test("rekonsiliasi & impor menunggu ride yang masih dianalisis; ride lama diambil apa adanya", async () => {
+  const fresh = fakeActivity("baru", { analyzed: null, start_date_local: `${TODAY}T06:00:00` });
+  const old = fakeActivity("lama", { analyzed: null, start_date_local: `${addDays(TODAY, -3)}T06:00:00` });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fresh, old], [`/athlete/${athleteId}/wellness`]: [], [`/athlete/${athleteId}/sport-settings/Ride`]: {} });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["lama"]);
+  await importHistory(boss, userId, NOW);
+  expect(await readActivity("baru")).toBeUndefined();
+  expect(await readActivity("lama")).toBeDefined();
+});
+
+test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling", async () => {
+  await withUser(userId, (trx) => trx.updateTable("connection").set({ poll_fallback: true }).execute());
+  await routeWebhookActivity(boss, { athleteId, intervalsId: "a1" }, NOW);
+  await routeWebhookActivity(boss, { athleteId: "tidak-dikenal", intervalsId: "a1" }, NOW);
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1")] });
+  await pollActivities(boss, userId, NOW);
+  const keys = jobsNamed(JOBS.process).map((j) => j.options.singletonKey);
+  expect(keys).toEqual([keys[0], keys[0]]);
+  expect(await readConnection()).toMatchObject({ poll_fallback: false, last_webhook_at: NOW });
+});
+
+test("rekonsiliasi: yang terlewat diproses; polling cadangan hanya untuk OAuth tanpa webhook >24 jam", async () => {
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1")] });
+  const old = new Date(NOW.getTime() - 25 * 3600_000);
+  await setConnection({ connected_at: old });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process)).toHaveLength(1);
+  expect((await readConnection()).poll_fallback).toBe(false); // api_key sudah di-polling
+
+  await saveConnection(userId, { method: "oauth", token: "t", athleteId });
+  await setConnection({ last_webhook_at: new Date(NOW.getTime() - 23 * 3600_000) });
+  await reconcileActivities(boss, userId, NOW);
+  expect((await readConnection()).poll_fallback).toBe(false);
+  await setConnection({ last_webhook_at: old });
+  await reconcileActivities(boss, userId, NOW);
+  expect((await readConnection()).poll_fallback).toBe(true);
+});
+
+test("FR-DAT-03: impor riwayat = aktivitas + wellness 42 hari + zona, lalu tidak diimpor ulang", async () => {
+  const calls = stubIntervals({
+    [`/athlete/${athleteId}/activities`]: [fakeActivity("h1"), fakeActivity("h2", { start_date_local: "2025-01-02T06:00:00" })],
+    [`/athlete/${athleteId}/wellness`]: [{ id: "2026-12-01", ctl: 20, atl: 30, restingHR: 55, sleepSecs: 25000, weight: 70 }],
+    [`/athlete/${athleteId}/sport-settings/Ride`]: { hr_zones: [120, 140, 155, 170, 190], max_hr: 190 },
+  });
+  await importHistory(boss, userId, NOW);
+  expect(await withUser(userId, (trx) => trx.selectFrom("activity").select("id").execute())).toHaveLength(2);
+  expect(await readConnection()).toMatchObject({ hr_zones: [120, 140, 155, 170, 190], max_hr: 190, history_imported_at: NOW });
+  const range = calls.find((c) => c.url.pathname.endsWith("/wellness"))?.url.searchParams;
+  expect((Date.parse(range?.get("newest") ?? "") - Date.parse(range?.get("oldest") ?? "")) / 86_400_000 + 1).toBe(42);
+  expect(await readUsage()).toBe(3);
+  expect(jobsNamed(JOBS.reconcile)).toHaveLength(1);
+  await saveConnection(userId, { method: "oauth", token: "t", athleteId });
+  expect(await needsHistory(userId)).toBe(false);
+});
+
+test("impor saat anggaran habis dilanjutkan besok, tanpa request", async () => {
+  await withUser(userId, (trx) => trx.insertInto("api_usage").values({ user_id: userId, date: TODAY, count: 90 }).execute());
+  const calls = stubIntervals({});
+  await runUserJob(boss, JOBS.importHistory, { userId, slot: "awal" });
+  expect(calls).toHaveLength(0);
+  const startAfter = jobsNamed(JOBS.importHistory)[0]?.options.startAfter as Date;
+  expect(localClock(startAfter, "Asia/Jakarta").minutes).toBe(0);
+  expect(startAfter.getTime()).toBeGreaterThan(Date.now());
+});
+
+test("EC-DAT-06: job aktivitas yang ditunda dijadwalkan ulang; penundaan berulang tidak bentrok; polling dilewati", async () => {
+  const retryAt = new Date(Date.now() + 60_000);
+  const defer = async () => { throw new IntervalsDeferredError(retryAt, "429"); };
+  await runUserJob(boss, JOBS.process, { userId, slot: "a1", intervalsId: "a1" }, defer);
+  await runUserJob(boss, JOBS.process, { userId, slot: `a1@${NOW.toISOString()}`, intervalsId: "a1" }, defer);
+  expect(sent.map((j) => j.data)).toEqual([1, 2].map(() => ({ userId, intervalsId: "a1", slot: `a1@${retryAt.toISOString()}` })));
+  await runUserJob(boss, JOBS.poll, { userId, slot: "x" }, defer);
+  expect(sent).toHaveLength(2);
+});
+
+test("koneksi tidak aktif menyelesaikan job; error lain diteruskan agar pg-boss mengulang", async () => {
+  await runUserJob(boss, JOBS.poll, { userId, slot: "x" }, async () => { throw new NotConnectedError(); });
+  await expect(runUserJob(boss, JOBS.poll, { userId, slot: "x" }, async () => { throw new Error("jaringan"); })).rejects.toThrow("jaringan");
+});
+
+test("wellness: ulang hanya bila data belum masuk; check-in pengguna tidak ditimpa", async () => {
+  const path = `/athlete/${athleteId}/wellness`;
+  await withUser(userId, (trx) => trx.insertInto("wellness").values({ user_id: userId, date: TODAY, feeling: "segar" }).execute());
+  const first = stubIntervals({ [path]: [{ id: TODAY, ctl: 40, atl: 50 }], [`/athlete/${athleteId}/sport-settings/Ride`]: { hr_zones: [120], max_hr: 180 } });
+  await fetchWellness(userId, "pagi", NOW);
+  expect(first).toHaveLength(2);
+  stubIntervals({ [path]: [{ id: TODAY, ctl: 40, atl: 50, restingHR: 54, sleepSecs: 27000 }] });
+  await fetchWellness(userId, "ulang", NOW);
+  const third = stubIntervals({});
+  await fetchWellness(userId, "ulang", NOW);
+  expect(third).toHaveLength(0);
+  const row = await withUser(userId, (trx) => trx.selectFrom("wellness").selectAll().where("date", "=", sql<Date>`${TODAY}::date`).executeTakeFirst());
+  expect(row).toMatchObject({ feeling: "segar", resting_hr: 54, sleep_s: 27000, ctl: "40.00", atl: "50.00" });
+});
+
+test("wellness: 7 hari ke belakang ikut diisi; hari tanpa data tetap kena jeda 30 menit", async () => {
+  const calls = stubIntervals({ [`/athlete/${athleteId}/wellness`]: [{ id: addDays(TODAY, -1), sleepSecs: 25000 }] });
+  await fetchWellness(userId, "langsung", NOW);
+  expect(calls[0]?.url.searchParams.get("oldest")).toBe(addDays(TODAY, -7));
+  expect(await withUser(userId, (trx) => trx.selectFrom("wellness").select("sleep_s").orderBy("date").execute())).toEqual([{ sleep_s: 25000 }, { sleep_s: null }]);
+  expect(await refreshWellnessOnOpen(boss, userId, NOW)).toBe(false);
+});
+
+test("wellness saat app dibuka: maks 1×/30 menit", async () => {
+  expect(await refreshWellnessOnOpen(boss, userId, NOW)).toBe(true);
+  await withUser(userId, (trx) => trx.insertInto("wellness").values({ user_id: userId, date: TODAY, fetched_at: new Date(NOW.getTime() - 29 * 60_000) }).execute());
+  expect(await refreshWellnessOnOpen(boss, userId, NOW)).toBe(false);
+  await withUser(userId, (trx) => trx.updateTable("wellness").set({ fetched_at: new Date(NOW.getTime() - 30 * 60_000) }).execute());
+  expect(await refreshWellnessOnOpen(boss, userId, NOW)).toBe(true);
+});
+
+test("FR-DAT-10: Sync sekarang, tekan kedua → SYNC_COOLDOWN, setelah 5 menit boleh lagi", async () => {
+  expect(await requestManualSync(boss, userId, NOW)).toEqual({ queued: true });
+  expect(sent.map((j) => j.name)).toEqual([JOBS.poll, JOBS.wellness]);
+  expect(await requestManualSync(boss, userId, new Date(NOW.getTime() + 88_000))).toEqual({ queued: false, code: "SYNC_COOLDOWN", retryAfterS: 212 });
+  expect(await requestManualSync(boss, userId, new Date(NOW.getTime() + 300_000))).toEqual({ queued: true });
+});
+
+test("dua tekan bersamaan hanya satu yang lolos", async () => {
+  const results = await Promise.all([requestManualSync(boss, userId, NOW), requestManualSync(boss, userId, NOW)]);
+  expect(results.filter((r) => r.queued)).toHaveLength(1);
+});
+
+test("batas lunak tercapai → SYNC_DAILY_LIMIT; belum terhubung → ditolak", async () => {
+  await withUser(userId, (trx) => trx.insertInto("api_usage").values({ user_id: userId, date: TODAY, count: 90 }).execute());
+  expect(await requestManualSync(boss, userId, NOW)).toEqual({ queued: false, code: "SYNC_DAILY_LIMIT" });
+  await withUser(userId, (trx) => trx.updateTable("connection").set({ status: "terputus" }).execute());
+  await expect(requestManualSync(boss, userId, NOW)).rejects.toThrow(NotConnectedError);
+});
