@@ -52,6 +52,37 @@ test("setiap tabel milik pengguna memakai RLS + force dan punya policy", async (
   expect(rows.filter((r) => !r.ok).map((r) => r.relname)).toEqual([]);
 });
 
+test("foreign key tidak bisa menunjuk baris pengguna lain", async () => {
+  const activity = (id: string) =>
+    withUser(id, (trx) =>
+      trx.insertInto("activity").values({ user_id: id, intervals_id: id, start_at: new Date(), date_local: "2026-12-22", type: "Ride", is_cycling: true }).returning("id").executeTakeFirstOrThrow(),
+    );
+  const insight = (activityId: string) =>
+    withUser(userA, (trx) => trx.insertInto("insight").values({ user_id: userA, activity_id: activityId, sections: "{}", status: "pending" }).execute());
+  const [own, other] = [await activity(userA), await activity(userB)];
+  await expect(insight(other.id)).rejects.toThrow(/foreign key/);
+  await insight(own.id);
+});
+
+test("stok fueling hanya menerima item yang terlihat pengguna", async () => {
+  const item = await withUser(userB, (trx) =>
+    trx.insertInto("fuel_item").values({ owner_user_id: userB, name: "uji", kind: "produk", carb_g_per_portion: 20, portion_desc: "1", source: "pengguna" }).returning("id").executeTakeFirstOrThrow(),
+  );
+  const stock = (id: string) => withUser(id, (trx) => trx.insertInto("fuel_stock").values({ user_id: id, fuel_item_id: item.id }).execute());
+  await expect(stock(userA)).rejects.toThrow(/row-level security/);
+  await stock(userB);
+});
+
+test("semua FK antar tabel milik pengguna menyertakan user_id", async () => {
+  const { rows } = await getOwnerPool().query<{ conname: string }>(
+    `select conname from pg_constraint k
+     where contype = 'f' and connamespace = 'public'::regnamespace and cardinality(conkey) = 1
+       and exists (select 1 from pg_attribute where attrelid = k.conrelid and attname = 'user_id')
+       and exists (select 1 from pg_attribute where attrelid = k.confrelid and attname = 'user_id')`,
+  );
+  expect(rows.map((r) => r.conname)).toEqual([]);
+});
+
 test("role aplikasi tidak bisa mengubah riwayat migrasi", async () => {
   await expect(withUser(userA, (trx) => sql`delete from schema_migration`.execute(trx))).rejects.toThrow(/permission denied/);
 });
