@@ -10,7 +10,9 @@ export const pausePOST = withSession(async (userId, request) => {
 });
 
 /** Sisa minggu disusun ulang dengan beban diturunkan (BR-PRG-08). Job yang hilang dikejar tick. */
+export const enqueueReplan = async (userId: string) => enqueueForUser(await getWebBoss(), JOBS.weeklyPlan, userId, `lanjut:${Date.now()}`, { replan: true });
+
 export const pauseResumePOST = withSession(async (userId) => {
-  if (await endPause(userId)) await enqueueForUser(await getWebBoss(), JOBS.weeklyPlan, userId, `lanjut:${Date.now()}`, { replan: true });
+  if (await endPause(userId)) await enqueueReplan(userId);
   return Response.json({ paused: false });
 });

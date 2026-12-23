@@ -1,5 +1,6 @@
 // Butuh DB termigrasi.
 import { afterAll, beforeEach, expect, test } from "vitest";
+import { AiUnavailableError, type GenerateJson } from "../ai/client";
 import { closeDb, withUser } from "../db";
 import { dateText } from "../db/dates";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
@@ -7,7 +8,8 @@ import { saveSection } from "../profile";
 import { SESSION_LIBRARY, type SessionKind } from "../rules/program";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
 import { moveSession } from "./move";
-import { decideCard, expireCards, requestReplacement } from "./replace";
+import { decideCard, expireCards } from "./cards";
+import { requestReplacement as requestWith } from "./replace";
 
 const NOW = new Date("2026-12-22T00:30:00Z"); // Selasa 07.30 WIB
 const users: string[] = [];
@@ -16,6 +18,10 @@ let ids: Record<string, string>;
 
 /** Senin–Minggu; tanpa sesi di hari Minggu. */
 const WEEK: [string, SessionKind, number][] = [["21", "istirahat", 0], ["22", "tempo", 60], ["23", "endurance", 45], ["24", "tempo", 60], ["25", "endurance", 45], ["26", "ride_panjang", 90]];
+
+/** Uji di sini tidak pernah memanggil AI sungguhan. */
+const offline: GenerateJson = async () => { throw new AiUnavailableError("mati"); };
+const requestReplacement = (user: string, id: string, reason: "capek" | "waktu" | "nyeri", now: Date, generate = offline) => requestWith(user, id, reason, now, generate);
 
 const read = () => withUser(userId, (trx) => trx.selectFrom("session").select(["id", dateText("date").as("date"), dateText("original_date").as("original"), "kind", "status", "duration_min", "replaces_session_id"]).orderBy("date").orderBy("id").execute());
 const cardStatus = async (id: string) => (await withUser(userId, (trx) => trx.selectFrom("action_card").select("status").where("id", "=", id).executeTakeFirstOrThrow())).status;

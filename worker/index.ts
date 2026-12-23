@@ -3,7 +3,7 @@ import { requireEnv } from "@server/db";
 import { createBoss, TICK, TICK_CRON } from "@server/jobs";
 import { logger } from "@server/logger";
 import { enqueueDuePrograms } from "@server/program/schedule";
-import { expireCards } from "@server/session/replace";
+import { expireCards } from "@server/session/cards";
 import { enqueueDueJobs } from "@server/sync/schedule";
 import { registerSyncJobs } from "@server/sync/worker";
 

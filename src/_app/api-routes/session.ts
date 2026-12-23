@@ -1,9 +1,11 @@
 import { REPLACE_REASONS } from "@server/rules/session-change";
 import { loadSession } from "@server/session";
 import { moveSession } from "@server/session/move";
-import { decideCard, requestReplacement } from "@server/session/replace";
+import { decideCard } from "@server/session/cards";
+import { requestReplacement } from "@server/session/replace";
 import { z } from "zod";
 import { withSession } from "./handler";
+import { enqueueReplan } from "./pause";
 import { pathId } from "./path-id";
 
 const moveSchema = z.object({ date: z.iso.date() });
@@ -24,5 +26,7 @@ export const sessionReplacePOST = withSession(async (userId, request) => {
 
 export const actionCardDecidePOST = withSession(async (userId, request) => {
   const { decision } = decideSchema.parse(await request.json());
-  return Response.json(await decideCard(userId, pathId(request), decision));
+  const outcome = await decideCard(userId, pathId(request), decision);
+  if (outcome.status === "accepted" && outcome.resumed) await enqueueReplan(userId);
+  return Response.json(outcome);
 });

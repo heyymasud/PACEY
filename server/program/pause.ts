@@ -14,27 +14,30 @@ export const pauseSchema = z.object({ reason: z.enum(["sakit", "cedera", "lainny
 const PAUSED_WEEK_DAYS = 4;
 const DAY_MS = 86_400_000;
 
+export type PauseReason = z.infer<typeof pauseSchema>["reason"];
+
 /** Tap ulang tidak membuat jeda kedua. */
-export async function startPause(userId: string, reason: z.infer<typeof pauseSchema>["reason"], now = new Date()): Promise<void> {
-  await withUser(userId, async (trx) => {
-    const { locked_reason } = await trx.selectFrom("athlete").select("locked_reason").forUpdate().executeTakeFirstOrThrow();
-    if (locked_reason !== null) throw new SessionStateError("Program sedang dikunci, jadi tidak perlu dijeda.");
-    if (await trx.selectFrom("pause").select("id").where("ended_at", "is", null).executeTakeFirst()) return;
-    const { date } = await readLocalClock(trx, now);
-    await trx.insertInto("pause").values({ user_id: userId, reason, started_at: now }).execute();
-    await closeOpenSessions(trx, date, now);
-    await trx.updateTable("action_card").set({ status: "expired" }).where("status", "=", "pending").where("kind", "in", ["ganti", "cuaca"]).execute();
-  });
+export async function applyPause(trx: Transaction<DB>, userId: string, reason: PauseReason, now: Date): Promise<void> {
+  const { locked_reason } = await trx.selectFrom("athlete").select("locked_reason").forUpdate().executeTakeFirstOrThrow();
+  if (locked_reason !== null) throw new SessionStateError("Program sedang dikunci, jadi tidak perlu dijeda.");
+  if (await trx.selectFrom("pause").select("id").where("ended_at", "is", null).executeTakeFirst()) return;
+  const { date } = await readLocalClock(trx, now);
+  await trx.insertInto("pause").values({ user_id: userId, reason, started_at: now }).execute();
+  await closeOpenSessions(trx, date, now);
+  await trx.updateTable("action_card").set({ status: "expired" }).where("status", "=", "pending").where("kind", "in", ["ganti", "cuaca", "geser", "jeda"]).execute();
 }
 
+export const startPause = (userId: string, reason: PauseReason, now = new Date()): Promise<void> => withUser(userId, (trx) => applyPause(trx, userId, reason, now));
+
 /** true = baru dilanjutkan; pemanggil menyusun ulang sisa minggunya. */
-export async function endPause(userId: string, now = new Date()): Promise<boolean> {
-  return withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
-    const ended = await trx.updateTable("pause").set({ ended_at: now }).where("ended_at", "is", null).returning("id").executeTakeFirst();
-    return ended !== undefined;
-  });
+export async function applyResume(trx: Transaction<DB>, now: Date): Promise<boolean> {
+  await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+  const ended = await trx.updateTable("pause").set({ ended_at: now }).where("ended_at", "is", null).returning("id").executeTakeFirst();
+  if (ended) await trx.updateTable("action_card").set({ status: "expired" }).where("status", "=", "pending").where("kind", "=", "lanjut").execute();
+  return ended !== undefined;
 }
+
+export const endPause = (userId: string, now = new Date()): Promise<boolean> => withUser(userId, (trx) => applyResume(trx, now));
 
 export type PauseSpan = { from: string; until: string };
 
