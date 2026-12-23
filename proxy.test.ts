@@ -6,7 +6,7 @@ import { auth } from "@server/auth";
 import { closeDb, withUser } from "@server/db";
 import { createTestUser, deleteTestUsers } from "@server/db/test-user";
 import { ONBOARDING_DONE } from "@server/profile/onboarding";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 const VALID = "better-auth.session_token=sah";
 const HOST = "http://localhost:3000";
@@ -21,6 +21,11 @@ afterEach(() => vi.restoreAllMocks());
 afterAll(async () => {
   await deleteTestUsers([userId]);
   await closeDb();
+});
+
+test("alamat utama → beranda, bukan 404", async () => {
+  expect(await visit("/")).toBe(ROUTES.home);
+  expect(config.matcher).toContain("/");
 });
 
 test("tanpa sesi sah → form login", async () => {

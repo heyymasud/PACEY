@@ -8,10 +8,11 @@ import { isOnboardingDone } from "@server/profile/onboarding";
 // login → beranda (ROUTES.home). Sesi divalidasi ke DB, bukan hanya cookie: cookie yang sesinya dicabut harus tetap bisa membuka form login.
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const redirect = (path: string) => NextResponse.redirect(new URL(path, request.url));
+  if (pathname === "/") return redirect(ROUTES.home); // alamat utama tidak punya halaman; gerbang di bawah berlaku untuk tujuannya
   const session = getSessionCookie(request)
     ? await auth.api.getSession({ headers: request.headers, query: { disableRefresh: true } }).catch(() => null)
     : null;
-  const redirect = (path: string) => NextResponse.redirect(new URL(path, request.url));
 
   if (pathname === ROUTES.login) return session ? redirect(ROUTES.home) : NextResponse.next();
   if (!session) return redirect(`${ROUTES.login}?next=${encodeURIComponent(pathname + search)}`);
@@ -22,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/masuk", "/onboarding", "/hari-ini", "/coach/:path*", "/notifikasi", "/pengaturan"] };
+export const config = { matcher: ["/", "/masuk", "/onboarding", "/hari-ini", "/coach/:path*", "/notifikasi", "/pengaturan"] };
