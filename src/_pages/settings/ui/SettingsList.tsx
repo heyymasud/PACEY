@@ -10,7 +10,7 @@ import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edi
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, ChoiceField, LINK_CLASS, StatusBanner } from "@/shared/ui";
+import { Button, ChoiceField, LINK_CLASS, LoadError, StatusBanner } from "@/shared/ui";
 import { CONNECTION_SUMMARY, deviceSummary, goalsSummary, profileSummary, scheduleSummary } from "../lib/summaries";
 import { SettingsRow } from "./SettingsRow";
 
@@ -43,7 +43,7 @@ export function SettingsList() {
   const [saved, setSaved] = useState<{ row: RowId; message: string } | null>(null);
 
   if (!settings) {
-    if (error) return <StatusBanner tone="galat" title="Belum bisa dibuka" action={<Button onClick={retry}>Coba lagi</Button>}>{error}</StatusBanner>;
+    if (error) return <LoadError message={error} onRetry={retry} />;
     return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
   }
 
@@ -74,6 +74,10 @@ export function SettingsList() {
         <SettingsRow title="Target" summary={goalsSummary(settings.goals)} {...row("goals")}><GoalsForm initial={settings.goals} {...form("goals", NEXT_WEEK)} /></SettingsRow>
         <SettingsRow title="Profil" summary={profileSummary(settings.profile)} {...row("profile")}><ProfileForm initial={settings.profile} {...form("profile", NEXT_WEEK)} /></SettingsRow>
         <SettingsRow title="Perangkat" summary={deviceSummary(settings.device)} {...row("device")}><DeviceForm initial={settings.device} deviceHint={settings.connection.deviceHint} {...form("device", "Tersimpan.")} /></SettingsRow>
+        <section className="border border-t-0 border-rule bg-field px-4 py-3">
+          <h2 className="font-data text-2xl leading-tight font-semibold">Stok fueling</h2>
+          <Link href={ROUTES.fuelStock} className={LINK_CLASS}>Atur makanan untuk saat ride</Link>
+        </section>
         <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={reload} /></SettingsRow>
         <SettingsRow title="Bahasa" summary="Indonesia" {...row("language")}><ChoiceField legend="Bahasa" options={LANGUAGES} value={[settings.language]} onChange={() => undefined} /></SettingsRow>
         <SettingsRow title="Nada coach" summary="Santai" {...row("tone")}><ChoiceField legend="Nada coach" options={TONES} value={[settings.tone]} onChange={() => undefined} /></SettingsRow>
