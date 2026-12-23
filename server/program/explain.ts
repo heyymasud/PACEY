@@ -13,6 +13,7 @@ const NOTES: Record<Constraints["notes"][number], string> = {
   sisa_minggu_kosong: "Tidak ada hari gowes tersisa minggu ini. Program minggu depan disusun Minggu malam.",
   ride_panjang_terbatas: "Ride panjang dipotong mengikuti waktumu di hari itu, jadi daya tahan naik lebih pelan.",
 };
+const NO_ROOM = "Minggu ini istirahat dulu: tidak ada sesi gowes yang masih masuk batas beban aman untukmu. Istirahat juga bagian dari latihan.";
 const ZONE2_FOCUS = "Gowes santai diperbanyak karena paling cocok untuk target turun berat badan.";
 const SESSIONS: Record<SessionKind, string> = {
   istirahat: "Hari istirahat supaya badan menyerap latihan.",
@@ -31,8 +32,8 @@ export function reviewWeek({ rides, minutes, plannedSessions }: NonNullable<Prog
 export function templateWeek(c: Constraints, lastWeek: ProgramFacts["lastWeek"]): WeekDraft {
   const sessions = fallbackWeek(c).map((session) => ({ ...session, explanation: SESSIONS[session.kind] }));
   const empty = c.notes.find((note) => note === "tanpa_hari" || note === "sisa_minggu_kosong");
-  const explanation = empty
-    ? NOTES[empty]
+  const hasRide = sessions.some(({ kind }) => kind !== "istirahat");
+  const explanation = empty ? NOTES[empty] : !hasRide ? NO_ROOM
     : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter(Boolean).join(" ");
   return { explanation, review: lastWeek && reviewWeek(lastWeek), sessions };
 }
