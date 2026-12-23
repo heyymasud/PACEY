@@ -336,6 +336,7 @@ export interface Screening {
 export interface Session {
   blocks: Generated<Json>;
   category: string;
+  cause: string | null;
   changed_by: Generated<string>;
   date: Timestamp;
   duration_min: number;
@@ -345,6 +346,7 @@ export interface Session {
   original_date: Timestamp | null;
   program_week_id: Int8;
   replaces_session_id: Int8 | null;
+  ride_time: string | null;
   status: Generated<string>;
   updated_at: Generated<Timestamp>;
   user_id: string;
@@ -406,6 +408,7 @@ export interface Wellness {
   date: Timestamp;
   feeling: string | null;
   fetched_at: Timestamp | null;
+  illness: string | null;
   resting_hr: number | null;
   sleep_s: number | null;
   user_id: string;
