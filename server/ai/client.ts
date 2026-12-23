@@ -19,6 +19,8 @@ export type GenerateJson = <T>(request: JsonRequest<T>) => Promise<T>;
 
 /** AI tidak bisa dipakai (belum dikonfigurasi, mati, limit, terlalu lama): langsung ke cadangan. */
 export class AiUnavailableError extends Error {}
+/** Jatah penyedia gratis habis: pengguna diberi tahu untuk mencoba lagi nanti. */
+export class AiLimitError extends AiUnavailableError {}
 /** AI menjawab, tetapi bukan JSON sesuai skema: layak diulang sekali. */
 export class AiInvalidOutputError extends Error {}
 
@@ -35,8 +37,11 @@ export function createAiClient(): OpenAI {
   return new OpenAI({ baseURL, apiKey, maxRetries: 0, defaultHeaders: { "X-9Router-Token-Saver": "off" } });
 }
 
+const LIMIT = /\b429\b|rate.?limit|quota/i;
+
 /** Penyedia yang memeriksa JSON sendiri (Groq) menolak jawabannya dengan 400: sama dengan JSON rusak, layak diulang. */
 export function toAiError(error: unknown): AiUnavailableError | AiInvalidOutputError {
+  if (LIMIT.test(error instanceof Error ? error.message : "")) return new AiLimitError("Limit penyedia AI tercapai", { cause: error });
   const message = error instanceof Error ? error.message : "AI gagal";
   return message.includes("json_validate_failed") ? new AiInvalidOutputError("Jawaban bukan JSON sesuai skema") : new AiUnavailableError(message, { cause: error });
 }
@@ -93,4 +98,41 @@ export const generateJson: GenerateJson = async ({ task, userId, system, user, s
     if (error instanceof AiInvalidOutputError) await recordCall({ task, userId }, { ...answered, status: "invalid" });
     throw error;
   }
+};
+
+export type ChatRequest = { userId: string | null; messages: OpenAI.ChatCompletionMessageParam[]; tools: OpenAI.ChatCompletionFunctionTool[]; signal: AbortSignal; onText: (delta: string) => void };
+export type ChatAnswer = { model: string; toolCalls: { name: string; args: string }[] };
+export type StreamChat = (request: ChatRequest) => Promise<ChatAnswer>;
+
+/** Jawaban chat mengalir. Tool call dikumpulkan sampai utuh; argumennya diperiksa pemanggil. */
+export const streamChat: StreamChat = async ({ userId, messages, tools, signal, onText }) => {
+  const client = createAiClient();
+  const requested = await getModel("chat");
+  const log = { task: "chat" as const, userId };
+  const startedAt = Date.now();
+  let model = requested;
+  let usage: OpenAI.CompletionUsage | undefined;
+  const calls = new Map<number, { name: string; args: string }>();
+  try {
+    const stream = await client.chat.completions.create({
+      model: requested, messages, ...(tools.length > 0 && { tools }), reasoning_effort: REASONING_EFFORT, stream: true, stream_options: { include_usage: true },
+    }, { signal });
+    for await (const chunk of stream) {
+      model = chunk.model || model;
+      usage = chunk.usage ?? usage;
+      const delta = chunk.choices?.[0]?.delta;
+      if (delta?.content) onText(delta.content);
+      for (const part of delta?.tool_calls ?? []) {
+        const call = calls.get(part.index ?? 0) ?? { name: "", args: "" };
+        call.name ||= part.function?.name ?? "";
+        call.args += part.function?.arguments ?? "";
+        calls.set(part.index ?? 0, call);
+      }
+    }
+  } catch (error) {
+    await recordCall(log, { model, startedAt, status: "error", usage });
+    throw toAiError(error);
+  }
+  await recordCall(log, { model, startedAt, status: "ok", usage });
+  return { model, toolCalls: [...calls.values()] };
 };

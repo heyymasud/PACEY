@@ -42,11 +42,15 @@ async function readItems(trx: Transaction<DB>) {
 }
 
 /** Semua item beserta alasan bila disembunyikan (BR-FUE-05). */
+export async function loadFuelItemsIn(trx: Transaction<DB>) {
+  const needs = await readNeeds(trx);
+  return (await readItems(trx)).items.map(({ tags, ...item }) => ({ ...item, ...judgeFood({ name: item.name, tags, own: item.own }, needs) }));
+}
+
 export async function loadFuelItems(userId: string) {
   return withUser(userId, async (trx) => {
     const needs = await readNeeds(trx);
-    const items = (await readItems(trx)).items.map(({ tags, ...item }) => ({ ...item, ...judgeFood({ name: item.name, tags, own: item.own }, needs) }));
-    return { items, needs: needTerms(needs), freeText: freeTextTerms(needs), medical: await readMedical(trx) };
+    return { items: await loadFuelItemsIn(trx), needs: needTerms(needs), freeText: freeTextTerms(needs), medical: await readMedical(trx) };
   });
 }
 

@@ -1,10 +1,12 @@
 export { GET as authGET, POST as authPOST } from "./auth";
+export { chatMessagesGET, chatPOST } from "./chat";
 export { fuelItemsGET, fuelItemsPOST, fuelStockPUT, fuelSwapPOST, fuelVisibilityPUT } from "./fuel";
 export { GET as healthGET } from "./health";
 export { checkConnectionPOST, connectApiKeyPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";
 export { insightGET, insightRpePOST } from "./insight";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
+export { memoriesGET, memoryDELETE, memoryPATCH } from "./memory";
 export { metricsGET } from "./metrics";
 export { notificationsGET, notificationsReadPOST, pushKeyGET, pushSubscribePOST } from "./notification";
 export { onboardingCompletePOST, weeklyReportGET } from "./program";
