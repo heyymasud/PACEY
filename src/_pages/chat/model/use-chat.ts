@@ -3,18 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import { fetchMessages, sendMessage } from "../api/chat-api";
-import { findOutcome, isAwaitingReply, mergeLatest, setCardStatus } from "../lib/message-list";
+import { decideRecovery, findAwaited, mergeLatest, setCardStatus } from "../lib/message-list";
 import type { ChatCard, ChatEvent, Message, MessagePage, RideContext } from "./types";
 
 /** Pesan yang sedang dijawab; diganti isi dari server begitu selesai. */
-export type Draft = { question: string; ride: RideContext | null; answer: string; card: ChatCard | null; memories: string[] };
+export type Draft = { question: string; ride: RideContext | null; answer: string; card: ChatCard | null; memories: string[]; /** Pertanyaannya sudah tampil dari server. */ isSaved: boolean };
 type Outgoing = { message: string; ride: RideContext | null };
 /** `text` = yang dikembalikan ke kotak tulis; `isAnswered` = jawaban coach sudah di layar. */
 export type SendResult = { text: string; error: string | null; isAnswered: boolean };
 
 const SENT: SendResult = { text: "", error: null, isAnswered: false };
-const CUT_OFF = "Koneksi terputus sebelum pesanmu terkirim. Coba lagi.";
+const CUT_OFF = "Koneksi terputus. Coba lagi.";
+const UNANSWERED = "Pesanmu belum terjawab. Kirim lagi.";
+const UNKNOWN = "Koneksi terputus dan belum diketahui apakah pesanmu sampai. Muat ulang halaman sebelum mengirim lagi.";
 const RECHECK_MS = 4_000;
+
+const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 function applyEvent(draft: Draft, event: ChatEvent): Draft {
   if (event.type === "token") return { ...draft, answer: draft.answer + event.text };
@@ -28,12 +32,13 @@ function toMessages({ question, ride, answer, card }: Draft, { messageId, health
   return [{ ...shared, id: `${messageId}-tanya`, role: "user", content: question, health: false, ride, cards: [] }, { ...shared, id: messageId, role: "assistant", content: answer.trim(), health, ride, cards: card ? [card] : [] }];
 }
 
-export function useChat() {
+/** `onUnanswered`: pesan dari kunjungan sebelumnya yang akhirnya tidak terjawab; stabil (useCallback). */
+export function useChat(onUnanswered: (result: SendResult) => void) {
   const [page, setPage] = useState<MessagePage | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  /** Server masih menjawab pesan yang koneksinya sudah putus. */
-  const [isAwaiting, setAwaiting] = useState(false);
+  /** Pertanyaan yang masih dijawab server saat layar ini dibuka. */
+  const [awaited, setAwaited] = useState<Message | null>(null);
   /** Pesan yang ditahan sampai pertanyaan gejala dijawab. */
   const [held, setHeld] = useState<Outgoing | null>(null);
   const [isFlagged, setFlagged] = useState(false);
@@ -43,17 +48,21 @@ export function useChat() {
 
   const reload = useCallback(() => fetchMessages().then((latest) => {
     setPage((known) => mergeLatest(known, latest));
-    setAwaiting(isAwaitingReply(latest, Date.now()));
+    setAwaited(findAwaited(latest, Date.now()));
     setLoadError(null);
     return latest;
   }), []);
   const retry = useCallback(() => { reload().catch(setLoadError); }, [reload]);
   useEffect(retry, [retry]);
   useEffect(() => {
-    if (!isAwaiting || draft) return;
-    const timer = setInterval(() => { reload().catch(() => { /* dicek lagi di putaran berikutnya */ }); }, RECHECK_MS);
+    if (!awaited || draft) return;
+    const timer = setInterval(() => {
+      reload().then(({ messages }) => {
+        if (!messages.some(({ id }) => id === awaited.id)) onUnanswered({ ...SENT, text: awaited.content, error: UNANSWERED });
+      }).catch(() => { /* dicek lagi di putaran berikutnya */ });
+    }, RECHECK_MS);
     return () => clearInterval(timer);
-  }, [isAwaiting, draft, reload]);
+  }, [awaited, draft, reload, onUnanswered]);
 
   async function loadOlder() {
     const older = await fetchMessages(page?.messages[0]?.id);
@@ -71,7 +80,7 @@ export function useChat() {
     isSending.current = true;
     setHeld(null);
     const lastId = page?.messages.at(-1)?.id;
-    let current: Draft = { question: message, ride, answer: "", card: null, memories: [] };
+    let current: Draft = { question: message, ride, answer: "", card: null, memories: [], isSaved: false };
     setDraft(current);
     let last: ChatEvent | null = null;
     try {
@@ -109,13 +118,25 @@ export function useChat() {
     }
   }
 
-  /** Koneksi putus di tengah; server tetap menyelesaikan jawabannya. */
-  async function recover({ question }: Draft, lastId: string | undefined): Promise<SendResult> {
-    const latest = await reload().catch(() => null);
-    const outcome = latest ? findOutcome(lastId, latest) : "tidak_tersimpan";
-    if (outcome === "bendera_merah") setFlagged(true);
-    return outcome === "tidak_tersimpan" ? { ...SENT, text: question, error: CUT_OFF } : SENT;
+  /** Koneksi putus di tengah; server tetap menyelesaikan jawabannya, jadi ditunggu sampai nasib pesannya jelas. */
+  async function recover(sent: Draft, lastId: string | undefined): Promise<SendResult> {
+    const startedAt = Date.now();
+    let wasSaved = sent.answer !== "";
+    for (;;) {
+      const latest = await reload().catch(() => null);
+      const outcome = decideRecovery({ latest, lastId, waitedMs: Date.now() - startedAt, wasSaved });
+      if (outcome === "bendera_merah") setFlagged(true);
+      if (outcome === "terjawab" || outcome === "bendera_merah") return { ...SENT, isAnswered: outcome === "terjawab" };
+      if (outcome === "hilang") return { ...SENT, text: sent.question, error: wasSaved ? UNANSWERED : CUT_OFF };
+      if (outcome === "tidak_diketahui") return { ...SENT, text: sent.question, error: UNKNOWN };
+      if (latest) {
+        const isSaved = latest.messages.at(-1)?.role === "user" && latest.messages.at(-1)?.id !== lastId;
+        wasSaved ||= isSaved;
+        setDraft({ ...sent, isSaved });
+      }
+      await wait(RECHECK_MS);
+    }
   }
 
-  return { page, loadError, draft, isAwaiting, held, isFlagged, memories, retry, loadOlder, settleCard, send, flag: () => setFlagged(true) };
+  return { page, loadError, draft, isAwaiting: awaited !== null, held, isFlagged, memories, retry, loadOlder, settleCard, send, flag: () => setFlagged(true) };
 }

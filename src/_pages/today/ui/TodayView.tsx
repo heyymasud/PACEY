@@ -34,8 +34,8 @@ export function TodayView() {
   }
   const { week, weatherCard } = today;
   /** Laporan yang sudah tersimpan mengunci layar tanpa menunggu muat ulang. */
-  const locked = today.locked ?? (hasReported ? "bendera_merah" : null);
-  const isLockPending = hasReported && !today.locked;
+  const locked = hasReported ? "bendera_merah" : today.locked;
+  const isLockPending = hasReported && today.locked !== "bendera_merah";
   /** Tombol yang ditekan hilang bersama banner atau kartunya: umumkan hasilnya, lalu fokus ke judul. */
   async function showChange(message: string) {
     setNotice(message);

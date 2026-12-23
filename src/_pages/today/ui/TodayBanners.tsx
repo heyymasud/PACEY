@@ -24,7 +24,7 @@ function connectionBanner({ connection, weatherCard }: Today, oauthResult: strin
 /** Urut dari yang paling gawat, paling banyak dua (brief hari-ini § 2). */
 export function TodayBanners({ today, hasReported, onChanged }: { today: Today; /** Gejala darurat baru saja dilaporkan dari layar ini. */ hasReported: boolean; onChanged: (message: string) => Promise<void> }) {
   const oauthResult = useSearchParams().get("koneksi"); // dari callback OAuth
-  const locked = today.locked ?? (hasReported ? "bendera_merah" : null);
+  const locked = hasReported ? "bendera_merah" : today.locked;
   const lock = locked && (
     <div key="kunci" className="flex flex-col gap-6">
       {locked === "bendera_merah" && <RedFlagPanel takesFocus={hasReported} />}

@@ -1,4 +1,4 @@
-import type { ChatCard, MessagePage } from "../model/types";
+import type { ChatCard, Message, MessagePage } from "../model/types";
 
 /** Selama ini jawaban masih mungkin datang; lebih lama dari batas waktu AI di server. */
 const REPLY_WINDOW_MS = 90_000;
@@ -15,15 +15,24 @@ export const setCardStatus = (page: MessagePage, cardId: string, status: ChatCar
   ...page, messages: page.messages.map((message) => ({ ...message, cards: message.cards.map((card) => (card.id === cardId ? { ...card, status } : card)) })),
 });
 
-/** Pertanyaan terakhir masih dikerjakan server, mis. setelah koneksi putus atau pindah layar. */
-export function isAwaitingReply({ messages }: MessagePage, now: number): boolean {
+/** Pertanyaan terakhir yang masih dikerjakan server, mis. setelah pindah layar. */
+export function findAwaited({ messages }: MessagePage, now: number): Message | null {
   const last = messages.at(-1);
-  return last?.role === "user" && last.kind === "biasa" && now - Date.parse(last.createdAt) < REPLY_WINDOW_MS;
+  return last?.role === "user" && last.kind === "biasa" && now - Date.parse(last.createdAt) < REPLY_WINDOW_MS ? last : null;
 }
 
-/** Koneksi putus sebelum event terakhir: nasib pesan dibaca dari server. `lastId` = pesan terakhir sebelum mengirim. */
-export function findOutcome(lastId: string | undefined, { messages }: MessagePage): "tidak_tersimpan" | "bendera_merah" | "tersimpan" {
-  const fresh = messages.filter(({ id }) => Number(id) > Number(lastId ?? 0));
+/** Permintaan yang putus bisa saja baru disimpan server sesaat kemudian. */
+const SAVE_GRACE_MS = 3_000;
+
+type Recovery = { /** null = server belum bisa dihubungi. */ latest: MessagePage | null; /** Pesan terakhir sebelum mengirim. */ lastId: string | undefined; waitedMs: number; /** Pesannya pernah terbukti sampai di server. */ wasSaved: boolean };
+
+/** Koneksi putus sebelum event terakhir: nasib pesan dibaca dari server. "hilang" = tidak terjawab, jadi server menghapusnya. */
+export function decideRecovery({ latest, lastId, waitedMs, wasSaved }: Recovery): "menunggu" | "terjawab" | "bendera_merah" | "hilang" | "tidak_diketahui" {
+  const isTimeUp = waitedMs >= REPLY_WINDOW_MS;
+  if (!latest) return isTimeUp ? "tidak_diketahui" : "menunggu";
+  const fresh = latest.messages.filter(({ id }) => Number(id) > Number(lastId ?? 0));
   if (fresh.some(({ kind }) => kind === "bendera_merah")) return "bendera_merah";
-  return fresh.length > 0 ? "tersimpan" : "tidak_tersimpan";
+  if (fresh.some(({ role }) => role === "assistant")) return "terjawab";
+  if (fresh.length === 0) return wasSaved || waitedMs >= SAVE_GRACE_MS ? "hilang" : "menunggu";
+  return isTimeUp ? "tidak_diketahui" : "menunggu";
 }

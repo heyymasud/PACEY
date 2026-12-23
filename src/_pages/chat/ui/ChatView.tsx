@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RateCoach } from "@/features/rate-coach";
 import { RedFlagCheck, RedFlagPanel, RedFlagReport } from "@/features/report-red-flag";
 import { ROUTES } from "@/shared/config";
@@ -32,10 +32,15 @@ const isNearEnd = () => document.documentElement.scrollHeight - window.scrollY -
 
 /** Obrolan dengan coach (FR-CHT-01, UF-07). */
 export function ChatView() {
-  const chat = useChat();
   const [ride, setRide] = useState(readRide(useSearchParams()));
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Pesan yang gagal kembali ke kotak tulis tanpa menimpa yang diketik sambil menunggu. */
+  const restore = useCallback((result: SendResult) => {
+    setText((typed) => [result.text, typed].filter(Boolean).join("\n"));
+    setError(result.error);
+  }, []);
+  const chat = useChat(restore);
   const [announced, setAnnounced] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -56,8 +61,7 @@ export function ChatView() {
     setAnnounced("Coach sedang menulis…");
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true })); // tombol yang ditekan nonaktif atau hilang
     const result = await sending;
-    setText((typed) => typed || result.text); // yang diketik sambil menunggu tidak ditimpa
-    setError(result.error);
+    restore(result);
     setAnnounced(result.isAnswered ? "Jawaban coach sudah tampil." : "");
   }
   function submit() {
@@ -92,7 +96,7 @@ export function ChatView() {
               {role === "assistant" && kind !== "penolakan" && <div className="mt-2"><RateCoach targetType="chat_message" targetId={id} saved={rating} /></div>}
             </MessageRow>
           ))}
-          {draft && <MessageRow author="user" text={draft.question} ride={draft.ride} />}
+          {draft && !draft.isSaved && <MessageRow author="user" text={draft.question} ride={draft.ride} />}
           {(draft || chat.isAwaiting) && <MessageRow author="assistant" text={draft?.answer || "Coach sedang menulis…"} />}
         </ol>
       )}

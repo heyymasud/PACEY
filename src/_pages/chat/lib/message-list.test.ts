@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { ChatCard, Message, MessagePage } from "../model/types";
-import { findOutcome, isAwaitingReply, mergeLatest, setCardStatus } from "./message-list";
+import { decideRecovery, findAwaited, mergeLatest, setCardStatus } from "./message-list";
 
 const NOW = Date.parse("2026-12-24T00:01:00Z");
 const card: ChatCard = { id: "9", status: "pending", kind: "jeda", payload: {} };
@@ -22,15 +22,25 @@ test("kartu di halaman lama ikut berubah setelah diputuskan", () => {
 });
 
 test("pertanyaan tanpa jawaban ditunggu, tetapi tidak selamanya", () => {
-  expect(isAwaitingReply(page([message("1", { role: "user" })]), NOW)).toBe(true);
-  expect(isAwaitingReply(page([message("1", { role: "user" })]), NOW + 60_000)).toBe(false);
-  expect(isAwaitingReply(page([message("1", { role: "user", kind: "bendera_merah" })]), NOW)).toBe(false);
-  expect(isAwaitingReply(page([message("1", { role: "user" }), message("2")]), NOW)).toBe(false);
+  expect(findAwaited(page([message("1", { role: "user" })]), NOW)?.id).toBe("1");
+  expect(findAwaited(page([message("1", { role: "user" })]), NOW + 60_000)).toBeNull();
+  expect(findAwaited(page([message("1", { role: "user", kind: "bendera_merah" })]), NOW)).toBeNull();
+  expect(findAwaited(page([message("1", { role: "user" }), message("2")]), NOW)).toBeNull();
 });
 
-test("koneksi putus: pesan yang sudah tersimpan tidak diminta dikirim lagi", () => {
-  expect(findOutcome("5", page([message("5")]))).toBe("tidak_tersimpan");
-  expect(findOutcome(undefined, page([]))).toBe("tidak_tersimpan");
-  expect(findOutcome("9", page([message("9"), message("10", { role: "user" })]))).toBe("tersimpan");
-  expect(findOutcome("9", page([message("10", { role: "user", kind: "bendera_merah" })]))).toBe("bendera_merah");
+describe("koneksi putus", () => {
+  const asked = message("10", { role: "user" });
+  const base = { latest: page([message("9")]), lastId: "9", waitedMs: 0, wasSaved: false };
+  test.each([
+    ["server belum terhubung: jangan mengira pesannya hilang", { latest: null }, "menunggu"],
+    ["server tidak terhubung terlalu lama", { latest: null, waitedMs: 90_000 }, "tidak_diketahui"],
+    ["belum ada di server, mungkin sedang disimpan", {}, "menunggu"],
+    ["tidak pernah sampai", { waitedMs: 4_000 }, "hilang"],
+    ["sudah sampai lalu dihapus karena AI gagal atau gejalanya perlu ditanyakan", { wasSaved: true }, "hilang"],
+    ["masih dijawab", { latest: page([message("9"), asked]) }, "menunggu"],
+    ["tidak pernah dijawab", { latest: page([asked]), waitedMs: 90_000 }, "tidak_diketahui"],
+    ["sudah dijawab", { latest: page([asked, message("11")]) }, "terjawab"],
+    ["bendera merah tetap membuka layar 112/119", { latest: page([message("10", { role: "user", kind: "bendera_merah" })]) }, "bendera_merah"],
+    ["obrolan pertama", { lastId: undefined, latest: page([asked, message("11")]) }, "terjawab"],
+  ])("%s", (_, values, outcome) => expect(decideRecovery({ ...base, ...values })).toBe(outcome));
 });
