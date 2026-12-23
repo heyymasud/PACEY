@@ -1,5 +1,6 @@
 import type { Label } from "@/entities/assessment";
 import type { SessionKind, SessionShape } from "@/entities/training-day";
+import type { Rating } from "@/features/rate-coach";
 
 export type Rpe = "ringan" | "pas" | "berat" | "sangat_berat";
 
@@ -20,5 +21,6 @@ export type Insight = {
   fueling: { medical: boolean; carbs: { gPerHour: number; isMaximum: boolean; totalG: number } | null; recoveryIdeas: string[] };
   /** Sesi berat berikutnya yang diganti santai karena ride ini; null = jadwal tidak berubah. */
   programChange: { date: string; from: SessionShape; to: SessionShape } | null;
+  rating: Rating | null;
   nextSession: { id: string; date: string; kind: SessionKind; durationMin: number } | null;
 };

@@ -8,6 +8,8 @@ export const ROUTES = {
   session: "/sesi",
   fuelStock: "/stok-fueling",
   chat: "/coach",
+  memories: "/coach/memori",
+  metrics: "/ringkasan",
   notifications: "/notifikasi",
   /** Halaman satu ride: pakai insightPath(). */
   insight: "/insight",
@@ -17,4 +19,6 @@ export const ROUTES = {
 } as const;
 
 export const sessionPath = (sessionId: string) => `${ROUTES.session}/${encodeURIComponent(sessionId)}`;
+/** Coach dengan satu ride sebagai bahan pembicaraan; tanggalnya hanya untuk label. */
+export const rideChatPath = (rideId: string, date: string) => `${ROUTES.chat}?${new URLSearchParams({ ride: rideId, tanggal: date })}`;
 export const insightPath = (rideId: string) => `${ROUTES.insight}/${encodeURIComponent(rideId)}`;

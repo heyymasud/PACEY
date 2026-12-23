@@ -50,7 +50,7 @@ type: plan
 | E7 Notifikasi | `server/push`, `public/sw.js` | NTF | S5, S6 |
 | E8 Keselamatan | `safety.ts`, `/api/safety/*` | SAF | S2, S6, S7 |
 | E9 Cuaca | `server/weather`, `weather.ts`, `weather.evening` | WEA | S6 |
-| E10 Chat & memori | `app/api/chat`, `server/ai/chat.ts` | CHT | S7 |
+| E10 Chat & memori | `app/api/chat`, `server/chat` | CHT | S7 |
 | E11 Kualitas coach | `app/api/ratings`, `app/(app)/ringkasan` | QLT | S7 |
 | E12 Rilis R0 & uji | semua | NFR, G1–G4 | S8, Uji R0 |
 | E13 Klub (R1) | `app/(admin)`, migrasi 006, staging | ADM, ONB-14, privasi | R1-A |

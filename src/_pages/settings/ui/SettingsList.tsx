@@ -93,6 +93,10 @@ export function SettingsList() {
           <h2 className="font-data text-2xl leading-tight font-semibold">Stok fueling</h2>
           <Link href={ROUTES.fuelStock} className={LINK_CLASS}>Atur makanan untuk saat ride</Link>
         </section>
+        <section className="border border-t-0 border-rule bg-field px-4 py-3">
+          <h2 className="font-data text-2xl leading-tight font-semibold">Ringkasan</h2>
+          <Link href={ROUTES.metrics} className={LINK_CLASS}>Lihat hasil latihan bersama PACEY</Link>
+        </section>
         <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></SettingsRow>
         <SettingsRow title="Bahasa" summary="Indonesia" {...row("language")}><ChoiceField legend="Bahasa" options={LANGUAGES} value={[settings.language]} onChange={() => undefined} /></SettingsRow>
         <SettingsRow title="Nada coach" summary="Santai" {...row("tone")}><ChoiceField legend="Nada coach" options={TONES} value={[settings.tone]} onChange={() => undefined} /></SettingsRow>

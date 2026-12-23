@@ -20,7 +20,7 @@ Task: S5-05 (FR-NTF-01/02, FR-ONB-13, AC-NTF-01, EC-NTF-01). Mode: **Operate**. 
 4. Kaki, bila sudah aktif: "Notifikasi aktif di perangkat ini" + tautan teks **Matikan**.
 
 - Membuka layar ini menandai semuanya sudah dibaca; penanda "Baru" tetap terlihat selama layar terbuka.
-- Navigasi utama menjadi tiga: Hari ini, Notifikasi, Pengaturan. Ikon Notifikasi memuat jumlah yang belum dibaca.
+- Navigasi utama: Hari ini, Coach, Notifikasi, Pengaturan. Ikon Notifikasi memuat jumlah yang belum dibaca.
 - Tombol yang sama ada di langkah terakhir onboarding, di bawah panduan pasang ke layar utama.
 
 ## 3. State

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatShortDate, type Today } from "@/entities/training-day";
 import { DoctorClearance } from "@/features/doctor-clearance";
 import { ResumeButton } from "@/features/pause-program";
+import { RedFlagPanel } from "@/features/report-red-flag";
 import { ROUTES } from "@/shared/config";
 import { ButtonLink, StatusBanner } from "@/shared/ui";
 import { SafetyBanner } from "./SafetyBanner";
@@ -21,11 +22,17 @@ function connectionBanner({ connection, weatherCard }: Today, oauthResult: strin
 }
 
 /** Urut dari yang paling gawat, paling banyak dua (brief hari-ini § 2). */
-export function TodayBanners({ today, onChanged }: { today: Today; onChanged: (message: string) => Promise<void> }) {
+export function TodayBanners({ today, hasReported, onChanged }: { today: Today; /** Gejala darurat baru saja dilaporkan dari layar ini. */ hasReported: boolean; onChanged: (message: string) => Promise<void> }) {
   const oauthResult = useSearchParams().get("koneksi"); // dari callback OAuth
-  const lock = today.locked && <DoctorClearance key="kunci" onCleared={() => onChanged("Program dibuka.")} />;
+  const locked = today.locked ?? (hasReported ? "bendera_merah" : null);
+  const lock = locked && (
+    <div key="kunci" className="flex flex-col gap-6">
+      {locked === "bendera_merah" && <RedFlagPanel takesFocus={hasReported} />}
+      {today.locked && <DoctorClearance onCleared={() => onChanged("Program dibuka.")} />}
+    </div>
+  );
   // Bendera merah tampil lewat kuncinya.
-  const safety = today.alert && today.alert.level !== "merah" && <SafetyBanner key="keselamatan" alert={today.alert} onOverridden={() => onChanged("Sesi aslimu dikembalikan.")} />;
-  const pause = today.pause && !today.locked && <StatusBanner key="jeda" tone="info" title={`Program dijeda sejak ${formatShortDate(today.pause.since)}`} action={<ResumeButton onResumed={() => onChanged("Program dilanjutkan.")} />}>Minggu pertama setelah lanjut dibuat lebih ringan.</StatusBanner>;
+  const safety = today.alert && today.alert.level !== "merah" && !hasReported && <SafetyBanner key="keselamatan" alert={today.alert} onOverridden={() => onChanged("Sesi aslimu dikembalikan.")} />;
+  const pause = today.pause && !locked && <StatusBanner key="jeda" tone="info" title={`Program dijeda sejak ${formatShortDate(today.pause.since)}`} action={<ResumeButton onResumed={() => onChanged("Program dilanjutkan.")} />}>Minggu pertama setelah lanjut dibuat lebih ringan.</StatusBanner>;
   return [lock, safety, pause, connectionBanner(today, oauthResult)].filter(Boolean).slice(0, MAX_BANNERS);
 }

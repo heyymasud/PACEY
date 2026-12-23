@@ -1,0 +1,121 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "@/shared/api";
+import { fetchMessages, sendMessage } from "../api/chat-api";
+import { findOutcome, isAwaitingReply, mergeLatest, setCardStatus } from "../lib/message-list";
+import type { ChatCard, ChatEvent, Message, MessagePage, RideContext } from "./types";
+
+/** Pesan yang sedang dijawab; diganti isi dari server begitu selesai. */
+export type Draft = { question: string; ride: RideContext | null; answer: string; card: ChatCard | null; memories: string[] };
+type Outgoing = { message: string; ride: RideContext | null };
+/** `text` = yang dikembalikan ke kotak tulis; `isAnswered` = jawaban coach sudah di layar. */
+export type SendResult = { text: string; error: string | null; isAnswered: boolean };
+
+const SENT: SendResult = { text: "", error: null, isAnswered: false };
+const CUT_OFF = "Koneksi terputus sebelum pesanmu terkirim. Coba lagi.";
+const RECHECK_MS = 4_000;
+
+function applyEvent(draft: Draft, event: ChatEvent): Draft {
+  if (event.type === "token") return { ...draft, answer: draft.answer + event.text };
+  if (event.type === "card") return { ...draft, card: event.card };
+  return event.type === "memory" ? { ...draft, memories: [...draft.memories, event.content] } : draft;
+}
+
+/** Isi layar bila jawabannya sudah diterima tetapi muat ulang gagal. */
+function toMessages({ question, ride, answer, card }: Draft, { messageId, health }: { messageId: string; health: boolean }): Message[] {
+  const shared = { kind: "biasa" as const, createdAt: new Date().toISOString(), rating: null };
+  return [{ ...shared, id: `${messageId}-tanya`, role: "user", content: question, health: false, ride, cards: [] }, { ...shared, id: messageId, role: "assistant", content: answer.trim(), health, ride, cards: card ? [card] : [] }];
+}
+
+export function useChat() {
+  const [page, setPage] = useState<MessagePage | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  /** Server masih menjawab pesan yang koneksinya sudah putus. */
+  const [isAwaiting, setAwaiting] = useState(false);
+  /** Pesan yang ditahan sampai pertanyaan gejala dijawab. */
+  const [held, setHeld] = useState<Outgoing | null>(null);
+  const [isFlagged, setFlagged] = useState(false);
+  /** "Diingat: …" per jawaban; hanya untuk yang baru datang. */
+  const [memories, setMemories] = useState<Record<string, string[]>>({});
+  const isSending = useRef(false);
+
+  const reload = useCallback(() => fetchMessages().then((latest) => {
+    setPage((known) => mergeLatest(known, latest));
+    setAwaiting(isAwaitingReply(latest, Date.now()));
+    setLoadError(null);
+    return latest;
+  }), []);
+  const retry = useCallback(() => { reload().catch(setLoadError); }, [reload]);
+  useEffect(retry, [retry]);
+  useEffect(() => {
+    if (!isAwaiting || draft) return;
+    const timer = setInterval(() => { reload().catch(() => { /* dicek lagi di putaran berikutnya */ }); }, RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [isAwaiting, draft, reload]);
+
+  async function loadOlder() {
+    const older = await fetchMessages(page?.messages[0]?.id);
+    setPage((known) => known && { ...known, hasMore: older.hasMore, messages: [...older.messages, ...known.messages] });
+  }
+
+  /** Keputusannya sudah tersimpan: gagal memuat ulang tidak boleh tampak sebagai gagal memutuskan. */
+  async function settleCard(cardId: string, status: ChatCard["status"]) {
+    setPage((known) => known && setCardStatus(known, cardId, status));
+    await reload().catch(() => undefined);
+  }
+
+  async function send({ message, ride }: Outgoing, redFlagDenied = false): Promise<SendResult> {
+    if (isSending.current) return { ...SENT, text: message };
+    isSending.current = true;
+    setHeld(null);
+    const lastId = page?.messages.at(-1)?.id;
+    let current: Draft = { question: message, ride, answer: "", card: null, memories: [] };
+    setDraft(current);
+    let last: ChatEvent | null = null;
+    try {
+      await sendMessage({ message, contextActivityId: ride?.id ?? null, redFlagDenied }, (event) => {
+        last = event;
+        current = applyEvent(current, event);
+        setDraft(current);
+      });
+      return await settle(last, current, lastId);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 0) return await settle(last, current, lastId);
+      return { ...SENT, text: message, error: error instanceof Error ? error.message : CUT_OFF };
+    } finally {
+      setDraft(null);
+      isSending.current = false;
+    }
+  }
+
+  async function settle(last: ChatEvent | null, sent: Draft, lastId: string | undefined): Promise<SendResult> {
+    switch (last?.type) {
+      case "done": {
+        const { messageId } = last;
+        setMemories((known) => ({ ...known, [messageId]: sent.memories }));
+        await reload().catch(() => setPage((known) => known && { ...known, messages: [...known.messages, ...toMessages(sent, last)] }));
+        return { ...SENT, isAnswered: true };
+      }
+      case "red_flag":
+        setFlagged(true);
+        return SENT;
+      case "red_flag_check":
+        setHeld({ message: sent.question, ride: sent.ride });
+        return SENT;
+      case "error": return { ...SENT, text: sent.question, error: last.message };
+      default: return recover(sent, lastId);
+    }
+  }
+
+  /** Koneksi putus di tengah; server tetap menyelesaikan jawabannya. */
+  async function recover({ question }: Draft, lastId: string | undefined): Promise<SendResult> {
+    const latest = await reload().catch(() => null);
+    const outcome = latest ? findOutcome(lastId, latest) : "tidak_tersimpan";
+    if (outcome === "bendera_merah") setFlagged(true);
+    return outcome === "tidak_tersimpan" ? { ...SENT, text: question, error: CUT_OFF } : SENT;
+  }
+
+  return { page, loadError, draft, isAwaiting, held, isFlagged, memories, retry, loadOlder, settleCard, send, flag: () => setFlagged(true) };
+}

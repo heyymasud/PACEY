@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-22
 ---
 
+> 2026-12-24 (Sprint 7): halaman memuat data obrolan coach sesuai keputusan pemilik "Lengkap sesuai arsitektur" (PRD 1.11). Daftarnya harus sama dengan `server/chat/context.ts` dan `server/ai/replacement.ts`.
+
 # Brief: Kebijakan privasi (`/privasi`) — PACEY
 
 Task: S0-02 (syarat form OAuth intervals.icu), memajukan sebagian R1-03. Mode: **Read**. Visual: DESIGN.md yang ada, tanpa arah baru.

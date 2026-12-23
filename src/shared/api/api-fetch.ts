@@ -6,10 +6,10 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "Tidak bisa terhubung. Periksa koneksi lalu coba lagi.";
+export const OFFLINE = "Tidak bisa terhubung. Periksa koneksi lalu coba lagi.";
 
 /** Panggil /api. Galat selalu berupa ApiError dengan pesan siap tampil; sesi habis → login lalu kembali ke layar ini. */
-export async function apiFetch<T>(path: string, options: { method?: "GET" | "POST" | "PUT"; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, options: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   const { method = "GET", body, signal } = options;
   let response: Response;
   try {

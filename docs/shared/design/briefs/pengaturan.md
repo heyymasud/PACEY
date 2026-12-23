@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-22
 ---
 
+> 2026-12-24 (Sprint 7): ditambah baris Ringkasan (`/ringkasan`); rinciannya di [brief Coach](coach.md).
+
 # Brief: Pengaturan (`/pengaturan`) — PACEY
 
 Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.

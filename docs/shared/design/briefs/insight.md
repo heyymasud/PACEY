@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-23
 ---
 
+> 2026-12-24 (Sprint 7): ditambah tombol "Tanya coach soal ride ini" dan penilaian Membantu/Tidak; rinciannya di [brief Coach](coach.md).
+
 # Brief: Insight (`/insight/[id]`) — PACEY
 
 Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-04). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
@@ -25,7 +27,7 @@ Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-
 9. Kaki: tautan "Buka di intervals.icu".
 
 - Tidak ada oranye: layar ini tidak punya aksi utama.
-- XP (R1), 👍/👎 (S7-06), dan "Tanya coach" (S7-05) belum tampil.
+- XP (R1) belum tampil.
 
 Pintu masuk: notifikasi, dan setiap baris "Ride terakhir" di Hari ini (sebelumnya langsung ke intervals.icu). Barisnya sekarang memuat label kepatuhan (ikon + teks).
 

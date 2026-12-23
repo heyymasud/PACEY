@@ -3,6 +3,7 @@
 import { Activity, CircleMinus, Droplets, type LucideIcon, Sun, Thermometer } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Feeling, Illness, Today } from "@/entities/training-day";
+import { RedFlagReport } from "@/features/report-red-flag";
 import { LABEL_CLASS, TapChoice } from "@/shared/ui";
 import { saveCheckin } from "../api/actions";
 
@@ -23,7 +24,7 @@ type Choice = Pick<Today["body"], "feeling" | "illness">;
 type Result = { text: string; failed: boolean; keepPicked?: boolean };
 
 /** Check-in pagi 1 tap, boleh dilewati dan bisa diganti (FR-DSB-05). "Sakit" membuka satu pertanyaan lagi (BR-SAF-05). Pilihan langsung tampil, lalu kembali bila gagal tersimpan. */
-export function Checkin({ saved, onSaved }: { saved: Choice; onSaved: () => Promise<unknown> }) {
+export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved: () => Promise<unknown>; /** null = sudah dilaporkan. */ onRedFlag: (() => Promise<unknown>) | null }) {
   /** Tap yang masuk saat simpan sebelumnya berjalan; yang terakhir dikirim sesudahnya, supaya "Pilek saja" tidak hilang. */
   const queued = useRef<Choice | null>(null);
   const saving = useRef(false);
@@ -70,6 +71,7 @@ export function Checkin({ saved, onSaved }: { saved: Choice; onSaved: () => Prom
           <h3 id="judul-sakit" className="px-4 pb-3 text-lg font-semibold">Sakitnya seperti apa?</h3>
           <p className="px-4 pb-3 text-base text-muted">Kalau tidak dijawab, hari ini istirahat dulu.</p>
           <TapChoice options={ILLNESSES} chosen={chosen.illness} onChoose={(value) => choose("sakit", value)} />
+          {onRedFlag && <div className="border-t border-rule px-4 py-3"><p className="mb-3 text-lg">Nyeri dada, mau pingsan, jantung tidak teratur, atau sesak?</p><RedFlagReport onReported={onRedFlag} /></div>}
         </div>
       )}
       <p role="status" className={result ? `border-t border-rule px-4 py-2 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>

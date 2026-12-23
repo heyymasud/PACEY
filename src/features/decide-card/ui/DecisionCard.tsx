@@ -18,7 +18,8 @@ type DecisionCardProps = {
   rejectLabel: string;
   /** true = muncul karena tombol pengguna; kartu yang sudah ada saat halaman dibuka tidak merebut fokus. */
   takesFocus?: boolean;
-  onAccepted: (sessionId: string) => Promise<void>;
+  /** Tanpa id = usulannya bukan soal satu sesi. */
+  onAccepted: (sessionId?: string) => Promise<void>;
   onRejected: () => Promise<void>;
   /** Program sudah berubah sejak usulan dibuat; tidak ada yang diterapkan. */
   onInvalid: () => Promise<void>;
@@ -37,7 +38,7 @@ export function DecisionCard({ cardId, title, from, to, reason, rejectLabel, tak
   });
   const accept = useSubmit(async () => {
     const decision = await decide("accept");
-    await (decision.status === "accepted" ? onAccepted(decision.sessionId) : onInvalid());
+    await (decision.status === "accepted" ? onAccepted(decision.sessionId ?? undefined) : onInvalid());
   });
   const reject = useSubmit(async () => {
     const decision = await decide("reject");

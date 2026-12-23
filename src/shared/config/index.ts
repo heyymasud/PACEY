@@ -1,2 +1,2 @@
-export { insightPath, ROUTES, sessionPath } from "./routes";
+export { insightPath, rideChatPath, ROUTES, sessionPath } from "./routes";
 export { EXTERNAL_URLS, intervalsActivityUrl } from "./external-urls";

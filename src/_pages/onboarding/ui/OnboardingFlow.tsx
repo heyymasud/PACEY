@@ -46,7 +46,7 @@ function Flow({ settings, stale, refresh }: FlowProps) {
     setReplaced(result.wilayahReplaced);
   };
   const plain = useSubmit(() => save(step === 1 ? { language: "id" } : undefined));
-  const clearance = settings.locked ? <DoctorClearance onCleared={async () => { if (await refresh()) document.querySelector("h1")?.focus(); }} /> : null;
+  const clearance = settings.locked ? <DoctorClearance hasCoach={false} onCleared={async () => { if (await refresh()) document.querySelector("h1")?.focus(); }} /> : null;
   const form = { submitLabel: "Lanjut", onSave: save };
 
   const screens: ReactNode[] = [

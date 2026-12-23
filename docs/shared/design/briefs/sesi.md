@@ -50,4 +50,4 @@ Pintu masuk: tombol "Lihat rencana ride" di sesi hari ini dan setiap baris sesi 
 - Angka hanya dari mesin aturan. Hasil geser/ganti diumumkan `role="status"`; fokus pindah ke judul setelah program berubah.
 - Target ≥44 px, 320 px, teks 200%, terang & gelap, pointer dan hover untuk mouse.
 - Slice: `_pages/session` (kartu, geser, ganti; hanya dipakai halaman ini), `entities/training-day`, `entities/fuel-item`.
-- Usulan pengganti dihitung mesin aturan. Keputusan pemilik: tombol yang sama memakai AI setelah Coach dibangun (S7-03).
+- Usulan pengganti dari AI, divalidasi mesin aturan; nyeri dan AI yang gagal memakai mesin aturan (S7-03).

@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.10 |
+| Versi dokumen | 1.11 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.11 | 2026-12-23 | Keputusan pemilik (Sprint 7): menghapus atau mengoreksi ingatan membuat AI tidak lagi menerima obrolan sebelum itu, obrolannya tetap terlihat (BR-CHT-05); chat boleh mengirim data tubuh dan flag kondisi medis ke AI gratis (NFR-PRV-02); gejala yang dinegasikan atau tidak jelas ditanyakan dulu tanpa AI, yang jelas langsung mengunci (BR-SAF-03; daftar istilah disetujui ulang 2026-12-24 setelah audit); tombol lapor gejala di Coach dan setelah check-in "Sakit"; tombol "Ganti sesi" memakai AI dengan cadangan mesin aturan (FR-PRG-07) |
 | 1.10 | 2026-12-23 | Keputusan pemilik (Sprint 6): OQ-19 ditutup, cuaca malam 19.30 (FR-WEA-04); Perhatian = turun satu tingkat (BR-SAF-01); check-in "sakit" ditanya sekali lagi, pilek saja = sesi santai (BR-SAF-02/05); aturan jumlah notifikasi (BR-NTF-04); lanjut jeda di akhir minggu (BR-PRG-08); mulai ringan sampai ride pertama (BR-SAF-05); usulan cuaca hanya ke hari kosong (BR-WEA-02). Peluang hujan dihapus dari FR-WEA-01 karena BMKG tidak menyediakannya |
 | 1.9 | 2026-12-23 | Keputusan pemilik: geser sesi tidak lagi ditolak oleh jadwal (BR-PRG-07, BR-PRG-09). Hari yang dipilih pengguna lebih baru daripada jadwal umumnya, dan sesi yang terlaksana di hari lain lebih baik daripada sesi yang hilang |
 | 1.8 | 2026-12-23 | Keputusan pemilik: label kepatuhan menilai seluruh gowes di hari sesi, bukan satu ride (BR-PRG-15, EC-PRG-03); laporan mingguan punya halaman sendiri (UF-05) |
@@ -266,7 +267,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-PRG-04 | Penjelasan "kenapa" untuk program mingguan dan tiap sesi | Must | R0 |
 | FR-PRG-05 | Kartu "Sebelum ride": jenis sesi, durasi, rentang HR target (bpm), rencana fueling (FR-FUE-01), saran makan (FR-FUE-02), cuaca | Must | R0 |
 | FR-PRG-06 | Geser sesi ke hari lain dalam minggu yang sama, dengan validasi BR-PRG-07 | Must | R0 |
-| FR-PRG-07 | Minta coach "ganti sesi ini" (lewat tombol atau chat). Sampai Coach dibangun (S7-03), tombol memakai mesin aturan dari alasan: capek, waktu sempit, nyeri | Must | R0 |
+| FR-PRG-07 | Minta coach "ganti sesi ini" (lewat tombol atau chat). Tombol memakai alasan: capek, waktu sempit, nyeri. AI memilih penggantinya, mesin aturan memvalidasi; nyeri dan AI yang gagal memakai mesin aturan saja | Must | R0 |
 | FR-PRG-08 | Penyesuaian harian otomatis untuk: sesi terlewat (BR-PRG-05), ride bebas berat (BR-PRG-06), sinyal keselamatan (BR-SAF-01…03), cuaca (BR-WEA-01) — dengan pemberitahuan & penjelasan | Must | R0 |
 | FR-PRG-09 | Mode jeda (sakit/cedera) dan melanjutkan program dengan beban diturunkan (BR-PRG-08) | Must | R0 |
 | FR-PRG-10 | Ride bebas dihitung bebannya dan dapat memengaruhi program | Must | R0 |
@@ -520,7 +521,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-CHT-02 | Perubahan program dari chat hanya lewat kartu aksi yang dikonfirmasi pengguna, dan tunduk BR-PRG-14 |
 | BR-CHT-03 | Kuota chat harian per pengguna **20 pesan** (R1, angka awal T3; OQ-10 selesai); reset 00.00 waktu lokal. Insight pasca-ride dan laporan mingguan tidak memakai kuota |
 | BR-CHT-04 | Coach tidak pernah mendiagnosis kondisi medis |
-| BR-CHT-05 | Memori disimpan otomatis untuk kategori § 8.10; item yang dihapus pengguna tidak boleh dipakai lagi |
+| BR-CHT-05 | Memori disimpan otomatis untuk kategori § 8.10; item yang dihapus pengguna tidak boleh dipakai lagi. Setelah item dihapus atau dikoreksi, obrolan sebelum itu tidak lagi dikirim ke AI, tetapi tetap terlihat oleh pengguna |
 | BR-CHT-06 | Nada coach mengubah gaya bahasa saja; isi saran untuk input yang sama harus setara di semua nada |
 
 ### 9.5 GAM — Gamifikasi (R1)
@@ -554,7 +555,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 |---|---|
 | BR-SAF-01 | 🟡 **Perhatian** bila tepat **satu** sinyal: (a) Kesegaran % < −30%; (b) resting HR ≥5 bpm di atas rata-rata 30 hari selama 2 hari berturut; (c) tidur <6 jam 2 malam berturut; (d) rasa ride "sangat berat" pada sesi santai. Tindakan: sesi hari itu turun satu tingkat + penjelasan (sesi berat → Endurance santai berdurasi sama; sesi santai → ±70% durasi; Pemulihan tidak diubah). Selama peringatan (🟡/🟠) belum diabaikan, sesi lain tidak bisa digeser ke hari itu. Sinyal (b) butuh minimal 14 hari data dalam 30 hari; sinyal yang datanya kurang tidak dinilai dan disebut di Hari ini. Angka awal (T3) |
 | BR-SAF-02 | 🟠 **Istirahat** bila ≥2 sinyal sekaligus, **atau** 1 sinyal bertahan ≥3 hari, **atau** check-in "sakit" (kecuali pengguna menjawab "pilek saja", BR-SAF-05). Tindakan: sesi diganti istirahat/pemulihan; bila berlanjut >7 hari → sarankan periksa dokter |
-| BR-SAF-03 | 🔴 **Bendera merah** bila pengguna melaporkan (chat atau tap) nyeri dada, pingsan/hampir pingsan, jantung berdebar tidak teratur, atau sesak tidak sebanding usaha. Tindakan: hentikan latihan, tampilkan **112** (darurat terpadu) & **119** (gawat darurat medis), kunci program (BR-PRG-12) |
+| BR-SAF-03 | 🔴 **Bendera merah** bila pengguna melaporkan (chat atau tap) nyeri dada, pingsan/hampir pingsan, jantung berdebar tidak teratur, atau sesak tidak sebanding usaha. Tindakan: hentikan latihan, tampilkan **112** (darurat terpadu) & **119** (gawat darurat medis), kunci program (BR-PRG-12). Pesan chat diperiksa daftar istilah `saf.red_flag_terms` sebelum AI: yang jelas langsung mengunci; yang dinegasikan atau tidak jelas ("nggak nyeri dada", "kliyengan") ditahan dan ditanyakan "Kamu sedang atau baru saja merasakan ini?" tanpa AI, "Ya" mengunci, "Tidak" meneruskan ke coach |
 | BR-SAF-04 | Kuning & Oranye boleh diabaikan ("tetap jalankan sesi asli"); coach mencatat & mengingatkan; XP normal. Merah tidak dapat diabaikan |
 | BR-SAF-05 | Sakit: demam, nyeri badan, atau gejala dada → tidak latihan sampai ±24–48 jam bebas gejala, lalu mulai ringan sampai satu ride selesai, paling lama 7 hari (T3); gejala ringan di atas leher (pilek) → hanya sesi santai. Setelah tap "sakit", app bertanya sekali: "Demam, nyeri badan, atau batuk dada" atau "Pilek saja"; tidak dijawab = dianggap yang pertama. Heuristik coaching, bukan aturan medis |
 | BR-SAF-06 | Keluhan nyeri/cedera: coach menanyakan letak, tajam vs pegal, lama → modifikasi sesi atau mode jeda. Nyeri tajam, bengkak, atau >7 hari → sarankan dokter/fisioterapis |
@@ -603,7 +604,7 @@ Target performa dikonfirmasi final di tahap arsitektur (OQ-12 selesai).
 | NFR-SEC-01 | Keamanan | Semua lalu lintas HTTPS; token OAuth/API key disimpan terenkripsi saat diam |
 | NFR-SEC-02 | Keamanan | Isolasi data per pengguna diterapkan di setiap query (BR-ADM-02) |
 | NFR-PRV-01 | Privasi | Kebijakan privasi mengungkap pemrosesan AI eksternal, transfer data lintas negara, retensi (API Terms §6, §10.4; UU PDP) — wajib sebelum R1. Sejak R1, model AI wajib berbayar dengan ketentuan **tidak melatih model dari data pengguna** (model gratis hanya di R0, data pemilik sendiri) |
-| NFR-PRV-02 | Privasi | Data yang dikirim ke LLM dibatasi pada yang diperlukan untuk tugas itu |
+| NFR-PRV-02 | Privasi | Data yang dikirim ke LLM dibatasi pada yang diperlukan untuk tugas itu. Daftar per tugas ada di arsitektur § 3.4 dan `/privasi`; perubahan daftar wajib mengubah keduanya |
 | NFR-USA-01 | Kegunaan | Onboarding ±5 menit untuk pengguna yang sudah punya akun intervals.icu |
 | NFR-USA-02 | Kegunaan | Semua istilah teknis tampil dengan nama awam + penjelasan "?" |
 | NFR-ACC-01 | Aksesibilitas | Kontras teks memenuhi WCAG 2.1 AA (≥4,5:1 teks normal) |

@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-22 (susunan sesi dulu; program pertama disusun lewat tombol)
 ---
 
+> 2026-12-24 (Sprint 7): ditambah blok 112/119 selama bendera merah dan "Lapor gejala darurat" setelah check-in "Sakit"; rinciannya di [brief Coach](coach.md).
+
 # Brief: Hari ini (`/hari-ini`), check-in pagi, hasil program — PACEY
 
 Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-05), S3-03 (FR-ONB-09/10, AC-ONB-03). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
@@ -27,7 +29,7 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 
 - Desktop: kolom baca yang sama, bidang data berdampingan.
 - **Oranye** hanya untuk "Hubungkan intervals.icu" saat belum terhubung. Selain itu layar ini tidak punya aksi utama, jadi tidak ada oranye.
-- Navigasi: Hari ini, Notifikasi, Pengaturan; Coach menyusul di S7 (keputusan pemilik 2026-12-22).
+- Navigasi: Hari ini, Coach, Notifikasi, Pengaturan.
 
 ## 3. Istilah (semua memakai "?")
 | Tampil | Istilah | Penjelasan |

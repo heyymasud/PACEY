@@ -27,15 +27,25 @@ function Skeleton() {
 export function TodayView() {
   const { today, error, stale, reload, refresh, retry } = useToday();
   const [notice, setNotice] = useState("");
+  const [hasReported, setReported] = useState(false);
   if (!today) {
     if (!error) return <Skeleton />;
     return <div className="mt-6"><LoadError message={error} onRetry={retry} /></div>;
   }
   const { week, weatherCard } = today;
+  /** Laporan yang sudah tersimpan mengunci layar tanpa menunggu muat ulang. */
+  const locked = today.locked ?? (hasReported ? "bendera_merah" : null);
+  const isLockPending = hasReported && !today.locked;
   /** Tombol yang ditekan hilang bersama banner atau kartunya: umumkan hasilnya, lalu fokus ke judul. */
   async function showChange(message: string) {
     setNotice(message);
+    setReported(false);
     if (await refresh()) document.querySelector("h1")?.focus(); // gagal: StaleNotice yang memberi tahu dan mengambil fokus
+  }
+  async function reportRedFlag() {
+    setReported(true);
+    setNotice("");
+    await refresh();
   }
   async function saveBody() {
     await reload();
@@ -45,13 +55,13 @@ export function TodayView() {
     <>
       <p className="mt-2 text-lg text-muted">{formatLongDate(today.date)}</p>
       <p role="status" className={notice ? "mt-4 border-2 border-ink bg-field px-4 py-3 text-lg font-semibold" : "sr-only"}>{notice}</p>
-      {stale > 0 && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
+      {stale > 0 && !isLockPending && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div className="mt-6 flex flex-col gap-6">
-        <TodayBanners today={today} onChanged={showChange} />
-        {weatherCard && <WeatherDecision card={weatherCard} onDecided={showChange} />}
+        <TodayBanners today={today} hasReported={hasReported} onChanged={showChange} />
+        {weatherCard && !locked && <WeatherDecision card={weatherCard} onDecided={showChange} />}
         <div>
-          {!today.locked && <SessionPanel today={today} />}
-          <Checkin saved={today.body} onSaved={saveBody} />
+          {!locked && <SessionPanel today={today} />}
+          <Checkin saved={today.body} onSaved={saveBody} onRedFlag={locked === "bendera_merah" ? null : reportRedFlag} />
           <BodyPanel body={today.body} uncheckedSignals={today.uncheckedSignals} />
           <div className="-mt-px"><WeatherPanel weather={today.weather} /></div>
         </div>

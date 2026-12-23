@@ -4,9 +4,10 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { describeSession, formatLongDate, formatShortDate, SESSION_LABELS } from "@/entities/training-day";
-import { intervalsActivityUrl, ROUTES, sessionPath } from "@/shared/config";
+import { RateCoach } from "@/features/rate-coach";
+import { intervalsActivityUrl, rideChatPath, ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
-import { LINK_CLASS, LoadFailure, Panel, TITLE_CLASS } from "@/shared/ui";
+import { ButtonLink, LINK_CLASS, LoadFailure, Panel, TITLE_CLASS } from "@/shared/ui";
 import { fetchInsight } from "../api/insight-api";
 import { rideText } from "../lib/texts";
 import type { Insight } from "../model/types";
@@ -45,6 +46,10 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
         </section>
         <ProgramImpact change={insight.programChange} next={insight.nextSession} />
       </div>
+      <section aria-label="Ulasan coach" className="flex flex-col items-start gap-3">
+        <ButtonLink href={rideChatPath(insight.id, insight.date)}>Tanya coach soal ride ini</ButtonLink>
+        <RateCoach targetType="insight" targetId={insight.id} saved={insight.rating} />
+      </section>
       <RideDetails insight={insight} />
       <a href={intervalsActivityUrl(insight.intervalsId)} target="_blank" rel="noreferrer" className={`${LINK_CLASS} gap-1.5 self-start text-base`}>Buka di intervals.icu<ExternalLink aria-hidden size={18} /></a>
     </>
