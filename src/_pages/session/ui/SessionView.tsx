@@ -4,20 +4,12 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { formatLongDate, SESSION_LABELS, SessionFacts } from "@/entities/training-day";
-import { ApiError } from "@/shared/api";
 import { ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
-import { ButtonLink, LINK_CLASS, LoadError, Panel, StatusBanner, TITLE_CLASS } from "@/shared/ui";
+import { LINK_CLASS, LoadFailure, Panel, TITLE_CLASS } from "@/shared/ui";
 import { fetchSession } from "../api/session-api";
 import { ChangeSession } from "./ChangeSession";
 import { FuelingPlan } from "./FuelingPlan";
-
-function LoadFailure({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  if (error instanceof ApiError && error.status === 404) {
-    return <StatusBanner tone="info" title="Sesi tidak ditemukan" action={<ButtonLink href={ROUTES.home}>Ke Hari ini</ButtonLink>}>Programmu mungkin sudah berubah.</StatusBanner>;
-  }
-  return <LoadError message={error.message} onRetry={onRetry} />;
-}
 
 function Skeleton() {
   return (
@@ -34,7 +26,8 @@ export function SessionView({ initialId }: { initialId: string }) {
   const [notice, setNotice] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   // useCallback: useLoad memuat ulang setiap kali fungsinya berganti, jadi harus stabil per sesi.
-  const { data, error, reload, retry } = useLoad(useCallback(() => fetchSession(sessionId), [sessionId]));
+  const { data: loaded, error, reload, retry } = useLoad(useCallback(() => fetchSession(sessionId), [sessionId]));
+  const data = loaded?.session.id === sessionId ? loaded : null; // setelah diganti, sesi lama tidak boleh tampil di alamat baru
 
   /** Sesi pengganti punya alamat sendiri; halaman tetap di tempat supaya hasilnya terbaca. */
   async function showChange(message: string, nextId = sessionId) {
@@ -54,7 +47,7 @@ export function SessionView({ initialId }: { initialId: string }) {
       {data && <p className="mt-2 text-lg text-muted">{formatLongDate(data.session.date)}</p>}
       <p role="status" className={notice ? "mt-4 border-2 border-ink bg-field px-4 py-3 text-lg font-semibold" : "sr-only"}>{notice}</p>
       <div className="mt-6 flex flex-col gap-6">
-        {!data && (error ? <LoadFailure error={error} onRetry={retry} /> : <Skeleton />)}
+        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle="Sesi tidak ditemukan" missingText="Programmu mungkin sudah berubah." /> : <Skeleton />)}
         {data && (
           <>
             <Panel><SessionFacts session={data.session} hrEstimated={data.hrEstimated} /></Panel>

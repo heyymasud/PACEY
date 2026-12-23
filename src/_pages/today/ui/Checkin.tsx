@@ -3,7 +3,7 @@
 import { Activity, CircleMinus, type LucideIcon, Sun, Thermometer } from "lucide-react";
 import { useState } from "react";
 import type { Feeling } from "@/entities/training-day";
-import { LABEL_CLASS } from "@/shared/ui";
+import { LABEL_CLASS, TapChoice } from "@/shared/ui";
 import { saveCheckin } from "../api/actions";
 
 const FEELINGS: { value: Feeling; label: string; icon: LucideIcon }[] = [
@@ -45,19 +45,7 @@ export function Checkin({ feeling, onSaved }: { feeling: Feeling | null; onSaved
   return (
     <section aria-labelledby="judul-checkin" className="-mt-px border border-rule bg-field pt-3">
       <h2 id="judul-checkin" className={`px-4 pb-3 ${LABEL_CLASS}`}>Badanmu hari ini?</h2>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-px border-t border-rule bg-rule">
-        {FEELINGS.map(({ value, label, icon: Icon }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={chosen === value}
-            onClick={() => choose(value)}
-            className="flex min-h-16 flex-col items-center justify-center gap-1 bg-field px-1 py-2 text-base font-semibold hover:underline focus-visible:-outline-offset-4 aria-pressed:bg-ink aria-pressed:text-ground aria-pressed:focus-visible:outline-ground"
-          >
-            <Icon aria-hidden size={22} />{label}
-          </button>
-        ))}
-      </div>
+      <TapChoice options={FEELINGS} chosen={chosen} onChoose={choose} />
       <p role="status" className={result ? `border-t border-rule px-4 py-2 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
     </section>
   );
