@@ -23,7 +23,7 @@ const SESSIONS: Record<SessionKind, string> = {
   interval: "Blok pendek yang berat untuk menaikkan kemampuan puncakmu.",
 };
 
-function reviewWeek({ rides, minutes, plannedSessions }: NonNullable<ProgramFacts["lastWeek"]>): string {
+export function reviewWeek({ rides, minutes, plannedSessions }: NonNullable<ProgramFacts["lastWeek"]>): string {
   if (rides === 0) return "Minggu lalu belum ada gowes yang tercatat. Tidak apa-apa, minggu ini mulai lagi pelan-pelan.";
   return `Minggu lalu kamu gowes ${rides} kali, total ${minutes} menit, dari ${plannedSessions} sesi yang direncanakan.`;
 }

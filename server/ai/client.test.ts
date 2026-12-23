@@ -9,7 +9,7 @@ vi.mock("../config", () => ({ getConfig: async () => "pacey" }));
 const schema = z.object({ ok: z.boolean() });
 let server: Server;
 let received: { headers: Record<string, unknown>; body: Record<string, unknown> } | undefined;
-let reply: { status: number; content: string };
+let reply: { status: number; content: string; raw?: string };
 const ask = (signal = AbortSignal.timeout(5_000)) => generateJson({ task: "program", userId: null, system: "s", user: "u", schema, signal });
 
 beforeEach(async () => {
@@ -19,7 +19,7 @@ beforeEach(async () => {
     request.on("data", (chunk) => (raw += chunk)).on("end", () => {
       received = { headers: request.headers, body: JSON.parse(raw) };
       response.writeHead(reply.status, { "content-type": "application/json" });
-      response.end(JSON.stringify({ model: "groq/x", choices: [{ message: { role: "assistant", content: reply.content } }] }));
+      response.end(reply.raw ?? JSON.stringify({ model: "groq/x", choices: [{ message: { role: "assistant", content: reply.content } }] }));
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -46,6 +46,11 @@ test("jawaban di luar skema bisa diulang; limit, router mati, dan belum dikonfig
   await expect(ask()).rejects.toThrow(AiUnavailableError);
   vi.stubEnv("AI_ROUTER_API_KEY", "");
   await expect(ask()).rejects.toThrow(AiUnavailableError);
+});
+
+test.each(["", "null", "{}", '{"choices":[{}]}'])("balasan 200 tanpa isi (%j) → bisa diulang lalu cadangan", async (raw) => {
+  reply.raw = raw;
+  await expect(ask()).rejects.toThrow(AiInvalidOutputError);
 });
 
 test("JSON yang ditolak penyedia sendiri (Groq 400) diulang, bukan dianggap AI mati", () => {

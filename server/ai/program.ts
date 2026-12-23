@@ -95,7 +95,7 @@ function toSessions(raw: RawDraft["sessions"], c: Constraints): ExplainedSession
 }
 
 /** BR-FUE-03, BR-PRG-17: program tidak punya angka gizi, jadi angka gizi apa pun di teks adalah karangan. */
-const NUTRITION_NUMBER = /\d\s*(?:g|gr|gram|mg|kkal|kcal|kalori)\b/i;
+const NUTRITION_NUMBER = /\d\s*(?:g|gr|gram|mg|kkal|kcal|kalori|kilokalori)\b/i;
 
 function findProblems({ explanation, review, sessions }: WeekDraft, c: Constraints): string[] {
   const problems = validateWeek(sessions, c).map((v) => (v.rule === "BR-PRG-03" ? `${v.message}: drafmu ${Math.ceil(sessions.reduce((sum, s) => sum + estimateLoad(s, c.loadPerHour), 0))}, batas ${Math.floor(c.maxLoad)}` : v.message));

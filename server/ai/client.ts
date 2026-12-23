@@ -83,9 +83,10 @@ export const generateJson: GenerateJson = async ({ task, userId, system, user, s
     await recordCall({ task, userId }, { model, startedAt, status: failure instanceof AiInvalidOutputError ? "invalid" : "error" });
     throw failure;
   });
-  const answered = { model: completion.model || model, startedAt, usage: completion.usage };
+  // Tipe SDK tidak dijamin router: balasan 200 bisa kosong. Dianggap JSON rusak, bukan galat yang melewati cadangan.
+  const answered = { model: completion?.model || model, startedAt, usage: completion?.usage };
   try {
-    const result = parseJson(completion.choices?.[0]?.message.content ?? "", schema);
+    const result = parseJson(completion?.choices?.[0]?.message?.content ?? "", schema);
     await recordCall({ task, userId }, { ...answered, status: "ok" });
     return result;
   } catch (error) {

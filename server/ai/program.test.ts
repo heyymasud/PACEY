@@ -60,8 +60,8 @@ test("AI mati tidak diulang", async () => {
   await expect(fakeAi(new AiUnavailableError("mati"), good).run()).rejects.toThrow(AiUnavailableError);
 });
 
-test("BR-FUE-03: angka gizi karangan di penjelasan ditolak", async () => {
-  const ai = fakeAi({ ...good, explanation: "Makan 60 gram karbo." }, good);
+test.each(["Makan 60 gram karbo.", "Makan 200 kilokalori."])("BR-FUE-03: angka gizi karangan di penjelasan ditolak (%s)", async (explanation) => {
+  const ai = fakeAi({ ...good, explanation }, good);
   expect((await ai.run())?.explanation).toBe("Minggu santai.");
   expect(ai.prompts[1]).toContain("angka gizi");
 });

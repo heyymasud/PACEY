@@ -23,7 +23,8 @@ let userId: string;
 
 const aiDown: GenerateJson = async () => { throw new AiUnavailableError("mati"); };
 const session = (weekday: number, kind: string, durationMin: number) => ({ weekday, kind, durationMin, blocks: [], explanation: "Penjelasan AI." });
-const answer = (...sessions: object[]): GenerateJson => async ({ schema }) => schema.parse({ explanation: "Minggu dari AI.", review: "Minggu lalu bagus.", sessions });
+const answerWith = (review: string | null, ...sessions: object[]): GenerateJson => async ({ schema }) => schema.parse({ explanation: "Minggu dari AI.", review, sessions });
+const answer = (...sessions: object[]) => answerWith("Minggu lalu bagus.", ...sessions);
 
 const setAthlete = (values: { onboarding_step?: number; locked_reason?: string | null }) => withUser(userId, (trx) => trx.updateTable("athlete").set({ ...values, ...("locked_reason" in values && { locked_at: values.locked_reason ? WEDNESDAY : null }) }).execute());
 const addRide = (date: string, minutes = 60, load: number | null = 50) => withUser(userId, (trx) => trx.insertInto("activity").values({
@@ -97,6 +98,14 @@ test("BR-NTF-01, UF-05: Minggu 19.00 → minggu depan + laporan + satu notifikas
   expect(await loadWeeklyReport(userId, WEEK)).toMatchObject({ weekStart: WEEK, source: "ai", content: { rides: 1, minutes: 60, review: "Minggu lalu bagus.", nextWeek: "Minggu dari AI." } });
   expect(await runWeeklyPlan(userId, { now: SUNDAY_EVENING, generate: aiDown })).toBe("sudah_ada");
   expect(await withUser(userId, (trx) => trx.selectFrom("notification").select("kind").execute())).toEqual([{ kind: "laporan_mingguan" }]);
+});
+
+test("AI lupa mengulas minggu lalu → laporan tetap terbit dengan ulasan template", async () => {
+  await completeOnboarding(userId, { now: WEDNESDAY, generate: aiDown });
+  await setAthlete({ onboarding_step: ONBOARDING_DONE });
+  await addRide("2026-12-24");
+  await runWeeklyPlan(userId, { now: SUNDAY_EVENING, generate: answerWith(null, session(1, "endurance", 60)) });
+  expect(await loadWeeklyReport(userId, WEEK)).toMatchObject({ source: "ai", content: { review: expect.stringContaining("gowes 1 kali") } });
 });
 
 test("terkunci saat AI masih menyusun → tidak disimpan", async () => {

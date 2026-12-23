@@ -11,7 +11,7 @@ import { logger } from "../logger";
 import { ONBOARDING_DONE, PROGRAM_STEP } from "../profile/onboarding";
 import { buildConstraints, type Constraints, SESSION_LIBRARY } from "../rules/program";
 import { addDays } from "../time";
-import { templateWeek } from "./explain";
+import { reviewWeek, templateWeek } from "./explain";
 import { isWeekGutted } from "./gutted";
 import { type PlanInputs, readPlanInputs } from "./inputs";
 import { saveWeeklyReport } from "./report";
@@ -35,7 +35,8 @@ async function composeWeek(userId: string, facts: ProgramFacts, c: Constraints, 
   if (hasRideDay) {
     try {
       const draft = await draftWeek(facts, c, { userId, signal: AbortSignal.timeout(aiTimeoutMs), generate });
-      if (draft) return { ...draft, source: "ai" };
+      // Tanpa ulasan, laporan mingguan dan notifikasinya tidak terbit: dilengkapi dari template.
+      if (draft) return { ...draft, review: draft.review ?? (facts.lastWeek && reviewWeek(facts.lastWeek)), source: "ai" };
     } catch (error) {
       if (!(error instanceof AiUnavailableError)) throw error;
       logger.warn({ userId, reason: error.message }, "AI program tidak tersedia, memakai cadangan");
