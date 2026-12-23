@@ -1,7 +1,7 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { LABEL_CLASS } from "./label-class";
 
-type Option<T extends string> = { value: T; label: string; help?: string; disabled?: boolean };
+type Option<T extends string> = { value: T; label: string; help?: string; disabled?: boolean; /** Tombol di ujung baris, di luar label. */ trailing?: ReactNode };
 
 type ChoiceFieldProps<T extends string> = {
   legend: string;
@@ -29,25 +29,25 @@ export function ChoiceField<T extends string>({ legend, hideLegend = false, help
           const checked = value.includes(option.value);
           const toggled = checked ? value.filter((v) => v !== option.value) : [...value, option.value];
           return (
-            <label
-              key={option.value}
-              className="flex min-h-12 cursor-pointer items-center gap-3 border-rule px-4 py-2.5 not-first:border-t has-checked:bg-ink has-checked:text-ground has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-            >
-              <input
-                type={multiple ? "checkbox" : "radio"}
-                name={id}
-                value={option.value}
-                checked={checked}
-                disabled={option.disabled}
-                aria-invalid={error ? true : undefined}
-                onChange={() => onChange(multiple ? toggled : [option.value])}
-                className="size-5 shrink-0 accent-current outline-none"
-              />
-              <span className="min-w-0 wrap-anywhere">
-                <span className="block text-lg leading-tight font-semibold">{option.label}</span>
-                {option.help && <span className="mt-0.5 block text-base">{option.help}</span>}
-              </span>
-            </label>
+            <div key={option.value} className="flex border-rule not-first:border-t has-checked:bg-ink has-checked:text-ground">
+              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+                <input
+                  type={multiple ? "checkbox" : "radio"}
+                  name={id}
+                  value={option.value}
+                  checked={checked}
+                  disabled={option.disabled}
+                  aria-invalid={error ? true : undefined}
+                  onChange={() => onChange(multiple ? toggled : [option.value])}
+                  className="size-5 shrink-0 accent-current outline-none"
+                />
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="block text-lg leading-tight font-semibold">{option.label}</span>
+                  {option.help && <span className="mt-0.5 block text-base">{option.help}</span>}
+                </span>
+              </label>
+              {option.trailing}
+            </div>
           );
         })}
       </div>
