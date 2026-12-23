@@ -14,7 +14,7 @@ const fill = (n: number, value: number | null) => Array.from({ length: n }, () =
 test("detik per zona: batas atas inklusif, di atas HR maks masuk zona tertinggi", () => {
   const { quality, summary } = summarizeHr(fakeRide([120, 121, 140, 141, 160, 180, 199]), ZONES, null, T);
   expect(quality).toBe("ok");
-  expect(summary).toEqual({ movingS: 7, zoneS: [1, 2, 2, 2], aboveTarget: [] });
+  expect(summary).toEqual({ movingS: 7, zoneS: [1, 2, 2, 2], aboveTarget: [], inTarget: [] });
 });
 
 test("BR-INS-01: detik berhenti tidak dihitung", () => {
@@ -34,6 +34,11 @@ test("segmen di atas zona target terputus oleh HR turun atau berhenti", () => {
   const bpm = [130, 150, 151, 152, 130, 150, 150, 150];
   const { summary } = summarizeHr(fakeRide(bpm, { speed: [5, 5, 5, 5, 5, 5, 0, 5] }), ZONES, 2, T);
   expect(summary.aboveTarget).toEqual([{ startS: 1, durationS: 3 }, { startS: 5, durationS: 1 }, { startS: 7, durationS: 1 }]);
+});
+
+test("detik di zona target ke atas memakai sumbu waktu bergerak: berhenti tidak memutus blok", () => {
+  const { summary } = summarizeHr(fakeRide([130, 150, 150, 150, 170, 130], { speed: [5, 5, 0, 5, 5, 5] }), ZONES, 3, T);
+  expect(summary.inTarget).toEqual([{ startS: 1, durationS: 3 }]);
 });
 
 test("EC-DAT-03: tanpa HR → tidak_ada, waktu bergerak tetap ada", () => {
@@ -59,7 +64,7 @@ test("rusak bila lompatan > 25 bpm/detik lebih dari 5 kali; tepat 5 masih ok", (
 
 test("tanpa stream kecepatan dianggap selalu bergerak; tanpa batas zona → zoneS kosong", () => {
   const { summary } = summarizeHr({ time: [0, 1, 2], heartrate: [100, 100, 100], velocity: [] }, [], 2, T);
-  expect(summary).toEqual({ movingS: 3, zoneS: [], aboveTarget: [] });
+  expect(summary).toEqual({ movingS: 3, zoneS: [], aboveTarget: [], inTarget: [] });
 });
 
 test("titik tanpa kecepatan (GPS hilang) dihitung bergerak; kecepatan 0 tidak", () => {

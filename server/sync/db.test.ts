@@ -115,6 +115,20 @@ test("ride yang dihitung ulang intervals.icu diproses lagi; rasa ride tetap", as
   expect(await readActivity("a1")).toMatchObject({ load: "55", rpe: "pas", hr_summary: { zoneS: [0, 0, 40, 20, 0] } });
 });
 
+test("jenis ride 20 hari lalu diubah tanpa hitung ulang → diproses lagi; ride lama yang belum pernah diproses tidak", async () => {
+  const start_date_local = `${addDays(TODAY, -20)}T06:00:00`;
+  const before = [fakeActivity("a1", { start_date_local }), fakeActivity("lama", { start_date_local })];
+  await saveActivities(userId, before);
+  await withUser(userId, (trx) => trx.updateTable("activity").set({ processed_at: new Date() }).where("intervals_id", "=", "a1").execute());
+  const list = `/athlete/${athleteId}/activities`;
+  stubIntervals({ [list]: before });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process)).toHaveLength(0);
+  stubIntervals({ [list]: before.map((activity) => ({ ...activity, type: "Run" })) });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["a1"]);
+});
+
 test("ride yang hilang dari daftar dihapus hanya setelah API menjawab 404", async () => {
   const day = (n: number) => `${addDays(TODAY, -n)}T06:00:00`;
   const [hapus, ada, tua] = [fakeActivity("hapus", { start_date_local: day(20) }), fakeActivity("ada", { start_date_local: day(3) }), fakeActivity("tua", { start_date_local: day(60) })];

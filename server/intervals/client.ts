@@ -19,6 +19,7 @@ const activitySchema = z.object({
   start_date: z.string(),
   start_date_local: z.string(),
   moving_time: z.number().nullish(),
+  elapsed_time: z.number().nullish(),
   distance: z.number().nullish(),
   total_elevation_gain: z.number().nullish(),
   average_speed: z.number().nullish(),

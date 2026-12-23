@@ -7,7 +7,7 @@ import { AthleteConflictError, IntervalsAuthError, NotConnectedError } from "./e
 
 const UNIQUE_VIOLATION = "23505";
 
-export type ConnectedClient = { client: IntervalsClient; athleteId: string; hrZones: number[] };
+export type ConnectedClient = { client: IntervalsClient; athleteId: string };
 
 /** Simpan koneksi. Akun intervals.icu yang sudah terpasang tidak boleh diganti akun lain: datanya akan tercampur. */
 export async function saveConnection(userId: string, input: IntervalsAuth & { athleteId: string; scopes?: string[] }): Promise<void> {
@@ -51,12 +51,12 @@ async function markDisconnected(userId: string, rejectedToken: Buffer): Promise<
 
 /** Jalankan fn dengan client milik pengguna. 401/403 → status `terputus` + pengingat, lalu error diteruskan. */
 export async function withConnection<T>(userId: string, options: { priority?: boolean; includeDisconnected?: boolean }, fn: (connected: ConnectedClient) => Promise<T>): Promise<T> {
-  const row = await withUser(userId, (trx) => trx.selectFrom("connection").select(["method", "token_enc", "intervals_athlete_id", "status", "hr_zones"]).executeTakeFirst());
+  const row = await withUser(userId, (trx) => trx.selectFrom("connection").select(["method", "token_enc", "intervals_athlete_id", "status"]).executeTakeFirst());
   const usable = row?.status === "terhubung" || (options.includeDisconnected && row?.status === "terputus");
   if (!usable || !row?.token_enc || !row.intervals_athlete_id) throw new NotConnectedError();
   const client = createIntervalsClient(userId, { method: row.method === "oauth" ? "oauth" : "api_key", token: decrypt(row.token_enc) }, options);
   try {
-    return await fn({ client, athleteId: row.intervals_athlete_id, hrZones: row.hr_zones });
+    return await fn({ client, athleteId: row.intervals_athlete_id });
   } catch (error) {
     if (error instanceof IntervalsAuthError) await markDisconnected(userId, row.token_enc);
     throw error;

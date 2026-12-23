@@ -60,6 +60,7 @@ export interface Activity {
   date_local: Timestamp;
   device_name: string | null;
   distance_m: Numeric | null;
+  elapsed_time_s: number | null;
   elevation_m: Numeric | null;
   heat_index_c: Numeric | null;
   hr_quality: string | null;
@@ -72,6 +73,7 @@ export interface Activity {
   processed_at: Timestamp | null;
   ride_kind: string | null;
   rpe: string | null;
+  session_id: Int8 | null;
   source: string | null;
   start_at: Timestamp;
   type: string;
@@ -350,7 +352,6 @@ export interface Session {
 }
 
 export interface SessionAssessment {
-  activity_id: Int8;
   computed: Json;
   created_at: Generated<Timestamp>;
   duration_ratio: Numeric;

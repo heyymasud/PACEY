@@ -55,8 +55,8 @@ export async function reconcileActivities(boss: PgBoss, userId: string, now = ne
     const unstored = await findUnstored(userId, recent.map((a) => a.id));
     const unlisted = await findUnlisted(userId, oldest, listed.map((a) => a.id));
     const outdated = await findOutdated(userId, recent);
-    await saveActivities(userId, ready.filter((a) => !outdated.includes(a.id))); // yang outdated disimpan activity.process
-    await enqueueProcess(boss, userId, [...outdated, ...unlisted.slice(0, MAX_DELETION_CHECKS)], "polling");
+    const moved = await saveActivities(userId, ready.filter((a) => !outdated.includes(a.id))); // yang outdated disimpan activity.process
+    await enqueueProcess(boss, userId, [...outdated, ...moved, ...unlisted.slice(0, MAX_DELETION_CHECKS)], "polling");
     if (unstored.length === 0) return;
     const silentSince = new Date(now.getTime() - WEBHOOK_SILENCE_MS);
     await withUser(userId, (trx) =>
@@ -74,7 +74,7 @@ export async function importHistory(boss: PgBoss, userId: string, now = new Date
   await withConnection(userId, {}, async (connected) => {
     const { client, athleteId } = connected;
     const activities = await client.listActivities(athleteId, HISTORY_OLDEST);
-    await saveActivities(userId, activities.filter((a) => isReady(a, today)));
+    await enqueueProcess(boss, userId, await saveActivities(userId, activities.filter((a) => isReady(a, today))), "polling");
     await saveWellness(userId, await client.listWellness(athleteId, addDays(today, 1 - HISTORY_WELLNESS_DAYS), today));
     await refreshHrZones(userId, connected);
     await withUser(userId, (trx) => trx.updateTable("connection").set({ history_imported_at: now }).execute());

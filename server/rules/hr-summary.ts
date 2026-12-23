@@ -20,6 +20,8 @@ export type HrSummary = {
   /** Detik bergerak per zona; indeks 0 = Zona 1. Kosong bila batas zona tidak diketahui. */
   zoneS: number[];
   aboveTarget: Segment[];
+  /** Di zona target atau di atasnya, dalam detik BERGERAK: bahan jendela blok inti sesi berat (BR-INS-02). */
+  inTarget: Segment[];
 };
 
 type Sample = { startS: number; durationS: number; moving: boolean; bpm: number | null; beforeStop: boolean };
@@ -70,6 +72,21 @@ function findSegmentsAbove(samples: Sample[], limitBpm: number): Segment[] {
   return segments;
 }
 
+/** Seperti findSegmentsAbove, tetapi sumbu waktunya hanya detik bergerak. */
+function findMovingRuns(moving: Sample[], floorBpm: number): Segment[] {
+  const runs: Segment[] = [];
+  let elapsedS = 0;
+  for (const { bpm, durationS } of moving) {
+    const last = runs.at(-1);
+    if (bpm !== null && bpm > floorBpm) {
+      if (last && last.startS + last.durationS === elapsedS) last.durationS += durationS;
+      else runs.push({ startS: elapsedS, durationS });
+    }
+    elapsedS += durationS;
+  }
+  return runs;
+}
+
 /** zoneLimits = batas atas tiap zona (bpm, inklusif) dari intervals.icu; targetZone mulai 1, null untuk ride bebas. */
 export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary } {
   const samples = toSamples(streams, thresholds);
@@ -85,7 +102,12 @@ export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], t
     zoneS[index] = (zoneS[index] ?? 0) + s.durationS;
   }
   const targetLimit = targetZone === null ? undefined : zoneLimits[targetZone - 1];
-  const summary = { movingS, zoneS, aboveTarget: targetLimit === undefined ? [] : findSegmentsAbove(samples, targetLimit) };
+  const summary = {
+    movingS,
+    zoneS,
+    aboveTarget: targetLimit === undefined ? [] : findSegmentsAbove(samples, targetLimit),
+    inTarget: targetZone === null || targetLimit === undefined ? [] : findMovingRuns(moving, zoneLimits[targetZone - 2] ?? 0),
+  };
 
   if (samples.every((s) => s.bpm === null)) return { quality: "tidak_ada", summary };
   const withoutHrS = sumSeconds(moving.filter((s) => s.bpm === null));

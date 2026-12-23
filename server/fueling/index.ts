@@ -113,13 +113,9 @@ export async function swapFuelStock(userId: string, fromId: string, toId: string
   });
 }
 
-/**
- * Median kecepatan 5 ride terakhir di hari yang sesinya sejenis (EC-FUE-02).
- * ponytail: dicocokkan lewat tanggal; pakai session_assessment setelah S5-02.
- */
+/** Median kecepatan 5 ride terakhir yang terpasang ke sesi sejenis (EC-FUE-02). */
 async function readSpeedKmh(trx: Transaction<DB>, kind: string): Promise<number | null> {
-  const rides = await trx.selectFrom("activity as a").select("a.avg_speed_ms").where("a.is_cycling", "=", true).where("a.avg_speed_ms", ">", "0")
-    .where((eb) => eb.exists(eb.selectFrom("session as s").select("s.id").whereRef("s.date", "=", "a.date_local").where("s.kind", "=", kind).where("s.status", "in", ["terjadwal", "digeser", "selesai"])))
+  const rides = await trx.selectFrom("activity as a").innerJoin("session as s", "s.id", "a.session_id").select("a.avg_speed_ms").where("a.avg_speed_ms", ">", "0").where("s.kind", "=", kind)
     .orderBy("a.start_at", "desc").limit(SPEED_RIDES).execute();
   const speeds = rides.map(({ avg_speed_ms }) => Number(avg_speed_ms)).sort((a, b) => a - b);
   const middle = (speeds.length - 1) / 2;

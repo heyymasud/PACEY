@@ -31,7 +31,7 @@ test("AC-FUE-01: sesi 90 menit memakai stok, jadwal menit & km dari median ride 
   await saveFuelStock(userId, [await itemNamed("Pisang ambon")]);
   const id = await addSession("endurance", 90);
   await withUser(userId, async (trx) => {
-    await trx.insertInto("activity").values([4, 5, 9].map((avg_speed_ms, i) => ({ user_id: userId, intervals_id: `r${i}`, start_at: new Date(NOW.getTime() + i), date_local: "2026-12-22", type: "Ride", is_cycling: true, moving_time_s: 3600, avg_speed_ms }))).execute();
+    await trx.insertInto("activity").values([4, 5, 9].map((avg_speed_ms, i) => ({ user_id: userId, intervals_id: `r${i}`, start_at: new Date(NOW.getTime() + i), date_local: "2026-12-22", type: "Ride", is_cycling: true, moving_time_s: 3600, avg_speed_ms, session_id: id }))).execute();
   });
   const { fueling } = await loadSession(userId, id, NOW);
   expect(fueling?.plan.carbs).toMatchObject({ gPerHour: 30, totalG: 45, usesDefaults: false, stops: [{ minute: 30, km: 9, name: "Pisang ambon" }, { minute: 60, km: 18 }] });

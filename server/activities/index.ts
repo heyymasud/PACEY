@@ -1,9 +1,11 @@
 // Aktivitas dari intervals.icu → tabel activity (arsitektur § 2.2 tahap ambil & simpan).
 import { sql } from "kysely";
+import { assessDay, findRideSession, linkRide } from "../assessment";
 import { getNumberConfig } from "../config";
 import { withUser } from "../db";
 import type { IntervalsActivity } from "../intervals/client";
 import { withConnection } from "../intervals/connection";
+import { readZones } from "../program/session-view";
 import { type HrThresholds, summarizeHr } from "../rules/hr-summary";
 
 /** Tipe sepeda intervals.icu (V-03) → ride_kind. Tipe lain = bukan sepeda (EC-DAT-02). */
@@ -31,6 +33,7 @@ function toRow(userId: string, activity: IntervalsActivity) {
     is_cycling: rideKind !== null,
     ride_kind: rideKind,
     moving_time_s: Math.round(activity.moving_time ?? 0),
+    elapsed_time_s: activity.elapsed_time == null ? null : Math.round(activity.elapsed_time),
     distance_m: activity.distance ?? null,
     elevation_m: activity.total_elevation_gain ?? null,
     load: activity.icu_training_load ?? null,
@@ -39,13 +42,20 @@ function toRow(userId: string, activity: IntervalsActivity) {
   };
 }
 
-/** Simpan atau perbarui data dari intervals.icu; rasa ride tidak disentuh, ringkasan HR hanya dikosongkan bila bukan sepeda. Dedup per id (EC-DAT-04). */
-export async function saveActivities(userId: string, activities: IntervalsActivity[]): Promise<void> {
-  await withUser(userId, async (trx) => {
+const UNLESS_MOVED = sql<Date | null>`case when (activity.type, activity.date_local, activity.moving_time_s) is distinct from (excluded.type, excluded.date_local, excluded.moving_time_s) then null else activity.processed_at end`;
+
+/** Simpan atau perbarui data dari intervals.icu; rasa ride tidak disentuh, ringkasan HR hanya dikosongkan bila bukan sepeda. Jenis, tanggal, atau waktu gerak yang berubah menandai ride belum diproses; id-nya dikembalikan supaya dipasangkan ulang ke sesinya. Dedup per id (EC-DAT-04). */
+export async function saveActivities(userId: string, activities: IntervalsActivity[]): Promise<string[]> {
+  return withUser(userId, async (trx) => {
+    const processed = await trx.selectFrom("activity").select("intervals_id").where("processed_at", "is not", null).execute();
+    const wasProcessed = new Set(processed.map((row) => row.intervals_id));
+    const moved: string[] = [];
     for (const activity of activities) {
       const { user_id, intervals_id, ...data } = toRow(userId, activity);
-      await trx.insertInto("activity").values({ user_id, intervals_id, ...data }).onConflict((oc) => oc.columns(["user_id", "intervals_id"]).doUpdateSet(data)).execute();
+      const saved = await trx.insertInto("activity").values({ user_id, intervals_id, ...data }).onConflict((oc) => oc.columns(["user_id", "intervals_id"]).doUpdateSet({ ...data, processed_at: UNLESS_MOVED })).returning("processed_at").executeTakeFirstOrThrow();
+      if (saved.processed_at === null && wasProcessed.has(intervals_id)) moved.push(intervals_id);
     }
+    return moved;
   });
 }
 
@@ -94,34 +104,57 @@ async function loadHrThresholds(): Promise<HrThresholds> {
   return { movingSpeedMinMs, dropoutRatioMax, jumpBpmPerS, jumpCountMax, maxSampleGapS };
 }
 
+/** Ride dihapus di intervals.icu: sesi harinya dinilai ulang dari ride yang tersisa. */
+async function removeActivity(userId: string, intervalsId: string): Promise<void> {
+  await withUser(userId, async (trx) => {
+    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    const removed = await trx.deleteFrom("activity").where("intervals_id", "=", intervalsId).returning("session_id").executeTakeFirst();
+    if (removed?.session_id) await assessDay(trx, userId, removed.session_id);
+  });
+}
+
+/** Batas zona dan zona target sesi di tanggal ride itu; zona dari profil hanya dipakai bila ride dan koneksi tidak punya. */
+async function readHrContext(userId: string, activity: IntervalsActivity, now: Date) {
+  return withUser(userId, async (trx) => {
+    const stored = await trx.selectFrom("activity").select("session_id").where("intervals_id", "=", activity.id).executeTakeFirst();
+    const date = activity.start_date_local.slice(0, 10);
+    const session = await findRideSession(trx, { date, sessionId: stored?.session_id ?? null, isCycling: true }, now);
+    return { limits: activity.icu_hr_zones ?? (await readZones(trx, date)).limits, targetZone: session?.zone_target ?? null };
+  });
+}
+
 /**
- * Job activity.process: ambil detail + stream, simpan ringkasan HR, buang stream mentah.
+ * Job activity.process: ambil detail + stream, simpan ringkasan HR, pasangkan ke sesi dan nilai, buang stream mentah.
  * Stream hanya diambil bila belum diproses atau sudah dihitung ulang; 404 = dihapus di intervals.icu, jadi dihapus di sini juga.
  */
-export async function processActivity(userId: string, intervalsId: string): Promise<void> {
+export async function processActivity(userId: string, intervalsId: string, now = new Date()): Promise<void> {
   const startedAt = new Date(); // sebelum mengambil data: hitung ulang yang terjadi selama proses tetap terdeteksi
-  await withConnection(userId, { priority: true }, async ({ client, hrZones }) => {
+  await withConnection(userId, { priority: true }, async ({ client }) => {
     const activity = await client.getActivity(intervalsId);
     if (activity === "terhapus") {
-      await withUser(userId, (trx) => trx.deleteFrom("activity").where("intervals_id", "=", intervalsId).execute());
+      await removeActivity(userId, intervalsId);
       return;
     }
     if (!activity) return; // Strava (BR-DAT-02)
-    const outdated = (await findOutdated(userId, [activity])).length > 0;
     await saveActivities(userId, [activity]);
-    if (!outdated) return;
+    if ((await findOutdated(userId, [activity])).length === 0) return;
 
     let hr = {};
     if (RIDE_KINDS[activity.type]) {
       const streams = await client.getStreams(intervalsId);
+      const { limits, targetZone } = await readHrContext(userId, activity, now);
       const { quality, summary } = summarizeHr(
         { time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth },
-        activity.icu_hr_zones ?? hrZones,
-        null, // zona target datang dari sesi program (S5-02)
+        limits,
+        targetZone,
         await loadHrThresholds(),
       );
       hr = { hr_quality: quality, hr_summary: JSON.stringify(summary) };
     }
-    await withUser(userId, (trx) => trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).execute());
+    await withUser(userId, async (trx) => {
+      await trx.selectFrom("athlete").select("user_id").forUpdate().execute(); // dua ride di hari yang sama tidak dinilai bersamaan
+      const { id } = await trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).returning("id").executeTakeFirstOrThrow();
+      await linkRide(trx, userId, id, now);
+    });
   });
 }
