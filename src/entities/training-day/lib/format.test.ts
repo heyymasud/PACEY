@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { formatBlocks, formatHrRange, formatLongDate, formatShortDate } from "./format";
+import { describeSession, formatBlocks, formatHrRange, formatLongDate, formatShortDate } from "./format";
+
+test("sesi dalam satu frasa; istirahat tanpa durasi", () => {
+  expect(describeSession({ kind: "tempo", durationMin: 60 })).toBe("Tempo 60 menit");
+  expect(describeSession({ kind: "istirahat", durationMin: 0 })).toBe("Istirahat");
+});
 
 test("tanggal lokal tidak bergeser oleh zona waktu browser", () => {
   expect(formatLongDate("2026-12-22")).toBe("Selasa, 22 Desember");

@@ -1,3 +1,4 @@
+import { formatTime } from "@/shared/lib";
 import { InfoTip, LABEL_CLASS } from "@/shared/ui";
 import { formatBlocks, formatHrRange } from "../lib/format";
 import type { Session } from "../model/types";
@@ -13,6 +14,12 @@ export function SessionFacts({ session, hrEstimated }: { session: Session; hrEst
             <p className={LABEL_CLASS}>Durasi</p>
             <p className="mt-1 font-data text-4xl font-semibold">{session.durationMin}<span className="ml-1 text-lg text-muted">menit</span></p>
           </div>
+          {session.rideTime && (
+            <div>
+              <p className={LABEL_CLASS}>Jam</p>
+              <p className="mt-1 font-data text-4xl font-semibold">{formatTime(session.rideTime)}</p>
+            </div>
+          )}
           {session.hrRange && (
             <div className="min-w-0">
               <InfoTip label="HR target" term={`Zona HR ${session.zoneTarget}`}>

@@ -1,4 +1,8 @@
-import type { HrRange, Session } from "../model/types";
+import { SESSION_LABELS } from "../config/labels";
+import type { HrRange, Session, SessionShape } from "../model/types";
+
+/** "Tempo 60 menit"; istirahat tanpa durasi. */
+export const describeSession = ({ kind, durationMin }: SessionShape) => (durationMin > 0 ? `${SESSION_LABELS[kind]} ${durationMin} menit` : SESSION_LABELS[kind]);
 
 const format = (options: Intl.DateTimeFormatOptions) => {
   const formatter = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", ...options });

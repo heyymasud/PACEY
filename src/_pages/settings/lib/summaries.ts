@@ -1,4 +1,6 @@
 import { BIKES, type Connection, type Device, type Goals, GOALS, HR_SENSORS, labelOf, type Profile, type Schedule, WEEKDAYS } from "@/entities/athlete";
+import { formatShortDate } from "@/entities/training-day";
+import { formatTime } from "@/shared/lib";
 
 const EMPTY = "Belum diisi";
 
@@ -7,8 +9,10 @@ export function scheduleSummary(schedule: Schedule | null): string {
   const days = WEEKDAYS.flatMap((name, i) => (schedule.days[i]?.available ? [`${name} ${schedule.days[i].maxMinutes}`] : []));
   if (days.length === 0) return "Tidak ada hari yang bisa";
   const long = schedule.longRideWeekday === null ? "" : `. Ride panjang ${WEEKDAYS[schedule.longRideWeekday]}`;
-  return `${days.join(", ")} menit${long}, jam ${schedule.rideTime.replace(":", ".")}`;
+  return `${days.join(", ")} menit${long}, jam ${formatTime(schedule.rideTime)}`;
 }
+
+export const pauseSummary = (since: string | null) => (since ? `Dijeda sejak ${formatShortDate(since)}` : "Program berjalan");
 
 export function goalsSummary(goals: Goals | null): string {
   if (!goals) return EMPTY;

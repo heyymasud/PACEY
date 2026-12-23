@@ -19,7 +19,7 @@ function Skeleton() {
   );
 }
 
-function ReportContent({ content: { plannedSessions, plannedMin, rides, minutes, review, nextWeek } }: Pick<WeeklyReport, "content">) {
+function ReportContent({ content: { plannedSessions, plannedMin, rides, minutes, review, nextWeek, overrides = 0 } }: Pick<WeeklyReport, "content">) {
   return (
     <>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] pr-px pb-px">
@@ -28,6 +28,7 @@ function ReportContent({ content: { plannedSessions, plannedMin, rides, minutes,
       </div>
       <div>
         <Panel title="Ulasan coach"><p className="max-w-prose text-lg">{review}</p></Panel>
+        {overrides > 0 && <Panel title="Peringatan lelah"><p className="max-w-prose text-lg">Kamu mengabaikannya {overrides} kali. Beri badanmu waktu pulih minggu ini.</p></Panel>}
         <Panel title="Minggu depan">
           <p className="max-w-prose text-lg">{nextWeek}</p>
           <Link href={ROUTES.home} className={`${LINK_CLASS} text-lg`}>Lihat program di Hari ini</Link>

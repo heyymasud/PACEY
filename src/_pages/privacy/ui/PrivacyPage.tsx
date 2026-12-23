@@ -53,11 +53,11 @@ export function PrivacyPage() {
           <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
           <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride yang kamu pilih, serta penilaian dan ulasannya.</li>
           <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
-          <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, dan rasa badan yang kamu pilih saat check-in.</li>
+          <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, rasa badan yang kamu pilih saat check-in, dan jenis sakitnya bila kamu menjawabnya.</li>
           <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
           <li><strong>Makanan:</strong> alergi, vegetarian atau tidak, dan pantangan yang kamu tulis.</li>
           <li><strong>Cek kesehatan:</strong> jawabanmu atas enam pertanyaan kesehatan, hasilnya, dan tanggal kamu menyatakan sudah diizinkan dokter.</li>
-          <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes, program mingguan, dan laporannya.</li>
+          <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes, program mingguan, laporannya, peringatan kelelahan, serta tanggal dan alasan jeda.</li>
           <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
           <li><strong>Notifikasi:</strong> isi notifikasi, dan alamat push perangkatmu bila kamu menyalakannya.</li>
           <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
@@ -75,6 +75,7 @@ export function PrivacyPage() {
         <Items>
           <li><strong>intervals.icu:</strong> sumber data, terhubung hanya atas izinmu.</li>
           <li><strong>BMKG:</strong> menerima kode kelurahanmu untuk prakiraan cuaca, tanpa nama atau identitas lain.</li>
+          <li><strong>Open-Meteo</strong> (Swiss): menerima koordinat kelurahanmu yang dibulatkan sekitar 1 km untuk perkiraan kualitas udara, tanpa nama atau identitas lain.</li>
           <li><strong>Layanan push browsermu</strong> (Google, Apple, Mozilla, atau Microsoft): meneruskan notifikasi ke perangkatmu, hanya bila kamu menyalakannya. Isinya terenkripsi dan tanpa angka kesehatan.</li>
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
           <li>
@@ -117,7 +118,7 @@ export function PrivacyPage() {
           <p>
             PACEY is an invitation-only cycling coach run by {OPERATOR}. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
             your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
-            you confirm a doctor has cleared you. Only your village code is sent to BMKG, the Indonesian weather agency. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
+            you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, and program pauses. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
           </p>
           <p>
             Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, available minutes per day and weekly

@@ -1,3 +1,4 @@
+import { reevaluateSafety } from "@server/daily";
 import { getWebBoss } from "@server/jobs/web";
 import { loadToday } from "@server/today";
 import { refreshWellnessOnOpen } from "@server/wellness";
@@ -15,7 +16,8 @@ export const todayGET = withSession(async (userId) => {
 });
 
 export const checkinPOST = withSession(async (userId, request) => {
-  const { feeling } = checkinSchema.parse(await request.json());
-  await saveCheckin(userId, feeling);
-  return Response.json({ feeling });
+  const checkin = checkinSchema.parse(await request.json());
+  await saveCheckin(userId, checkin);
+  await reevaluateSafety(userId, { notifyRaise: false }); // pengguna sedang melihat layarnya
+  return Response.json(checkin);
 });

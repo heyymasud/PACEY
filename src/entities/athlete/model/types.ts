@@ -15,6 +15,8 @@ export type Connection = { status: "belum" | "terhubung" | "terputus"; oauthAvai
 export type Settings = {
   onboardingStep: number;
   locked: "skrining" | "bendera_merah" | null;
+  /** Tanggal mulai jeda; null = program berjalan. */
+  pausedSince: string | null;
   language: string;
   tone: string;
   connection: Connection;

@@ -31,7 +31,8 @@ export function SessionPanel({ today }: { today: Today }) {
       <h2 className={LABEL_CLASS}>Sesi hari ini</h2>
       {session && <SessionDetail session={session} hrEstimated={today.hrEstimated} />}
       {!session && today.week && <Message title="Tidak ada sesi">{hasNext ? "Sesi berikutnya ada di daftar minggu ini." : "Program minggu depan disusun Minggu malam."}</Message>}
-      {!today.week && <Message title="Programmu sedang disusun">Buka lagi beberapa menit lagi.</Message>}
+      {today.pause && <Message title="Program dijeda">Tidak ada sesi sampai kamu melanjutkan.</Message>}
+      {!today.week && !today.pause && <Message title="Programmu sedang disusun">Buka lagi beberapa menit lagi.</Message>}
     </section>
   );
 }

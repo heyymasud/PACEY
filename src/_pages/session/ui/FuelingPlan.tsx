@@ -60,9 +60,6 @@ export function FuelingPlan({ fueling: { plan, preRide }, onSwapped }: { fueling
       <Panel title="Sebelum berangkat">
         <p className="max-w-prose text-lg">{preRideText(preRide)}</p>
       </Panel>
-      <Panel title="Cuaca">
-        <p className="text-lg text-muted">Prakiraan menyusul</p>
-      </Panel>
     </div>
   );
 }

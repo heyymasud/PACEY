@@ -3,7 +3,7 @@
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { formatLongDate, formatShortDate, SESSION_LABELS } from "@/entities/training-day";
+import { describeSession, formatLongDate, formatShortDate, SESSION_LABELS } from "@/entities/training-day";
 import { intervalsActivityUrl, ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
 import { LINK_CLASS, LoadFailure, Panel, TITLE_CLASS } from "@/shared/ui";
@@ -24,10 +24,10 @@ function Skeleton() {
   );
 }
 
-function ProgramImpact({ next }: { next: Insight["nextSession"] }) {
+function ProgramImpact({ change, next }: { change: Insight["programChange"]; next: Insight["nextSession"] }) {
   return (
     <Panel title="Dampak ke program">
-      <p className="max-w-prose text-lg">Jadwalmu tidak berubah.</p>
+      <p className="max-w-prose text-lg">{change ? `Ride ini berat, jadi ${describeSession(change.from)} di ${formatLongDate(change.date)} diganti ${describeSession(change.to)}.` : "Jadwalmu tidak berubah."}</p>
       {next && <Link href={sessionPath(next.id)} className={`${LINK_CLASS} text-lg`}>Berikutnya: {SESSION_LABELS[next.kind]}, {formatShortDate(next.date)}, {next.durationMin} menit</Link>}
     </Panel>
   );
@@ -43,7 +43,7 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
           <h2 className="mb-2 font-data text-2xl font-semibold">Satu hal yang diperbaiki</h2>
           <p className="max-w-prose text-lg">{insight.text.improve}</p>
         </section>
-        <ProgramImpact next={insight.nextSession} />
+        <ProgramImpact change={insight.programChange} next={insight.nextSession} />
       </div>
       <RideDetails insight={insight} />
       <a href={intervalsActivityUrl(insight.intervalsId)} target="_blank" rel="noreferrer" className={`${LINK_CLASS} gap-1.5 self-start text-base`}>Buka di intervals.icu<ExternalLink aria-hidden size={18} /></a>

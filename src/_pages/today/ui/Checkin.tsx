@@ -1,8 +1,8 @@
 "use client";
 
-import { Activity, CircleMinus, type LucideIcon, Sun, Thermometer } from "lucide-react";
-import { useState } from "react";
-import type { Feeling } from "@/entities/training-day";
+import { Activity, CircleMinus, Droplets, type LucideIcon, Sun, Thermometer } from "lucide-react";
+import { useRef, useState } from "react";
+import type { Feeling, Illness, Today } from "@/entities/training-day";
 import { LABEL_CLASS, TapChoice } from "@/shared/ui";
 import { saveCheckin } from "../api/actions";
 
@@ -13,39 +13,65 @@ const FEELINGS: { value: Feeling; label: string; icon: LucideIcon }[] = [
   { value: "sakit", label: "Sakit", icon: Thermometer },
 ];
 
-type Result = { text: string; failed: boolean };
+const ILLNESSES: { value: Illness; label: string; icon: LucideIcon }[] = [
+  { value: "berat", label: "Demam, nyeri badan, atau batuk dada", icon: Thermometer },
+  { value: "pilek", label: "Pilek saja", icon: Droplets },
+];
 
-/** Check-in pagi 1 tap, boleh dilewati dan bisa diganti (FR-DSB-05). Pilihan langsung tampil, lalu kembali bila gagal tersimpan. */
-export function Checkin({ feeling, onSaved }: { feeling: Feeling | null; onSaved: () => Promise<unknown> }) {
-  const [pending, setPending] = useState(false);
+type Choice = Pick<Today["body"], "feeling" | "illness">;
+/** `keepPicked`: tersimpan, tetapi layar belum memuat ulang, jadi pilihannya tetap tampil. */
+type Result = { text: string; failed: boolean; keepPicked?: boolean };
+
+/** Check-in pagi 1 tap, boleh dilewati dan bisa diganti (FR-DSB-05). "Sakit" membuka satu pertanyaan lagi (BR-SAF-05). Pilihan langsung tampil, lalu kembali bila gagal tersimpan. */
+export function Checkin({ saved, onSaved }: { saved: Choice; onSaved: () => Promise<unknown> }) {
+  /** Tap yang masuk saat simpan sebelumnya berjalan; yang terakhir dikirim sesudahnya, supaya "Pilek saja" tidak hilang. */
+  const queued = useRef<Choice | null>(null);
+  const saving = useRef(false);
   /** Pilihan yang belum terbaca ulang dari server. */
-  const [picked, setPicked] = useState<Feeling | null>(null);
+  const [picked, setPicked] = useState<Choice | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const chosen = picked ?? feeling;
+  const chosen = picked ?? saved;
 
-  async function choose(value: Feeling) {
-    if (pending) return;
-    const previous = picked;
-    setPending(true);
-    setPicked(value);
-    setResult(null);
+  async function save(choice: Choice & { feeling: Feeling }): Promise<Result> {
     try {
-      await saveCheckin(value);
-      // Sudah tersimpan: gagal memuat ulang bukan gagal menyimpan, jadi pilihannya tetap tampil.
-      const refreshed = await onSaved().then(() => true, () => false);
-      if (refreshed) setPicked(null);
-      setResult(refreshed ? { text: "Tercatat.", failed: false } : { text: "Tercatat, tetapi layar belum diperbarui. Muat ulang halaman.", failed: true });
+      await saveCheckin(choice);
     } catch (error) {
-      setPicked(previous);
-      setResult({ text: error instanceof Error ? error.message : "Belum tersimpan. Coba lagi.", failed: true });
+      return { text: error instanceof Error ? error.message : "Belum tersimpan. Coba lagi.", failed: true };
     }
-    setPending(false);
+    // Sudah tersimpan: gagal memuat ulang bukan gagal menyimpan.
+    return onSaved().then(() => ({ text: "Tercatat. Sesi hari ini mengikuti kondisimu.", failed: false }), () => ({ text: "Tercatat, tetapi layar belum diperbarui. Muat ulang halaman.", failed: true, keepPicked: true }));
+  }
+
+  async function choose(feeling: Feeling, illness: Illness | null = null) {
+    if (feeling === chosen.feeling && illness === null) return; // tap ulang "Sakit" tidak menghapus jawaban lanjutannya
+    const choice = { feeling, illness };
+    setPicked(choice);
+    setResult(null);
+    queued.current = choice;
+    if (saving.current) return;
+    saving.current = true;
+    let outcome: Result | null = null;
+    while (queued.current?.feeling) {
+      const next = { ...queued.current, feeling: queued.current.feeling };
+      queued.current = null;
+      outcome = await save(next);
+    }
+    saving.current = false;
+    if (!outcome?.keepPicked) setPicked(null); // yang tampil kembali yang tersimpan
+    setResult(outcome);
   }
 
   return (
     <section aria-labelledby="judul-checkin" className="-mt-px border border-rule bg-field pt-3">
       <h2 id="judul-checkin" className={`px-4 pb-3 ${LABEL_CLASS}`}>Badanmu hari ini?</h2>
-      <TapChoice options={FEELINGS} chosen={chosen} onChoose={choose} />
+      <TapChoice options={FEELINGS} chosen={chosen.feeling} onChoose={(value) => choose(value)} />
+      {chosen.feeling === "sakit" && (
+        <div role="group" aria-labelledby="judul-sakit" className="border-t border-rule pt-3">
+          <h3 id="judul-sakit" className="px-4 pb-3 text-lg font-semibold">Sakitnya seperti apa?</h3>
+          <p className="px-4 pb-3 text-base text-muted">Kalau tidak dijawab, hari ini istirahat dulu.</p>
+          <TapChoice options={ILLNESSES} chosen={chosen.illness} onChoose={(value) => choose("sakit", value)} />
+        </div>
+      )}
       <p role="status" className={result ? `border-t border-rule px-4 py-2 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
     </section>
   );

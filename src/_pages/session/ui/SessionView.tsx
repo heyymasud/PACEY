@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { formatLongDate, SESSION_LABELS, SessionFacts } from "@/entities/training-day";
+import { WeatherPanel } from "@/entities/weather";
+import { WeatherDecision } from "@/features/decide-card";
 import { ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
 import { LINK_CLASS, LoadFailure, Panel, StaleNotice, TITLE_CLASS } from "@/shared/ui";
@@ -52,9 +54,12 @@ export function SessionView({ initialId }: { initialId: string }) {
         {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle="Sesi tidak ditemukan" missingText="Programmu mungkin sudah berubah." /> : <Skeleton />)}
         {data && (
           <>
+            {data.weatherCard && <WeatherDecision card={data.weatherCard} onDecided={showChange} />}
             <Panel><SessionFacts session={data.session} hrEstimated={data.hrEstimated} /></Panel>
+            {data.weather && <WeatherPanel weather={data.weather} />}
             {data.fueling && <FuelingPlan fueling={data.fueling} onSwapped={refresh} />}
-            {data.canChange && <ChangeSession key={`${data.session.id}-${data.session.date}`} detail={data} onChanged={showChange} />}
+            {/* Satu keputusan sekali waktu: usulan cuaca diputuskan dulu. */}
+            {data.canChange && !data.weatherCard && <ChangeSession key={`${data.session.id}-${data.session.date}-${data.session.rideTime}`} detail={data} onChanged={showChange} />}
           </>
         )}
       </div>

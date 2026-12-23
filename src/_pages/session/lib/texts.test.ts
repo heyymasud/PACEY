@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { describeMove, describeSession, drinkText, preRideText } from "./texts";
+import { describeMove, drinkText, preRideText } from "./texts";
 
 const drink = { sipEveryMin: [15, 20] as [number, number], mlPerHour: [400, 800] as [number, number], hot: false };
 
@@ -16,8 +16,6 @@ test("makan sebelum ride; tanpa contoh bila tidak ada yang cocok", () => {
   expect(preRideText({ kind: "makan", ideas: [] })).toBe("Makan seperti biasa 2–3 jam sebelum berangkat.");
 });
 
-test("sesi dan hari tujuan", () => {
-  expect(describeSession({ kind: "tempo", durationMin: 60 })).toBe("Tempo 60 menit");
-  expect(describeSession({ kind: "istirahat", durationMin: 0 })).toBe("Istirahat");
+test("hari tujuan", () => {
   expect(describeMove({ date: "2026-12-24", swapKind: "endurance" })).toEqual({ label: "Kamis, 24 Desember", help: "Bertukar dengan Endurance santai" });
 });

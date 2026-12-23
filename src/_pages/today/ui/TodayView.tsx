@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { formatLongDate, useToday, WeekPlan } from "@/entities/training-day";
-import { LoadError } from "@/shared/ui";
+import { WeatherPanel } from "@/entities/weather";
+import { WeatherDecision } from "@/features/decide-card";
+import { LoadError, StaleNotice } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
 import { LoadPanel } from "./LoadPanel";
@@ -22,21 +25,35 @@ function Skeleton() {
 }
 
 export function TodayView() {
-  const { today, error, reload, retry } = useToday();
+  const { today, error, stale, reload, refresh, retry } = useToday();
+  const [notice, setNotice] = useState("");
   if (!today) {
     if (!error) return <Skeleton />;
     return <div className="mt-6"><LoadError message={error} onRetry={retry} /></div>;
   }
-  const { week } = today;
+  const { week, weatherCard } = today;
+  /** Tombol yang ditekan hilang bersama banner atau kartunya: umumkan hasilnya, lalu fokus ke judul. */
+  async function showChange(message: string) {
+    setNotice(message);
+    if (await refresh()) document.querySelector("h1")?.focus(); // gagal: StaleNotice yang memberi tahu dan mengambil fokus
+  }
+  async function saveBody() {
+    await reload();
+    setNotice(""); // kabar lama bisa bertentangan dengan sesi yang baru dinilai
+  }
   return (
     <>
       <p className="mt-2 text-lg text-muted">{formatLongDate(today.date)}</p>
+      <p role="status" className={notice ? "mt-4 border-2 border-ink bg-field px-4 py-3 text-lg font-semibold" : "sr-only"}>{notice}</p>
+      {stale > 0 && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div className="mt-6 flex flex-col gap-6">
-        <TodayBanners today={today} onChanged={reload} />
+        <TodayBanners today={today} onChanged={showChange} />
+        {weatherCard && <WeatherDecision card={weatherCard} onDecided={showChange} />}
         <div>
           {!today.locked && <SessionPanel today={today} />}
-          <Checkin feeling={today.body.feeling} onSaved={reload} />
-          <BodyPanel body={today.body} />
+          <Checkin saved={today.body} onSaved={saveBody} />
+          <BodyPanel body={today.body} uncheckedSignals={today.uncheckedSignals} />
+          <div className="-mt-px"><WeatherPanel weather={today.weather} /></div>
         </div>
         {week && (
           <div>

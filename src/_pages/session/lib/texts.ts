@@ -1,9 +1,6 @@
 import type { SessionFueling } from "@/entities/fuel-item";
 import { formatLongDate, SESSION_LABELS } from "@/entities/training-day";
-import type { MoveOption, ReplaceCard } from "../model/types";
-
-/** "Tempo 60 menit"; istirahat tanpa durasi. */
-export const describeSession = ({ kind, durationMin }: ReplaceCard["payload"]["from"]) => (durationMin > 0 ? `${SESSION_LABELS[kind]} ${durationMin} menit` : SESSION_LABELS[kind]);
+import type { MoveOption } from "../model/types";
 
 export function describeMove({ date, swapKind }: MoveOption): { label: string; help: string } {
   const label = formatLongDate(date);

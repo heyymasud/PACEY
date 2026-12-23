@@ -54,7 +54,7 @@ function ReplaceForm({ sessionId, onProposed }: { sessionId: string; onProposed:
 export function ChangeSession({ detail, onChanged }: { detail: SessionDetail; onChanged: OnChanged }) {
   const [mode, setMode] = useState<"geser" | "ganti" | null>(null);
   const [card, setCard] = useState(detail.card);
-  if (card) return <ProposalCard key={card.id} card={card} onClosed={() => { setCard(null); setMode(null); }} onChanged={onChanged} />;
+  if (card) return <ProposalCard key={card.id} card={card} takesFocus={card.id !== detail.card?.id} onClosed={() => { setCard(null); setMode(null); }} onChanged={onChanged} />;
   const toggle = (next: "geser" | "ganti") => setMode(mode === next ? null : next);
   return (
     <Panel title="Ubah sesi">

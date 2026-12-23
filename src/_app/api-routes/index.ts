@@ -7,6 +7,8 @@ export { insightGET, insightRpePOST } from "./insight";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
 export { notificationsGET, notificationsReadPOST, pushKeyGET, pushSubscribePOST } from "./notification";
 export { onboardingCompletePOST, weeklyReportGET } from "./program";
+export { pausePOST, pauseResumePOST } from "./pause";
+export { safetyOverridePOST } from "./safety";
 export { actionCardDecidePOST, sessionGET, sessionMovePOST, sessionReplacePOST } from "./session";
 export { syncPOST } from "./sync";
 export { checkinPOST, todayGET } from "./today";
