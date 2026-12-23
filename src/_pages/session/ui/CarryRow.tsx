@@ -1,0 +1,41 @@
+"use client";
+
+import { useId, useState } from "react";
+import { formatPortions, type SessionFueling, swapFuelItem } from "@/entities/fuel-item";
+import { useSubmit } from "@/shared/lib";
+import { Button, ChoiceField } from "@/shared/ui";
+
+/** Tujuan fokus setelah barisnya diganti item lain. */
+export const CARRY_HEADING_ID = "bawa";
+
+type CarryItem = NonNullable<SessionFueling["plan"]["carbs"]>["carry"][number];
+
+/** Satu item bawaan; "Ganti" menawarkan item sejenis berkarbo setara dan memperbarui stok (FR-FUE-05). */
+export function CarryRow({ item: { itemId, name, portionDesc, portions, alternatives }, onSwapped }: { item: CarryItem; onSwapped: () => Promise<unknown> }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const [picked, setPicked] = useState<string[]>([]);
+  const { pending, submit, message } = useSubmit(async () => {
+    const [toId] = picked;
+    if (!toId) throw new Error("Pilih penggantinya dulu.");
+    await swapFuelItem(itemId, toId);
+    await onSwapped();
+    document.getElementById(CARRY_HEADING_ID)?.focus();
+  });
+  return (
+    <li className="border-rule py-2 not-first:border-t">
+      <div className="flex items-center justify-between gap-4">
+        <p className="min-w-0 wrap-anywhere">
+          <span className="block text-lg font-semibold">{name}, {formatPortions(portions)}</span>
+          <span className="block text-base text-muted">1 porsi = {portionDesc}</span>
+        </p>
+        {alternatives.length > 0 && <Button variant="teks" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={panelId} aria-label={`${open ? "Batal ganti" : "Ganti"} ${name}`}>{open ? "Batal" : "Ganti"}</Button>}
+      </div>
+      <form id={panelId} hidden={!open} onSubmit={submit} className="mt-2 mb-2">
+        <ChoiceField legend={`Ganti ${name} dengan`} help="Karbonya setara. Stokmu ikut diperbarui." options={alternatives.map(({ id, name: label }) => ({ value: id, label }))} value={picked} onChange={setPicked} />
+        {message && <p role="alert" className="mt-2 text-danger">{message}</p>}
+        <div className="mt-3"><Button type="submit" pendingLabel={pending && "Mengganti…"}>Pakai ini</Button></div>
+      </form>
+    </li>
+  );
+}

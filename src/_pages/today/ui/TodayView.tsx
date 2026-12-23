@@ -1,7 +1,7 @@
 "use client";
 
 import { formatLongDate, useToday, WeekPlan } from "@/entities/training-day";
-import { Button, StatusBanner } from "@/shared/ui";
+import { LoadError } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
 import { LoadPanel } from "./LoadPanel";
@@ -25,7 +25,7 @@ export function TodayView() {
   const { today, error, reload, retry } = useToday();
   if (!today) {
     if (!error) return <Skeleton />;
-    return <div className="mt-6"><StatusBanner tone="galat" title="Belum bisa dibuka" action={<Button onClick={retry}>Coba lagi</Button>}>{error}</StatusBanner></div>;
+    return <div className="mt-6"><LoadError message={error} onRetry={retry} /></div>;
   }
   const { week } = today;
   return (
@@ -40,7 +40,7 @@ export function TodayView() {
         </div>
         {week && (
           <div>
-            <WeekPlan week={week} today={today.date} title="Minggu ini" />
+            <WeekPlan week={week} today={today.date} title="Minggu ini" linked />
             <LoadPanel load={week.load} />
           </div>
         )}
