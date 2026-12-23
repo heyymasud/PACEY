@@ -51,7 +51,7 @@ export function SessionView({ initialId }: { initialId: string }) {
         {data && (
           <>
             <Panel><SessionFacts session={data.session} hrEstimated={data.hrEstimated} /></Panel>
-            {data.fueling && <FuelingPlan fueling={data.fueling} onSwapped={reload} />}
+            {data.fueling && <FuelingPlan fueling={data.fueling} onSwapped={() => reload().catch(() => setNotice("Item diganti. Layar belum diperbarui, muat ulang halaman."))} />}
             {data.canChange && <ChangeSession key={`${data.session.id}-${data.session.date}`} detail={data} onChanged={showChange} />}
           </>
         )}

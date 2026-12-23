@@ -5,10 +5,10 @@ import type { Settings } from "@/entities/athlete";
 import { Button, StatusBanner } from "@/shared/ui";
 import { ScreeningForm } from "./ScreeningForm";
 
-type ScreeningStepProps = { settings: Settings; clearance: ReactNode; reload: () => Promise<unknown>; onNext: () => void };
+type ScreeningStepProps = { settings: Settings; clearance: ReactNode; refresh: () => Promise<boolean>; onNext: () => void };
 
 /** Belum diisi → kuesioner. Sudah → hasilnya; isi ulang tidak membuka kunci (brief onboarding § 4). */
-export function ScreeningStep({ settings, clearance, reload, onNext }: ScreeningStepProps) {
+export function ScreeningStep({ settings, clearance, refresh, onNext }: ScreeningStepProps) {
   const [refilling, setRefilling] = useState(false);
   const [submitted, setSubmitted] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ export function ScreeningStep({ settings, clearance, reload, onNext }: Screening
       <ScreeningForm
         submitLabel="Lanjut"
         onDone={async (result) => {
-          await reload();
+          if (!(await refresh())) return;
           setRefilling(false);
           setSubmitted((n) => n + 1);
           if (result === "aman" && !settings.locked) onNext();

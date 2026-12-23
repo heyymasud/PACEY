@@ -7,7 +7,7 @@ import { DoctorClearance } from "@/features/doctor-clearance";
 import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { LoadError, StatusBanner } from "@/shared/ui";
+import { LoadError, StaleNotice, StatusBanner } from "@/shared/ui";
 import { ConnectStep } from "./ConnectStep";
 import { InstallStep } from "./InstallStep";
 import { ProgramStep } from "./ProgramStep";
@@ -28,9 +28,9 @@ const STEPS = [
   { title: "Pasang di layar utama", intro: "PACEY terbuka seperti aplikasi biasa, tanpa mengetik alamat." },
 ] as const;
 
-type FlowProps = { settings: Settings; reload: () => Promise<unknown> };
+type FlowProps = { settings: Settings; stale: boolean; refresh: () => Promise<boolean> };
 
-function Flow({ settings, reload }: FlowProps) {
+function Flow({ settings, stale, refresh }: FlowProps) {
   const router = useRouter();
   const [step, setStep] = useState(() => Math.min(settings.onboardingStep, STEPS.length));
   const [replaced, setReplaced] = useState<SaveResult["wilayahReplaced"]>();
@@ -41,20 +41,20 @@ function Flow({ settings, reload }: FlowProps) {
   const save = async (data?: unknown) => {
     const result = await saveOnboardingStep(step, data);
     if (step === STEPS.length) return router.replace(ROUTES.home);
-    await reload();
+    if (!(await refresh())) return; // tersimpan; StaleNotice yang memberi tahu
     goTo(step + 1);
     setReplaced(result.wilayahReplaced);
   };
   const plain = useSubmit(() => save(step === 1 ? { language: "id" } : undefined));
-  const clearance = settings.locked ? <DoctorClearance onCleared={() => reload().then(() => document.querySelector("h1")?.focus())} /> : null;
+  const clearance = settings.locked ? <DoctorClearance onCleared={async () => { if (await refresh()) document.querySelector("h1")?.focus(); }} /> : null;
   const form = { submitLabel: "Lanjut", onSave: save };
 
   const screens: ReactNode[] = [
     <WelcomeStep key={1} {...plain} />,
-    <ConnectStep key={2} {...plain} connection={settings.connection} onChanged={reload} />,
+    <ConnectStep key={2} {...plain} connection={settings.connection} onChanged={refresh} />,
     <DeviceForm key={3} {...form} initial={settings.device} deviceHint={settings.connection.deviceHint} />,
     <ProfileForm key={4} {...form} initial={settings.profile} />,
-    <ScreeningStep key={5} settings={settings} clearance={clearance} reload={reload} onNext={() => goTo(step + 1)} />,
+    <ScreeningStep key={5} settings={settings} clearance={clearance} refresh={refresh} onNext={() => goTo(step + 1)} />,
     <GoalsForm key={6} {...form} initial={settings.goals} />,
     <ScheduleForm key={7} {...form} initial={settings.schedule} />,
     <ProgramStep key={8} schedule={settings.schedule} clearance={clearance} onNext={() => goTo(step + 1)} />,
@@ -69,14 +69,15 @@ function Flow({ settings, reload }: FlowProps) {
           <StatusBanner tone="info" title={`Cuaca memakai ${replaced.used}`}>Prakiraan cuaca belum ada untuk {replaced.chosen}. Kami pakai {replaced.used}, kelurahan terdekat di kota yang sama.</StatusBanner>
         </div>
       )}
+      {stale && <div className="mt-6"><StaleNotice onRefresh={refresh} /></div>}
       <div className="mt-8">{screens[step - 1]}</div>
     </>
   );
 }
 
 export function OnboardingFlow() {
-  const { settings, error, reload, retry } = useSettings();
-  if (settings) return <Flow settings={settings} reload={reload} />;
+  const { settings, error, stale, refresh, retry } = useSettings();
+  if (settings) return <Flow settings={settings} stale={stale} refresh={refresh} />;
   if (error) return <LoadError message={error} onRetry={retry} />;
   return (
     <div role="status" aria-label="Memuat" className="flex flex-col gap-4">

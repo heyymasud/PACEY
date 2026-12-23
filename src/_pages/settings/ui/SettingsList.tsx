@@ -11,7 +11,7 @@ import { disablePush } from "@/features/push-subscribe";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, ChoiceField, LINK_CLASS, LoadError, StatusBanner } from "@/shared/ui";
+import { Button, ChoiceField, LINK_CLASS, LoadError, StaleNotice, StatusBanner } from "@/shared/ui";
 import { CONNECTION_SUMMARY, deviceSummary, goalsSummary, profileSummary, scheduleSummary } from "../lib/summaries";
 import { SettingsRow } from "./SettingsRow";
 
@@ -39,7 +39,7 @@ function SignOut() {
 }
 
 export function SettingsList() {
-  const { settings, error, reload, retry } = useSettings();
+  const { settings, error, stale, refresh, retry } = useSettings();
   const rowsRef = useRef<HTMLDivElement>(null);
   const [openRow, setOpenRow] = useState<RowId | null>(null);
   const [saved, setSaved] = useState<{ row: RowId; message: string } | null>(null);
@@ -62,7 +62,7 @@ export function SettingsList() {
     onCancel: () => setOpenRow(null),
     onSave: async (data: SectionData[S]) => {
       const { wilayahReplaced }: SaveResult = await saveSection(section, data);
-      await reload();
+      await refresh();
       setOpenRow(null);
       setSaved({ row: section, message: wilayahReplaced ? `${note} Prakiraan cuaca belum ada untuk ${wilayahReplaced.chosen}, jadi dipakai ${wilayahReplaced.used}, kelurahan terdekat di kota yang sama.` : note });
     },
@@ -70,7 +70,8 @@ export function SettingsList() {
 
   return (
     <div className="flex flex-col gap-6">
-      {settings.locked && <DoctorClearance onCleared={() => reload().then(() => rowsRef.current?.focus())} />}
+      {stale && <StaleNotice onRefresh={refresh} />}
+      {settings.locked && <DoctorClearance onCleared={async () => { if (await refresh()) rowsRef.current?.focus(); }} />}
       <div ref={rowsRef} tabIndex={-1} className="outline-none">
         <SettingsRow title="Jadwal" summary={scheduleSummary(settings.schedule)} {...row("schedule")}><ScheduleForm initial={settings.schedule} {...form("schedule", NEXT_WEEK)} /></SettingsRow>
         <SettingsRow title="Target" summary={goalsSummary(settings.goals)} {...row("goals")}><GoalsForm initial={settings.goals} {...form("goals", NEXT_WEEK)} /></SettingsRow>
@@ -80,7 +81,7 @@ export function SettingsList() {
           <h2 className="font-data text-2xl leading-tight font-semibold">Stok fueling</h2>
           <Link href={ROUTES.fuelStock} className={LINK_CLASS}>Atur makanan untuk saat ride</Link>
         </section>
-        <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={reload} /></SettingsRow>
+        <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></SettingsRow>
         <SettingsRow title="Bahasa" summary="Indonesia" {...row("language")}><ChoiceField legend="Bahasa" options={LANGUAGES} value={[settings.language]} onChange={() => undefined} /></SettingsRow>
         <SettingsRow title="Nada coach" summary="Santai" {...row("tone")}><ChoiceField legend="Nada coach" options={TONES} value={[settings.tone]} onChange={() => undefined} /></SettingsRow>
       </div>

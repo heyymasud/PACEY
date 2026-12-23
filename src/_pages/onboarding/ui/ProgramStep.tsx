@@ -22,7 +22,7 @@ type ProgramStepProps = { schedule: Schedule | null; clearance: ReactNode; onNex
 /** Titik awal dan program pertama (FR-ONB-09, FR-ONB-10). AI hanya berjalan setelah tombol ditekan. */
 export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
   const { today, error, reload, retry } = useToday();
-  const compose = useSubmit(() => completeOnboarding().then(reload).then(() => document.querySelector("h1")?.focus())); // tombolnya hilang: fokus ke judul
+  const compose = useSubmit(() => completeOnboarding().then(() => reload().catch(retry)).then(() => document.querySelector("h1")?.focus())); // tombolnya hilang: fokus ke judul; gagal memuat bukan gagal menyusun
   const skip = useSubmit(() => completeOnboarding().then(onNext)); // terkunci: server mencatat langkah ini tanpa menyusun program
 
   if (error) return <LoadError message={error} onRetry={retry} />;

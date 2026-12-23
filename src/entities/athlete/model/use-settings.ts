@@ -3,8 +3,8 @@
 import { useLoad } from "@/shared/lib";
 import { fetchSettings } from "../api/athlete-api";
 
-/** Isian pengguna untuk onboarding dan Pengaturan. `reload` dipanggil setelah menyimpan dan melempar bila gagal, supaya layar tidak lanjut dengan data lama. */
+/** Isian pengguna untuk onboarding dan Pengaturan. Setelah menyimpan panggil `refresh`; false = tersimpan tetapi datanya masih lama (`stale`), jadi layar tidak boleh lanjut. */
 export function useSettings() {
-  const { data: settings, error, reload, retry } = useLoad(fetchSettings);
-  return { settings, error: error?.message ?? null, reload, retry };
+  const { data: settings, error, stale, refresh, retry } = useLoad(fetchSettings);
+  return { settings, error: error?.message ?? null, stale, refresh, retry };
 }

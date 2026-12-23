@@ -32,3 +32,12 @@ test("reload yang gagal melempar ke pemanggil dan membiarkan data lama", async (
   await expect(useRender(load).reload()).rejects.toThrow("putus");
   expect(useRender(load)).toMatchObject({ data: "lama", error: null });
 });
+
+test("refresh setelah menyimpan tidak melempar: ditandai usang sampai berhasil dimuat", async () => {
+  const load = vi.fn().mockResolvedValueOnce("lama").mockRejectedValueOnce(new Error("putus")).mockResolvedValueOnce("baru");
+  await useRender(load).reload();
+  expect(await useRender(load).refresh()).toBe(false);
+  expect(useRender(load)).toMatchObject({ data: "lama", error: null, stale: true });
+  expect(await useRender(load).refresh()).toBe(true);
+  expect(useRender(load)).toMatchObject({ data: "baru", stale: false });
+});

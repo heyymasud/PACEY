@@ -10,6 +10,7 @@ export { LoadError } from "./LoadError";
 export { LoadFailure } from "./LoadFailure";
 export { Panel } from "./Panel";
 export { SelectField } from "./SelectField";
+export { StaleNotice } from "./StaleNotice";
 export { StatusBanner } from "./StatusBanner";
 export { TapChoice } from "./TapChoice";
 export { TextField } from "./TextField";

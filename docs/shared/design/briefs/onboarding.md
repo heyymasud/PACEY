@@ -55,6 +55,7 @@ Layar 8 menggabungkan "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8), d
 | Menyimpan | Tombol nonaktif "Menyimpan…" |
 | Isian salah | Pesan per field, fokus ke field salah pertama; isian lain tetap |
 | Gagal simpan / offline | Banner galat "Belum tersimpan. Periksa koneksi lalu coba lagi."; isian tetap |
+| Tersimpan, muat ulang gagal | Banner "Sudah tersimpan" di atas isi layar + tombol "Muat ulang", mengambil fokus. Tidak pernah "Belum tersimpan" |
 | Koneksi ditolak | "intervals.icu menolak kredensial ini. Periksa lagi isinya."; tetap bisa dilewati |
 | Kelurahan tidak ada di BMKG | "Prakiraan cuaca belum ada untuk X. Kami pakai Y, kelurahan terdekat di kota yang sama." (EC-ONB-02) |
 | Sesi habis | Ke `/masuk`, lalu kembali ke layar yang sama |
