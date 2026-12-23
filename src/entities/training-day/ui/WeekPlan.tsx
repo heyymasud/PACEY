@@ -6,15 +6,15 @@ import { phaseLabel, SESSION_LABELS } from "../config/labels";
 import { formatShortDate } from "../lib/format";
 import type { Session, Week } from "../model/types";
 
-const ROW_CLASS = "flex min-h-12 items-center gap-3 px-4 py-2";
+const ROW_CLASS = "flex min-h-12 flex-wrap items-center gap-x-2 px-4 py-2";
 
 function SessionRow({ date, kind, durationMin, status }: Session) {
   return (
     <>
-      <span className="w-24 shrink-0">{formatShortDate(date)}</span>
-      <span className="min-w-0 flex-1 font-data text-xl font-semibold wrap-anywhere group-hover:underline">{SESSION_LABELS[kind]}</span>
+      <span className="min-w-21 shrink-0">{formatShortDate(date)}</span>
+      <span className="min-w-20 flex-1 font-data text-xl leading-tight font-semibold group-hover:underline">{SESSION_LABELS[kind]}</span>
       {status === "selesai" && <Check role="img" aria-label="Selesai" size={20} className="shrink-0" />}
-      {durationMin > 0 && <span className="shrink-0">{durationMin} menit</span>}
+      {durationMin > 0 && <span className="ml-auto shrink-0">{durationMin} menit</span>}
     </>
   );
 }

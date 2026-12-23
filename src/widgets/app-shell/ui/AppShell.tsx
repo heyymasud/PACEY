@@ -11,7 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Lewati ke konten
       </a>
       <MainNav />
-      <main id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[40rem] px-5 pt-8 pb-28 outline-none lg:mx-0 lg:px-10 lg:pb-16">
+      <main id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[40rem] wrap-break-word px-5 pt-8 pb-28 outline-none lg:mx-0 lg:px-10 lg:pb-16">
         {children}
       </main>
     </div>
