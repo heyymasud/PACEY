@@ -28,9 +28,9 @@ export const rest = (explanation: string): Replacement => ({ kind: "istirahat", 
 export const easy = (kind: "pemulihan" | "endurance" | "ride_panjang", durationMin: number, explanation: string): Replacement => ({ kind, durationMin, zoneTarget: SESSION_LIBRARY[kind].zone, blocks: [], explanation });
 
 /** Versi santai yang lebih singkat; sesi yang sudah paling singkat menjadi istirahat. */
-export function shorten({ kind, durationMin }: Pick<PlacedSession, "kind" | "durationMin">, share: number, explanation: string): Replacement {
+export function shorten({ kind, durationMin }: Pick<PlacedSession, "kind" | "durationMin">, share: number, explanation: string, toStep = Math.round): Replacement {
   const recovery = SESSION_LIBRARY.pemulihan;
-  const short = Math.round((durationMin * share) / STEP_MIN) * STEP_MIN;
+  const short = toStep((durationMin * share) / STEP_MIN) * STEP_MIN;
   if (kind === "ride_panjang" && short >= SESSION_LIBRARY.ride_panjang.min) return easy("ride_panjang", short, explanation);
   if (short >= SESSION_LIBRARY.endurance.min) return easy("endurance", Math.min(short, SESSION_LIBRARY.endurance.max), explanation);
   if (durationMin > recovery.min) return easy("pemulihan", Math.min(recovery.max, Math.max(recovery.min, short)), explanation);
@@ -47,6 +47,10 @@ export function proposeReplacement({ kind, durationMin }: Pick<PlacedSession, "k
   }
   return shorten({ kind, durationMin }, SHORT_SHARE, "Versi singkat supaya tetap muat di waktumu.");
 }
+
+const EFFORT: SessionKind[] = ["istirahat", "pemulihan", "endurance", "ride_panjang", "tempo", "interval"];
+/** Benar-benar lebih ringan: lebih singkat, atau jenisnya lebih santai. */
+export const isLighter = (original: Pick<PlacedSession, "kind" | "durationMin">, to: Pick<PlacedSession, "kind" | "durationMin">) => to.durationMin < original.durationMin || EFFORT.indexOf(to.kind) < EFFORT.indexOf(original.kind);
 
 /** BR-PRG-14: pengganti sesuai pustaka dan tidak lebih berat. Tanggalnya tetap dan tidak pernah berat, jadi penempatannya tidak bisa menjadi lebih buruk. */
 export function checkReplacement(original: Pick<PlacedSession, "durationMin">, { kind, durationMin, zoneTarget, blocks }: Replacement): Violation[] {
