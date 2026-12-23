@@ -98,11 +98,11 @@ test("rekonsiliasi & impor menunggu ride yang masih dianalisis; ride lama diambi
 });
 
 test("ride yang dihitung ulang intervals.icu diproses lagi; rasa ride tetap", async () => {
-  stubIntervals({ "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  const start_date_local = `${addDays(TODAY, -2)}T06:00:00`; // sama sejak awal: ride yang pindah tanggal memang diproses lagi
+  stubIntervals({ "/activity/a1": fakeActivity("a1", { start_date_local }), "/activity/a1/streams.json": streams });
   await processActivity(userId, "a1");
   await withUser(userId, (trx) => trx.updateTable("activity").set({ rpe: "pas" }).execute());
   const list = `/athlete/${athleteId}/activities`;
-  const start_date_local = `${addDays(TODAY, -2)}T06:00:00`;
   stubIntervals({ [list]: [fakeActivity("a1", { start_date_local })] });
   await reconcileActivities(boss, userId, NOW);
   expect(jobsNamed(JOBS.process)).toHaveLength(0);
