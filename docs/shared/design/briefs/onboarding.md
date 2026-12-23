@@ -29,7 +29,7 @@ Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06,
 | 6 | Mau ke mana? | Target utama (wajib) + sekunder (opsional): Naik performa, Bugar, Turun berat badan. Persiapan event belum ditampilkan (R1) |
 | 7 | Kapan bisa gowes? | 7 hari: bisa/tidak + maksimal menit (awal 60, langkah 15, min 30); hari ride panjang (dari hari yang bisa); jam gowes langkah 30 menit, awal 05.30 |
 | 8 | Program pertamamu | Ringkasan hari gowes + tombol "Susun programku" → penjelasan & daftar sesi. Rincian: brief `hari-ini.md` § 5 |
-| 9 | Pasang di layar utama | Langkah iPhone (Safari) atau Android (Chrome) sesuai perangkat, yang lain bisa dibuka. Izin notifikasi **belum** diminta (S5-05) |
+| 9 | Pasang di layar utama | Langkah iPhone (Safari) atau Android (Chrome) sesuai perangkat, yang lain bisa dibuka. Di bawahnya tombol "Nyalakan notifikasi" (S5-05, boleh dilewati) |
 
 Layar 8 menggabungkan "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8), dibangun di S3-03. Setelah layar 9, pengguna masuk ke Hari ini.
 

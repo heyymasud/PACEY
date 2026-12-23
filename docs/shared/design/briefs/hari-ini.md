@@ -21,13 +21,13 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 5. **Kondisi tubuh**: Tidur · HR istirahat · Kesegaran (label + %). Cuaca: "Prakiraan menyusul" sampai S6.
 6. **Minggu ini**: penjelasan coach, lalu 7 baris hari (hari, sesi, durasi); hari ini ditandai blok terbalik. Beban minggu: "140 dari 210" + batang datar bergaris.
 7. **Tren 6 minggu**: garis Kebugaran, angka sekarang, dan perubahannya; Kesegaran di bawahnya. Grafik SVG sederhana, punya ringkasan teks.
-8. **Ride terakhir** (5): tanggal, durasi, jarak, beban; tiap baris membuka intervals.icu. Label kepatuhan baru ada di S5.
+8. **Ride terakhir** (5): tanggal, durasi, jarak, beban; label kepatuhan (S5; kosong untuk ride bebas dan hari yang belum selesai); tiap baris membuka Insight-nya.
 9. Kaki: "Terakhir sinkron 05.10" + tombol **Sync sekarang** + tautan intervals.icu.
 10. (S4) Sesi hari ini punya tombol "Lihat rencana ride"; setiap baris sesi di "Minggu ini" membuka `/sesi/[id]` ([brief Sesi](sesi.md)).
 
 - Desktop: kolom baca yang sama, bidang data berdampingan.
 - **Oranye** hanya untuk "Hubungkan intervals.icu" saat belum terhubung. Selain itu layar ini tidak punya aksi utama, jadi tidak ada oranye.
-- Navigasi: hanya Hari ini dan Pengaturan sampai Coach (S7) dan Notifikasi (S5) dibangun (keputusan pemilik 2026-12-22).
+- Navigasi: Hari ini, Notifikasi, Pengaturan; Coach menyusul di S7 (keputusan pemilik 2026-12-22).
 
 ## 3. Istilah (semua memakai "?")
 | Tampil | Istilah | Penjelasan |

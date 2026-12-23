@@ -1,0 +1,60 @@
+---
+title: Brief layar — Insight (`/insight/[id]`) dan rasa ride
+domain: shared
+type: design-brief
+status: disetujui pemilik 2026-12-23
+---
+
+# Brief: Insight (`/insight/[id]`) — PACEY
+
+Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-04). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
+
+## 1. Tugas & pengguna
+- Baru selesai gowes, masih berkeringat, membuka dari notifikasi: "tadi sesuai rencana tidak, dan apa satu hal yang harus kuperbaiki?" Terjawab tanpa menggulir di 375 px.
+- Malam, lebih santai: membaca data, makan apa setelah ride, dan sesi berikutnya.
+
+## 2. Susunan (atas → bawah)
+1. Tautan **Hari ini** (kembali), judul "Ride Selasa, 22 Desember", di bawahnya durasi · jarak.
+2. **Penilaian**, bidang terbesar: ikon + label besar **Sesuai / Sebagian / Belum sesuai**, lalu "52 dari 60 menit · 74% di zona target". Satu kalimat penjelas. Ride bebas: "Ride bebas", beban dihitung, tanpa label.
+3. **Keterbatasan data** (bila ada), menempel di bawah penilaian: rekaman HR putus-putus, tidak ada HR, atau sensor pergelangan di MTB/gravel. Kalimat dari mesin aturan, bukan AI.
+4. **Rasa ride**: 4 tombol sebaris (turun baris saat teks diperbesar): Ringan, Pas, Berat, Sangat berat. Satu tap langsung tersimpan dan bisa diganti. Label dihitung ulang di tempat; bila berubah, diumumkan "Penilaian berubah menjadi Sesuai".
+5. **Yang bagus**: satu atau dua kalimat.
+6. **Satu hal yang diperbaiki**: tepat satu, garis tinta 2 px supaya paling mudah ditemukan.
+7. **Dampak ke program**: ada perubahan atau tidak, dan sesi berikutnya (tautan ke sesinya).
+8. **Detail**, tertutup, dibuka dengan satu tap: menit per zona (batang datar bergaris + angka), beban, ride serupa sebelumnya, serta fueling dan makan setelah ride.
+9. Kaki: tautan "Buka di intervals.icu".
+
+- Tidak ada oranye: layar ini tidak punya aksi utama.
+- XP (R1), 👍/👎 (S7-06), dan "Tanya coach" (S7-05) belum tampil.
+
+Pintu masuk: notifikasi, dan setiap baris "Ride terakhir" di Hari ini (sebelumnya langsung ke intervals.icu). Barisnya sekarang memuat label kepatuhan (ikon + teks).
+
+## 3. Siapa menulis apa
+| Bagian | Penulis |
+|---|---|
+| Label, angka, keterbatasan data, menit per zona, beban, fueling & makan setelah ride, dampak program | Mesin aturan |
+| Kalimat penilaian, yang bagus, satu perbaikan, perbandingan dengan ride serupa | AI, diperiksa; bila gagal, kalimat bawaan |
+
+AI tidak menerima data makanan atau pantangan, jadi tidak bisa menyarankan makanan yang salah.
+
+## 4. State
+| State | Perilaku |
+|---|---|
+| Beberapa ride di hari sesi | Satu label dari jumlahnya (BR-PRG-15): "60 dari 60 menit · 2 ride · 63% di zona target"; ride yang paling lama di atas zona disebut |
+| Harinya belum lewat, waktunya belum terpenuhi | "30 dari 60 menit sejauh ini", tanpa label |
+| Ride panjang dipecah, jeda ≥1 jam | Label tetap, dengan catatan bahwa sekali jalan lebih melatih daya tahan |
+| Memuat / gagal | Kerangka bidang bergaris / banner galat + "Coba lagi" |
+| AI belum selesai | Semua bagian tampil dengan kalimat bawaan + "Coach masih menulis ulasannya. Buka lagi nanti." |
+| AI gagal sampai percobaan terakhir | Sama, dengan "Ulasan coach belum bisa dibuat. Ini ringkasan dari datamu." |
+| HR rusak atau tidak ada (kasus umum) | Label dari durasi, tanpa persen zona dan tanpa menit per zona; keterbatasan disebut |
+| MTB/gravel + sensor pergelangan | Tanpa rasa ride paling tinggi Sebagian: "Isi rasa ride supaya penilaiannya lengkap" |
+| Ride jauh melebihi rencana (EC-INS-01) | Label tidak turun; kalimat pengingat beban lebih besar dari rencana |
+| Panas (BR-INS-04) | Kalimat bahwa panas menaikkan HR |
+| Kondisi medis (BR-FUE-06) | Fueling tanpa angka karbo + rujukan dokter/ahli gizi |
+| Ride lama sebelum fitur ini | Tampil sebagai ride bebas dengan data yang ada, tanpa keterangan menunggu coach |
+| Tidak ditemukan | "Ride tidak ditemukan" + kembali ke Hari ini |
+
+## 5. Batasan
+- Label = ikon + teks, tinta saja: Sesuai (centang), Sebagian (lingkaran separuh), Belum sesuai (garis datar). Tidak ada warna merah untuk menghakimi.
+- Target ≥44 px, 320 px, teks 200%, terang & gelap, pointer dan hover untuk mouse. Fokus tidak berpindah setelah memilih rasa ride.
+- Slice: `_pages/insight` (rasa ride di dalamnya, karena hanya dipakai di sini), `entities/assessment` (label; dipakai Hari ini dan Insight).
