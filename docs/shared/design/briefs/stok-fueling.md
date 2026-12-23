@@ -20,7 +20,12 @@ Task: S4-04 (FR-FUE-05, FR-FUE-08). Mode: **Operate**. Visual: DESIGN.md, tanpa 
    - Bila pengguna punya alergi, vegetarian, atau pantangan: kotak centang "Sesuai alergi dan pantanganku: {vegetarian, kacang}". Tidak dicentang → item tersimpan tetapi tidak pernah masuk rencana, dan ini ditulis di barisnya.
 5. Kaki: sumber angka (TKPI Kemenkes, label produk).
 
-Item yang bertentangan dengan pantangan, atau bahannya tidak diketahui pasti, tidak tampil di daftar. Jumlahnya ditulis: "4 item disembunyikan karena alergi atau pantanganmu."
+Item yang bertentangan dengan pantangan, belum terbukti sesuai, atau disembunyikan pengguna masuk kelompok **Disembunyikan** di bawah, dengan alasannya ("Belum terbukti halal", "Mengandung susu", "Kamu sembunyikan"). Disetujui pemilik 2026-12-23:
+- Ikon mata di tiap baris menyembunyikan item dan mengeluarkannya dari stok.
+- **Tampilkan** meminta pengguna memastikan sudah membaca bahannya, dengan menyebut pantangan yang harus sesuai. Tanpa konfirmasi bila item hanya disembunyikan sendiri.
+- Item terkurasi yang jelas memuat alergen atau isian pengguna tidak punya tombol Tampilkan.
+- Pantangan baru membuat item yang pernah ditampilkan harus dicek ulang.
+- Bila ada isian bebas, banner "Cek sendiri bahannya" menyebut isian yang tidak bisa dipastikan.
 
 Pintu masuk: kartu Sebelum ride dan Pengaturan.
 

@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.6 |
+| Versi dokumen | 1.7 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.7 | 2026-12-23 | Keputusan pemilik: pantangan umum menjadi pilihan tetap (halal, tanpa kafein), isian lain satu per satu (FR-ONB-05); bukti dicatat per produk dan pengguna bisa menyembunyikan atau menampilkan item (BR-FUE-05) |
 | 1.6 | 2026-12-23 | Keputusan pemilik (Sprint 4): OQ-06 dan OQ-08 ditutup ([daftar fueling](fuel-items.md)); saran minum menyebut kisaran 400–800 ml/jam sebagai perkiraan (BR-FUE-04); usulan ganti sesi dari mesin aturan sampai Coach dibangun (FR-PRG-07); item yang bahannya tidak pasti disembunyikan dari pengguna dengan alergi/pantangan (BR-FUE-05) |
 | 1.5 | 2026-12-22 | Keputusan pemilik (Sprint 3): minggu pemulihan tanpa sesi berat (BR-PRG-04); zona HR sementara dari usia = 208 − 0,7 × usia dengan batas 60/70/80/90/100% (BR-PRG-16, angka awal T3); program pertama disusun setelah tombol ditekan, bukan otomatis (FR-ONB-10); AI R0 memakai tiga penyedia gratis berurutan: Groq, Google Gemini, OpenRouter |
 | 1.4 | 2026-12-22 | Brief onboarding disetujui pemilik: usia <18 ditolak sampai R2 (FR-ONB-05); mengisi ulang skrining tidak membuka kunci, dan penanda kondisi medis = pertanyaan jantung/tekanan darah atau penyakit kronis/obat, draf sampai ditinjau dokter (BR-SAF-08, OQ-09) |
@@ -214,7 +215,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-ONB-02 | Bahasa antarmuka & coach: Indonesia (R0); pilihan Inggris di onboarding & Pengaturan (R1) | Must | R0/R1 |
 | FR-ONB-03 | Wizard koneksi intervals.icu bergambar: buat akun intervals.icu → hubungkan platform perangkat → izinkan app (OAuth) → tombol "cek koneksi". **Tidak memblokir** onboarding; jika dilewati, pengingat muncul di kartu Hari ini sampai terhubung. R0 boleh memakai API key pribadi pemilik selama OAuth app belum disetujui (BR-DAT-01) | Must | R0 |
 | FR-ONB-04 | Perangkat & jenis sensor HR (pergelangan / chest strap / armband); dapat diubah di Pengaturan. Nama perangkat dari data intervals.icu ditampilkan sebagai petunjuk | Must | R0 |
-| FR-ONB-05 | Profil: usia, jenis kelamin, berat, tinggi, kota + kelurahan (untuk cuaca BMKG), sepeda yang dimiliki (road/MTB/gravel/harian), alergi, vegetarian, pantangan makanan. Sampai R2 usia <18 ditolak (BR-SAF-09); karena hanya tahun lahir yang disimpan, yang baru berusia 18 di tahun berjalan ikut ditolak | Must | R0 |
+| FR-ONB-05 | Profil: usia, jenis kelamin, berat, tinggi, kota + kelurahan (untuk cuaca BMKG), sepeda yang dimiliki (road/MTB/gravel/harian), pola makan (vegetarian, halal saja, tanpa kafein), alergi umum, dan alergi atau pantangan lain yang diketik satu per satu. Sampai R2 usia <18 ditolak (BR-SAF-09); karena hanya tahun lahir yang disimpan, yang baru berusia 18 di tahun berjalan ikut ditolak | Must | R0 |
 | FR-ONB-06 | Skrining kesehatan dengan **kuesioner sendiri** (BR-SAF-08) | Must | R0 |
 | FR-ONB-07 | Target: 1 utama + 1 sekunder opsional, dari daftar: Naik performa, Bugar/kesehatan, Turun berat badan, Persiapan event (R1) | Must | R0 |
 | FR-ONB-08 | Jadwal: per hari bisa/tidak + maksimal menit; hari ride panjang; jam biasa gowes berupa **jam pasti** dengan langkah 30 menit (mis. 05.30, 16.30); bila belum diisi dipakai 05.30 | Must | R0 |
@@ -504,7 +505,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-FUE-02 | Level **Terlatih** (R1): ride >150 menit → maks ±90 g/jam dengan campuran glukosa:fruktosa. Dibuka bila CTL ≥ ambang **dan** sudah ≥N ride >150 menit (ambang & N: T3). Kenaikan level = usulan coach + persetujuan pengguna |
 | BR-FUE-03 | Nilai gizi **hanya** dari tabel terkurasi atau item yang diisi pengguna dari label. AI **dilarang** menyebut angka gizi lain |
 | BR-FUE-04 | Saran cairan: beberapa teguk tiap 15–20 menit, dengan kisaran 400–800 ml/jam yang disebut sebagai **perkiraan** (titik awal ACSM 2007 untuk pelari maraton), ikuti rasa haus dan jangan dipaksa; prinsip kehilangan berat akibat keringat ≤2%. Nilai: `fue.fluid_table` (T3) |
-| BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna. Bahan yang tidak pasti dianggap tidak aman: item itu tidak ditawarkan ke pengguna dengan alergi, vegetarian, atau pantangan; item sendiri dipakai hanya setelah pengguna mencentang sudah mengecek labelnya |
+| BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna. Tiap pantangan harus terbukti sesuai untuk item itu; yang tidak diketahui dianggap tidak aman dan disembunyikan beserta alasannya. Pengguna boleh menampilkan item setelah memastikan membaca bahannya, hanya untuk pantangan yang dimilikinya saat itu; item terkurasi yang jelas memuat alergen atau isiannya tidak bisa ditampilkan. Isian bebas hanya dicocokkan dengan nama bahan, dan layar mengatakannya. Pengguna juga boleh menyembunyikan item apa pun |
 | BR-FUE-06 | Pengguna dengan kondisi medis dari skrining (mis. diabetes) hanya menerima saran umum + rujukan dokter/ahli gizi; tanpa angka karbo dan ml |
 | BR-FUE-07 | Heat index ≥32°C → minum lebih sering, dekati batas atas kisaran, dan pakai minuman elektrolit |
 

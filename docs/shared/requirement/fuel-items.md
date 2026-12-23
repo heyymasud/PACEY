@@ -13,7 +13,7 @@ Karbo per porsi = karbo per 100 g bagian yang dimakan (TKPI, Kemenkes, `panganku
 
 Berat porsi: **A** = Permenkes 41/2014 (Pedoman Gizi Seimbang); **B** = salinan pedoman itu di Wikisource; **C** = porsi dalam gram, dipilih supaya bisa dicek dari kemasan atau timbangan (bukan ukuran rumah tangga resmi).
 
-"Bahan pasti" = satu bahan, jadi alergennya bisa dipastikan. "Tidak pasti" = resep berbeda antar pembuat: **disembunyikan dari siapa pun yang punya alergi, vegetarian, atau pantangan**.
+"Bahan pasti" = satu bahan, jadi alergennya bisa dipastikan. "Tidak pasti" = resep berbeda antar pembuat: **disembunyikan dari siapa pun yang punya alergi, vegetarian, atau pantangan**, sampai terbukti sesuai (tabel bukti di bawah) atau pengguna mengecek labelnya sendiri.
 
 | Item | TKPI | Karbo/100 g | Porsi | Berat | Karbo/porsi | Dipakai | Bahan |
 |---|---|---|---|---|---|---|---|
@@ -53,7 +53,22 @@ EJ Sport ditambahkan 2026-12-23 (migrasi 005i, keputusan pemilik). Label kemasan
 
 Di aplikasi, produk dibagi menjadi **Minuman** (Pocari, Isoplus, Mizone, YOU C1000) dan **Gel & bar** (EJ Sport, Fitbar). Item yang ditambahkan pengguna masuk kelompok yang dipilihnya sendiri.
 
-Semua produk diperlakukan sebagai **bahan tidak pasti**: perisa dan penstabilnya tidak dirinci, dan label bisa berubah. Jadi produk disembunyikan dari siapa pun yang punya alergi, vegetarian, atau pantangan; mereka bisa menambahkannya sendiri setelah mengecek label.
+Alergen produk diperlakukan sebagai **tidak pasti**: perisa dan penstabilnya tidak dirinci, dan label bisa berubah. Yang terbukti hanya kolom di bawah.
+
+### Bukti halal dan tanpa kafein (dicek 2026-12-23)
+
+Halal = tercatat di pencarian sertifikat BPJPH (`bpjph.halal.go.id/cari/sertifikat`) **atas nama produsennya**, bukan warung atau reseller. Tanpa kafein = komposisi lengkap terbaca di foto label dan tidak memuat kafein, kopi, teh, atau kakao.
+
+| Produk | Produsen | Nomor sertifikat | Tanpa kafein |
+|---|---|---|---|
+| Pocari Sweat 500 ml, bubuk | PT Amerta Indah Otsuka | ID00410000205570521 | terbukti |
+| Isoplus Coco | PT Tirta Alam Segar | ID00410000204460921 (tercatat "Minuman Rasa Air Kelapa") | terbukti |
+| Mizone Activ Lychee Lemon | PT Tirta Investama | ID00410000009301219 | terbukti |
+| YOU C1000 Orange Water | PT Djojonegoro C1000 | ID00410000008460520 | terbukti |
+| Fitbar Fruits | PT Sanghiang Perkasa | ID00410000259900622 | belum |
+| EJ Sport | PT Bintang Toedjoe | ID00410000017880620 | belum (komposisi lengkap belum terbaca) |
+
+Makanan berbahan tunggal dianggap sesuai untuk halal dan tanpa kafein. Makanan olahan (dodol, roti, biskuit, dll.) belum terbukti.
 
 Tidak dimasukkan: Hydro Coco (lebih dari separuh karbonya serat), Soyjoy (karbo rendah, lemak 10 g per bar), Maurten (hanya label AS), SiS GO (22 g menurut toko Inggris, label Indonesianya belum terlihat), Strive (sumber tidak sepakat: 17 atau 25 g), GU (21–25 g), Aquarius, Gatorade (tidak ada angka karbo dari label Indonesia).
 

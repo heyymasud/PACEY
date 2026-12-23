@@ -70,3 +70,11 @@ Layar 8 menggabungkan "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8), d
 - Panduan koneksi memakai langkah bernomor + ikon, bukan tangkapan layar intervals.icu (mudah usang).
 - Ditambah manifest PWA + ikon "P" sederhana (tinta di atas kaca LCD) supaya ikon di layar utama layak.
 - Kebijakan privasi diperbarui di task yang sama: profil, kelurahan, pantangan makanan, jawaban skrining, dan kode kelurahan yang ditanyakan ke BMKG.
+
+## Tambahan: pantangan makanan (disetujui pemilik 2026-12-23)
+Berlaku di onboarding langkah 4 dan Pengaturan → Profil (formulir yang sama).
+
+1. **Pola makan** (centang): Vegetarian · Halal saja · Tanpa kafein. "Tanpa alkohol" tidak dibuat: tercakup Halal saja.
+2. **Alergi makanan** (centang): kacang, gluten, susu, telur, seafood, kedelai.
+3. **Alergi atau pantangan lain**: ketik satu, lalu Tambah atau Enter; tiap isian punya tombol Hapus. Isian yang belum ditambahkan ikut tersimpan saat Simpan. Bantuan: "Hanya dicocokkan dengan nama bahan. Tetap cek sendiri bahannya."
+4. "babi" tersimpan sebagai Halal saja.
