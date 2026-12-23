@@ -4,9 +4,10 @@ import { useState } from "react";
 import { type Bike, BIKES, type Profile, type SectionData, type Sex, SEXES, type Wilayah } from "@/entities/athlete";
 import { useSubmit } from "@/shared/lib";
 import { ChoiceField, FormActions, TextField } from "@/shared/ui";
-import { COMMON_ALLERGIES, joinList, splitAllergies, splitList, toNumber } from "../lib/food-lists";
+import { COMMON_ALLERGIES, DIETS, toFoodChoices, toFoodProfile, toNumber } from "../lib/food-lists";
 import { BirthYearField } from "./BirthYearField";
 import type { FormProps } from "./form-props";
+import { OtherNeedsField } from "./OtherNeedsField";
 import { WilayahField } from "./WilayahField";
 
 export function ProfileForm({ initial, submitLabel, onSave, onCancel }: FormProps<Profile, SectionData["profile"]>) {
@@ -14,14 +15,13 @@ export function ProfileForm({ initial, submitLabel, onSave, onCancel }: FormProp
   const [sex, setSex] = useState<Sex | undefined>(initial?.sex);
   const [wilayah, setWilayah] = useState<Wilayah | null>(initial?.wilayah ?? null);
   const [bikes, setBikes] = useState<Bike[]>(initial?.bikes ?? []);
-  const [vegetarian, setVegetarian] = useState(initial?.vegetarian ?? false);
-  const [allergies, setAllergies] = useState(() => splitAllergies(initial?.allergies ?? []));
-  const [restrictions, setRestrictions] = useState(joinList(initial?.foodRestrictions ?? []));
+  const [food, setFood] = useState(() => toFoodChoices(initial ?? { vegetarian: false, allergies: [], foodRestrictions: [] }));
+  const [otherDraft, setOtherDraft] = useState("");
 
   const { formRef, pending, submit, fieldError, message } = useSubmit(() =>
     onSave({
       birthYear: toNumber(numbers.birthYear), weightKg: toNumber(numbers.weightKg), heightCm: toNumber(numbers.heightCm),
-      sex, wilayahCode: wilayah?.code, bikes, vegetarian, allergies: [...allergies.common, ...splitList(allergies.other)], foodRestrictions: splitList(restrictions),
+      sex, wilayahCode: wilayah?.code, bikes, ...toFoodProfile(food, otherDraft),
     }));
   const numberField = (name: keyof typeof numbers) => ({
     inputMode: "decimal" as const, autoComplete: "off", value: numbers[name], error: fieldError(name),
@@ -38,18 +38,12 @@ export function ProfileForm({ initial, submitLabel, onSave, onCancel }: FormProp
       <ChoiceField legend="Jenis kelamin" options={SEXES} value={sex ? [sex] : []} onChange={([next]) => setSex(next)} error={fieldError("sex")} />
       <WilayahField value={wilayah} onChange={setWilayah} error={fieldError("wilayahCode")} />
       <ChoiceField legend="Sepeda yang kamu punya" multiple options={BIKES} value={bikes} onChange={setBikes} error={fieldError("bikes")} />
+      <ChoiceField legend="Pola makan" multiple options={DIETS} value={food.diets} onChange={(diets) => setFood((f) => ({ ...f, diets }))} />
       <ChoiceField
-        legend="Pola makan" multiple options={[{ value: "vegetarian", label: "Vegetarian" }]} value={vegetarian ? ["vegetarian"] : []}
-        onChange={(next) => setVegetarian(next.length > 0)}
+        legend="Alergi makanan" help="Yang dicentang tidak akan muncul di saran makan." multiple options={COMMON_ALLERGIES} value={food.allergies}
+        onChange={(allergies) => setFood((f) => ({ ...f, allergies }))} error={fieldError("allergies")}
       />
-      <ChoiceField
-        legend="Alergi makanan" help="Yang dicentang tidak akan muncul di saran makan." multiple options={COMMON_ALLERGIES} value={allergies.common}
-        onChange={(common) => setAllergies((a) => ({ ...a, common }))} error={fieldError("allergies")}
-      />
-      <div>
-        <TextField label="Alergi lain (boleh kosong)" help="Pisahkan dengan koma" value={allergies.other} onChange={(e) => setAllergies((a) => ({ ...a, other: e.target.value }))} autoComplete="off" />
-        <TextField label="Pantangan lain (boleh kosong)" help="Contoh: babi, kopi" value={restrictions} onChange={(e) => setRestrictions(e.target.value)} autoComplete="off" error={fieldError("foodRestrictions")} />
-      </div>
+      <OtherNeedsField items={food.others} draft={otherDraft} onItems={(others) => setFood((f) => ({ ...f, others }))} onDraft={setOtherDraft} error={fieldError("foodRestrictions")} />
       <FormActions submitLabel={submitLabel} pending={pending} message={message} onCancel={onCancel} />
     </form>
   );

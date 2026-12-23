@@ -14,6 +14,9 @@ const range = (min: number, max: number, unit: string) => {
 const textList = z.array(z.string().trim().min(1).max(60, { error: "Maksimal 60 huruf per isian." })).max(MAX_ITEMS, { error: `Maksimal ${MAX_ITEMS} isian.` })
   .transform((items) => [...new Set(items.map((item) => item.toLowerCase()))]);
 
+/** "babi" dicakup pilihan tetap "Halal saja" (keputusan pemilik 2026-12-23). */
+const restrictionList = textList.transform((items) => [...new Set(items.map((item) => (item === "babi" ? "halal" : item)))]);
+
 export const deviceSchema = z.object({
   hrSensor: choice(["pergelangan", "chest_strap", "armband"]),
   deviceName: z.string().trim().max(80, { error: "Maksimal 80 huruf." }).nullable().transform((name) => name || null),
@@ -33,7 +36,7 @@ export const profileSchema = z.object({
   bikes: z.array(choice(["road", "mtb", "gravel", "harian"])).min(1, { error: "Pilih minimal satu sepeda." }).transform((bikes) => [...new Set(bikes)]),
   vegetarian: z.boolean(),
   allergies: textList,
-  foodRestrictions: textList,
+  foodRestrictions: restrictionList,
 });
 
 const goal = choice(["performa", "bugar", "turun_berat"]); // "event" baru di R1

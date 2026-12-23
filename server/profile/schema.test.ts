@@ -36,3 +36,7 @@ test("hari yang bisa minimal 30 menit; menit di hari kosong dibuang", () => {
   expect(scheduleSchema.safeParse({ ...schedule, days: schedule.days.with(1, day(20)) }).success).toBe(false);
   expect(scheduleSchema.parse({ ...schedule, days: schedule.days.with(0, { available: false, maxMinutes: 90 }) }).days[0]).toEqual({ available: false, maxMinutes: 0 });
 });
+
+test("pantangan babi menjadi pilihan tetap halal, tanpa ganda", () => {
+  expect(profileSchema.parse({ ...profile, foodRestrictions: ["Babi", "halal", "Kiwi"] }).foodRestrictions).toEqual(["halal", "kiwi"]);
+});

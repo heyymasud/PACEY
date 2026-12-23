@@ -35,7 +35,7 @@ test("semua bagian tersimpan, terbaca lagi, dan bisa diubah (FR-ONB-12)", async 
   expect(await loadSettings(userId)).toMatchObject({
     device: { hrSensor: "chest_strap", deviceName: null },
     goals: { primary: "performa", secondary: "bugar" },
-    profile: { birthYear: 1990, weightKg: 70.5, wilayah: { code: "31.71.06.1001", kelurahan: "Menteng" }, bikes: ["road", "mtb"], vegetarian: true, allergies: ["kacang"], foodRestrictions: ["babi"] },
+    profile: { birthYear: 1990, weightKg: 70.5, wilayah: { code: "31.71.06.1001", kelurahan: "Menteng" }, bikes: ["road", "mtb"], vegetarian: true, allergies: ["kacang"], foodRestrictions: ["halal"] },
     schedule: { days: [{ available: false, maxMinutes: 0 }, { available: true, maxMinutes: 45 }, {}, {}, {}, { maxMinutes: 150 }, {}], longRideWeekday: 5, rideTime: "16:30" },
   });
 });
