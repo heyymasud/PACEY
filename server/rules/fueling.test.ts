@@ -40,7 +40,16 @@ test("rencana tidak meleset jauh dari ±30 g/jam, dan tidak pernah melewati maks
       const label = `${stock.map(({ name }) => name).join("+")} ${durationMin}`;
       if (!carbs) throw new Error(label);
       if (carbs.isMaximum) expect(carbs.plannedG, label).toBeLessThanOrEqual(carbs.totalG);
-      expect(Math.abs(carbs.plannedG - carbs.totalG), label).toBeLessThanOrEqual(carbs.isMaximum ? 25 : 13);
+      // Batas maksimal boleh kurang (menit terakhir kosong, porsi besar tidak muat), tidak boleh lebih.
+      if (carbs.isMaximum) expect(carbs.plannedG / carbs.totalG, label).toBeGreaterThan(0.5);
+      else expect(Math.abs(carbs.plannedG - carbs.totalG), label).toBeLessThanOrEqual(13);
+      if (carbs.isMaximum) {
+        const gramsOf = ({ itemId, portions }: { itemId: string; portions: number }) => portions * (stock.find(({ id }) => id === itemId)?.carbG ?? 0);
+        for (const { minute: end } of carbs.stops) {
+          const inHour = carbs.stops.filter(({ minute }) => minute > end - 60 && minute <= end).reduce((sum, stop) => sum + gramsOf(stop), 0);
+          expect(inHour, `${label} menit ${end}`).toBeLessThanOrEqual(60);
+        }
+      }
       expect(carbs.stops.every(({ minute }) => minute < durationMin)).toBe(true);
     }
   }

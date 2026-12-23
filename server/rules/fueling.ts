@@ -98,25 +98,29 @@ export const isAllowed = (item: Pick<FuelItem, "name" | "tags" | "own">, needs: 
 const isUsable = (needs: FoodNeeds) => (item: FuelItem) => item.tags.includes(DURING_RIDE) && item.carbG >= MIN_USEFUL_G && isAllowed(item, needs);
 const unitOf = ({ carbG }: FuelItem) => (carbG > SPLIT_ABOVE_G ? 0.5 : 1);
 
-function planStops(items: FuelItem[], durationMin: number, totalG: number, isMaximum: boolean, avgSpeedKmh: number | null) {
+type StopTarget = { durationMin: number; totalG: number; gPerHour: number; isMaximum: boolean };
+
+function planStops(items: FuelItem[], { durationMin, totalG, gPerHour, isMaximum }: StopTarget, avgSpeedKmh: number | null) {
   const every = isMaximum ? LONG_STOP_EVERY_MIN : STOP_EVERY_MIN;
   const count = Math.floor((durationMin - LAST_STOP_BEFORE_END_MIN) / every);
   const stops: CarbPlan["stops"] = [];
+  const grams: { minute: number; g: number }[] = [];
   let eaten = 0;
   for (let i = 0; i < count; i++) {
     const item = items[i % items.length];
     if (!item) break;
+    const minute = (i + 1) * every;
     const goal = (totalG * (i + 1)) / count;
+    // BR-FUE-01: batas per jam berlaku untuk jam mana pun, bukan rata-rata seluruh ride.
+    const room = Math.min((gPerHour * minute) / 60 - eaten, gPerHour - grams.filter((stop) => stop.minute > minute - 60).reduce((sum, { g }) => sum + g, 0));
     const unit = unitOf(item);
     const unitG = unit * item.carbG;
-    let portions = 0;
     // Batas atas tidak boleh dilewati; target ±30 g/jam boleh dibulatkan ke porsi terdekat.
-    while (isMaximum ? eaten + unitG <= goal : eaten + unitG / 2 < goal) {
-      portions += unit;
-      eaten += unitG;
-    }
-    if (portions === 0) continue;
-    const minute = (i + 1) * every;
+    const units = Math.max(0, isMaximum ? Math.floor(room / unitG) : Math.ceil((goal - eaten) / unitG - 0.5));
+    if (units === 0) continue;
+    const portions = units * unit;
+    eaten += units * unitG;
+    grams.push({ minute, g: units * unitG });
     stops.push({ minute, km: avgSpeedKmh === null ? null : Math.round((avgSpeedKmh * minute) / 60), itemId: item.id, name: item.name, portionDesc: item.portionDesc, portions });
   }
   return { stops, plannedG: Math.round(eaten) };
@@ -129,6 +133,10 @@ function findAlternatives(item: FuelItem, candidates: FuelItem[], usedIds: strin
   return candidates.filter((other) => !usedIds.includes(other.id) && isFood(other) === isFood(item) && Math.abs(other.carbG - item.carbG) <= item.carbG * EQUIVALENT_SHARE).map(({ id, name }) => ({ id, name }));
 }
 
+/** Yang dipakai saat stok kosong atau tidak ada yang bisa dimakan saat ride (EC-FUE-01). */
+export const pickDefaults = (curated: FuelItem[], needs: FoodNeeds): FuelItem[] => curated.filter(isUsable(needs)).slice(0, MAX_PLAN_ITEMS);
+export const hasUsable = (stock: FuelItem[], needs: FoodNeeds): boolean => stock.some(isUsable(needs));
+
 function planCarbs({ durationMin, stock, curated, needs, avgSpeedKmh }: FuelInput): CarbPlan {
   const isMaximum = durationMin > STANDARD_MAX_MIN;
   const gPerHour = isMaximum ? LONG_MAX_G_PER_H : STANDARD_G_PER_H;
@@ -137,7 +145,7 @@ function planCarbs({ durationMin, stock, curated, needs, avgSpeedKmh }: FuelInpu
   const own = stock.filter(usable);
   const defaults = curated.filter(usable);
   const items = (own.length > 0 ? own : defaults).slice(0, MAX_PLAN_ITEMS);
-  const { stops, plannedG } = planStops(items, durationMin, totalG, isMaximum, avgSpeedKmh);
+  const { stops, plannedG } = planStops(items, { durationMin, totalG, gPerHour, isMaximum }, avgSpeedKmh);
   const used = items.filter(({ id }) => stops.some((stop) => stop.itemId === id));
   const usedIds = used.map(({ id }) => id);
   const candidates = [...own, ...defaults.filter(({ id }) => !own.some((item) => item.id === id))];

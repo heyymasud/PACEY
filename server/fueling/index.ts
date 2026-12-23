@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getConfig } from "../config";
 import { withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
-import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, judgeFood, needTerms, OWN_ITEM_TAGS, planFueling, suggestPreRide, visibilityTags } from "../rules/fueling";
+import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestPreRide, visibilityTags } from "../rules/fueling";
 import { parseTimeOfDay } from "../time";
 
 const SPEED_RIDES = 5;
@@ -98,11 +98,16 @@ export async function saveFuelStock(userId: string, itemIds: string[]): Promise<
   });
 }
 
-/** "Ganti" di kartu Sebelum ride: item lama keluar dari stok, penggantinya masuk paling atas. */
+/** "Ganti" di kartu Sebelum ride: item lama keluar dari stok, penggantinya masuk paling atas. Saat rencananya masih memakai daftar bawaan, item bawaan lainnya ikut disimpan supaya tidak hilang dari rencana. */
 export async function swapFuelStock(userId: string, fromId: string, toId: string, now = new Date()): Promise<void> {
   await withUser(userId, async (trx) => {
     const target = await trx.selectFrom("fuel_item").select("id").where("id", "=", toId).executeTakeFirst();
     if (!target) throw new UnknownFuelItemError();
+    const needs = await readNeeds(trx);
+    const { items, stock } = await readItems(trx);
+    const kept = hasUsable(stock, needs) ? [] : pickDefaults(items.filter(({ own }) => !own), needs).filter(({ id }) => id !== fromId && id !== toId);
+    const earlier = new Date(now.getTime() - 1000);
+    if (kept.length > 0) await trx.insertInto("fuel_stock").values(kept.map(({ id }) => ({ user_id: userId, fuel_item_id: id, added_at: earlier }))).onConflict((oc) => oc.doNothing()).execute();
     await trx.deleteFrom("fuel_stock").where("user_id", "=", userId).where("fuel_item_id", "=", fromId).execute();
     await trx.insertInto("fuel_stock").values({ user_id: userId, fuel_item_id: toId, added_at: now }).onConflict((oc) => oc.columns(["user_id", "fuel_item_id"]).doUpdateSet({ added_at: now })).execute();
   });

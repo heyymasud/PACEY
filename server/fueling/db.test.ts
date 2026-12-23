@@ -75,6 +75,16 @@ test("FR-FUE-05: pengganti langsung dipakai walau stok banyak; mencentang item l
   await expect(swapFuelStock(userId, "1", "999999999")).rejects.toBeInstanceOf(UnknownFuelItemError);
 });
 
+test("FR-FUE-05: ganti satu item bawaan saat stok kosong tidak membuang item bawaan lainnya", async () => {
+  const id = await addSession("endurance", 90);
+  const carried = async () => (await loadSession(userId, id, NOW)).fueling?.plan.carbs?.carry.map(({ name }) => name) ?? [];
+  const [first = "", ...others] = await carried();
+  expect(others.length).toBeGreaterThan(0);
+  await swapFuelStock(userId, await itemNamed(first), await itemNamed("Dodol"));
+  expect(await carried()).toEqual(expect.arrayContaining(["Dodol", ...others]));
+  expect(await carried()).not.toContain(first);
+});
+
 test("isolasi: item dan sesi pengguna lain tidak terlihat dan tidak bisa dipakai; stok lama utuh", async () => {
   const { id } = await addFuelItem(userId, GEL);
   const sessionId = await addSession("endurance", 90);
