@@ -5,16 +5,15 @@ import { fetchFuelItems, type FuelItems } from "@/entities/fuel-item";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
 import { ChoiceField, LINK_CLASS, LoadError, StatusBanner, TextField } from "@/shared/ui";
+import { KINDS } from "../config/kinds";
 import { itemOptions } from "../lib/item-options";
 import { useStock } from "../model/use-stock";
 import { AddItemForm } from "./AddItemForm";
 
-const KINDS = [{ kind: "makanan", legend: "Makanan" }, { kind: "produk", legend: "Produk" }] as const;
-
 function StockList({ data: { items, needs } }: { data: FuelItems }) {
   const [query, setQuery] = useState("");
   const { stock, status, change } = useStock(items.filter(({ inStock }) => inStock).map(({ id }) => id));
-  const groups = KINDS.map(({ kind, legend }) => ({ legend, options: itemOptions(items, kind, query, needs) })).filter(({ options }) => options.length > 0);
+  const groups = KINDS.map(({ value, label }) => ({ legend: label, options: itemOptions(items, value, query, needs) })).filter(({ options }) => options.length > 0);
   return (
     <div className="flex flex-col gap-6">
       <TextField label="Cari" type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />

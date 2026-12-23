@@ -8,7 +8,7 @@ import { loadSession } from "../session";
 import { addFuelItem, fuelItemSchema, loadFuelItems, readFluidTable, saveFuelStock, swapFuelStock, UnknownFuelItemError } from "./index";
 
 const NOW = new Date("2026-12-22T00:30:00Z"); // Selasa 07.30 WIB
-const GEL = { name: "Gel sendiri", carbGPerPortion: 22, portionDesc: "1 saset", labelChecked: false };
+const GEL = { name: "Gel sendiri", kind: "gel_bar" as const, carbGPerPortion: 22, portionDesc: "1 saset", labelChecked: false };
 const users: string[] = [];
 let userId: string;
 
@@ -48,7 +48,7 @@ test("AC-FUE-02: seed asli, vegetarian + kacang → hanya bahan tunggal nonhewan
   await setProfile({ vegetarian: true, allergies: ["kacang"] });
   const { items, hiddenCount, needs } = await loadFuelItems(userId);
   expect(items.map(({ name }) => name)).toEqual(["Pisang ambon", "Gula aren", "Singkong kukus", "Ubi kuning kukus", "Kentang kukus", "Nasi putih"]);
-  expect(hiddenCount).toBe(13);
+  expect(hiddenCount).toBe(14);
   expect(needs).toEqual(["vegetarian", "kacang"]);
 });
 
@@ -100,5 +100,14 @@ test("isian item divalidasi; tabel cairan terisi", async () => {
   expect(fuelItemSchema.safeParse({ ...GEL, carbGPerPortion: 0 }).success).toBe(false);
   expect(fuelItemSchema.safeParse({ ...GEL, carbGPerPortion: 201 }).success).toBe(false);
   expect(fuelItemSchema.safeParse({ ...GEL, name: "  " }).success).toBe(false);
+  expect(fuelItemSchema.safeParse({ ...GEL, kind: undefined }).error?.issues[0]).toMatchObject({ path: ["kind"], message: "Pilih kelompoknya." });
   expect(await readFluidTable()).toEqual({ sip_every_min: [15, 20], ml_per_h: [400, 800], hot_heat_index_c: 32 });
+});
+
+test("kelompok: item pengguna masuk kelompok pilihannya, produk terkurasi terbagi minuman dan gel & bar", async () => {
+  const { id } = await addFuelItem(userId, { ...GEL, name: "Es teh manis", kind: "minuman" });
+  const { items } = await loadFuelItems(userId);
+  expect(items.find((item) => item.id === id)?.kind).toBe("minuman");
+  expect(items.find(({ name }) => name === "EJ Sport gel")).toMatchObject({ kind: "gel_bar", carbG: 30 });
+  expect(items.filter(({ own, kind }) => !own && kind === "minuman")).toHaveLength(5);
 });

@@ -33,7 +33,7 @@ test("BR-FUE-01: batas level inklusif", () => {
 });
 
 test("rencana tidak meleset jauh dari ±30 g/jam, dan tidak pernah melewati maks 60 g/jam", () => {
-  const products = [13, 15, 20, 24, 30, 40].map((carbG) => item(`p${carbG}`, `Produk ${carbG}`, carbG, ["saat_ride"], "produk"));
+  const products = [13, 15, 20, 24, 30, 40].map((carbG) => item(`p${carbG}`, `Produk ${carbG}`, carbG, ["saat_ride"], "gel_bar"));
   for (const stock of [[pisang], [gula], [dodol], [pisang, dodol], ...products.map((p) => [p]), products]) {
     for (let durationMin = 60; durationMin <= 300; durationMin += 5) {
       const { carbs } = plan({ durationMin, stock });
@@ -78,10 +78,10 @@ test("BR-FUE-05: teks bebas dicocokkan per kata", () => {
 
 test("item pengguna: hanya aman untuk pantangan yang sudah dicek", () => {
   const needs = { vegetarian: true, avoid: ["susu"] };
-  const checked = item("9", "Gel sendiri", 22, ["saat_ride", ...checkedTags(needs)], "produk");
+  const checked = item("9", "Gel sendiri", 22, ["saat_ride", ...checkedTags(needs)], "gel_bar");
   expect(isAllowed(checked, needs)).toBe(true);
   expect(isAllowed(checked, { vegetarian: true, avoid: ["susu", "kedelai"] })).toBe(false);
-  expect(isAllowed(item("10", "Gel lain", 22, ["saat_ride"], "produk"), needs)).toBe(false);
+  expect(isAllowed(item("10", "Gel lain", 22, ["saat_ride"], "gel_bar"), needs)).toBe(false);
 });
 
 test("BR-FUE-06: kondisi medis → tanpa angka karbo dan ml", () => {
@@ -101,4 +101,11 @@ test("FR-FUE-05: pengganti sejenis dengan karbo setara (±25%)", () => {
 test("FR-FUE-02: subuh camilan ringan, sore makan lebih dulu", () => {
   expect(suggestPreRide(330, CURATED, NO_NEEDS)).toEqual({ kind: "camilan", ideas: ["Pisang ambon"] });
   expect(suggestPreRide(16 * 60, CURATED, NO_NEEDS)).toEqual({ kind: "makan", ideas: ["Singkong kukus"] });
+});
+
+test("ganti item: minuman dan gel saling menggantikan bila karbonya setara, makanan tidak", () => {
+  const during = ["saat_ride"];
+  const stock = [item("g", "Gel", 30, during, "gel_bar")];
+  const curated = [item("m", "Isotonik", 30, during, "minuman"), item("k", "Dodol", 30, during), item("b", "Bar", 15, during, "gel_bar")];
+  expect(plan({ durationMin: 90, stock, curated }).carbs?.carry[0]?.alternatives.map(({ name }) => name)).toEqual(["Isotonik"]);
 });

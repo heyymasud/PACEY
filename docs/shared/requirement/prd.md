@@ -840,7 +840,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | ~~OQ-05~~ | ~~Lama fase fondasi & bangun~~ — **Selesai 2026-12-21:** 4 + 4 minggu, lalu siklus bangun berulang (angka awal T3) | BR-PRG-11 | — |
 | ~~OQ-06~~ | ~~Rumus/tabel saran cairan & elektrolit~~ — **Selesai 2026-12-23:** kisaran 400–800 ml/jam sebagai perkiraan; heat index ≥32°C ke batas atas + elektrolit ([sumber](fuel-items.md)) | BR-FUE-04/07 | — |
 | ~~OQ-07~~ | ~~Frekuensi polling wellness~~ — **Selesai 2026-12-21:** 2× sebelum jam gowes (−60 menit, ulang +2 jam bila belum masuk) + saat app dibuka maks 1×/30 menit | FR-DAT-02, NFR-API-01 | — |
-| ~~OQ-08~~ | ~~Isi tabel gizi terkurasi~~ — **Selesai 2026-12-23:** 13 makanan TKPI + 6 produk dari label ([daftar](fuel-items.md)) | FR-FUE-04 | — |
+| ~~OQ-08~~ | ~~Isi tabel gizi terkurasi~~ — **Selesai 2026-12-23:** 13 makanan TKPI + 7 produk dari label ([daftar](fuel-items.md)) | FR-FUE-04 | — |
 | OQ-09 | Teks final kuesioner skrining + dokter peninjau (T5) | BR-SAF-08 | Sebelum R1 |
 | ~~OQ-10~~ | ~~Model AI, biaya, kuota (T2)~~ — **Selesai 2026-12-21:** gateway 9Router; R0 model gratis; sebelum R1 wajib model berbayar tanpa pelatihan data; anggaran $2/pengguna/bulan & kuota 20 pesan/hari (angka awal) | NFR-CST-01, BR-CHT-03 | — |
 | ~~OQ-11~~ | ~~Stack, hosting, lokasi data (T1)~~ — **Selesai 2026-12-21:** Next.js full-stack TypeScript + PostgreSQL 16 + worker, Docker Compose di VPS Hostinger Indonesia | NFR, UU PDP | — |

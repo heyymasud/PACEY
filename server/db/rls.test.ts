@@ -66,7 +66,7 @@ test("foreign key tidak bisa menunjuk baris pengguna lain", async () => {
 
 test("stok fueling hanya menerima item yang terlihat pengguna", async () => {
   const item = await withUser(userB, (trx) =>
-    trx.insertInto("fuel_item").values({ owner_user_id: userB, name: "uji", kind: "produk", carb_g_per_portion: 20, portion_desc: "1", source: "pengguna" }).returning("id").executeTakeFirstOrThrow(),
+    trx.insertInto("fuel_item").values({ owner_user_id: userB, name: "uji", kind: "gel_bar", carb_g_per_portion: 20, portion_desc: "1", source: "pengguna" }).returning("id").executeTakeFirstOrThrow(),
   );
   const stock = (id: string) => withUser(id, (trx) => trx.insertInto("fuel_stock").values({ user_id: id, fuel_item_id: item.id }).execute());
   await expect(stock(userA)).rejects.toThrow(/row-level security/);

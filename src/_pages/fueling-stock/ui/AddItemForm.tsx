@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { addFuelItem } from "@/entities/fuel-item";
+import { addFuelItem, type FuelItem } from "@/entities/fuel-item";
 import { useSubmit } from "@/shared/lib";
 import { Button, ChoiceField, StatusBanner, TextField } from "@/shared/ui";
+import { KINDS } from "../config/kinds";
 import { parseGrams } from "../lib/item-options";
 
 const EMPTY = { name: "", portionDesc: "", carb: "" };
@@ -13,12 +14,14 @@ const CHECKED = "dicek";
 export function AddItemForm({ needs, onAdded }: { needs: string[]; onAdded: () => Promise<unknown> }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY);
+  const [kind, setKind] = useState<FuelItem["kind"][]>([]);
   const [checked, setChecked] = useState<string[]>([]);
   const [added, setAdded] = useState("");
   const { formRef, pending, submit, fieldError, message } = useSubmit(async () => {
     setAdded("");
-    await addFuelItem({ name: draft.name, portionDesc: draft.portionDesc, carbGPerPortion: parseGrams(draft.carb), labelChecked: checked.length > 0 });
+    await addFuelItem({ name: draft.name, kind: kind[0], portionDesc: draft.portionDesc, carbGPerPortion: parseGrams(draft.carb), labelChecked: checked.length > 0 });
     setDraft(EMPTY);
+    setKind([]);
     setChecked([]);
     setAdded(`${draft.name.trim()} masuk stok.`);
     await onAdded();
@@ -38,6 +41,7 @@ export function AddItemForm({ needs, onAdded }: { needs: string[]; onAdded: () =
             <TextField label="Ukuran satu porsi" maxLength={60} help="Contoh: 1 saset (40 g)" error={fieldError("portionDesc")} {...field("portionDesc")} />
             <TextField label="Karbohidrat per porsi (gram)" inputMode="decimal" help="Lihat “Karbohidrat total” di label." error={fieldError("carbGPerPortion")} {...field("carb")} />
           </div>
+          <ChoiceField legend="Masuk kelompok mana?" options={KINDS} value={kind} onChange={setKind} error={fieldError("kind")} />
           {needs.length > 0 && (
             <ChoiceField legend="Cek label" multiple value={checked} onChange={setChecked} options={[{ value: CHECKED, label: `Sesuai alergi dan pantanganku: ${needs.join(", ")}`, help: "Centang hanya setelah membaca bahan dan alergennya. Tanpa centang, item ini tidak dipakai di rencana." }]} />
           )}

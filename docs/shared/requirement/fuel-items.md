@@ -47,10 +47,15 @@ Angka dibaca dari **foto label Indonesia** di Open Food Facts (`https://world.op
 | Mizone Activ Lychee Lemon 500 ml | 8992752112013 | 1 botol (8 g × 2 sajian) | 16 | 130 mg |
 | YOU C1000 Orange Water 500 ml | 8997009510123 | 1 botol | 40 | 60 mg |
 | Fitbar Fruits Delight | 8992802063036 | 1 bar (20 g) | 15 | 40 mg |
+| EJ Sport gel | 8993058307806 | 1 saset (50 ml) | 30 | 25 mg |
+
+EJ Sport ditambahkan 2026-12-23 (migrasi 005i, keputusan pemilik). Label kemasannya 30 g dan cocok dengan situs resminya (maltodekstrin 12 g + dekstrosa 18 g); angka 35 g yang beredar diberitakan sebagai kemasan lama.
+
+Di aplikasi, produk dibagi menjadi **Minuman** (Pocari, Isoplus, Mizone, YOU C1000) dan **Gel & bar** (EJ Sport, Fitbar). Item yang ditambahkan pengguna masuk kelompok yang dipilihnya sendiri.
 
 Semua produk diperlakukan sebagai **bahan tidak pasti**: perisa dan penstabilnya tidak dirinci, dan label bisa berubah. Jadi produk disembunyikan dari siapa pun yang punya alergi, vegetarian, atau pantangan; mereka bisa menambahkannya sendiri setelah mengecek label.
 
-Tidak dimasukkan: Hydro Coco (lebih dari separuh karbonya serat), Soyjoy (karbo rendah, lemak 10 g per bar), Maurten (hanya label AS), SiS GO (label Indonesianya belum terlihat), Strive, GU, EJ Sport, Aquarius, Gatorade (tidak ada angka karbo dari label Indonesia).
+Tidak dimasukkan: Hydro Coco (lebih dari separuh karbonya serat), Soyjoy (karbo rendah, lemak 10 g per bar), Maurten (hanya label AS), SiS GO (22 g menurut toko Inggris, label Indonesianya belum terlihat), Strive (sumber tidak sepakat: 17 atau 25 g), GU (21–25 g), Aquarius, Gatorade (tidak ada angka karbo dari label Indonesia).
 
 ## 3. Cairan dan elektrolit (OQ-06)
 

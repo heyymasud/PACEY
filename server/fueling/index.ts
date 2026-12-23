@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getConfig } from "../config";
 import { withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
-import { checkedTags, type FluidTable, type FoodNeeds, type FuelItem, type FuelPlan, isAllowed, needTerms, OWN_ITEM_TAGS, planFueling, suggestPreRide } from "../rules/fueling";
+import { checkedTags, type FluidTable, type FoodNeeds, FUEL_KINDS, type FuelItem, type FuelPlan, isAllowed, needTerms, OWN_ITEM_TAGS, planFueling, suggestPreRide } from "../rules/fueling";
 import { parseTimeOfDay } from "../time";
 
 const SPEED_RIDES = 5;
@@ -48,6 +48,7 @@ export async function loadFuelItems(userId: string) {
 
 export const fuelItemSchema = z.object({
   name: z.string().trim().min(1, "Isi nama item.").max(60, "Maksimal 60 huruf."),
+  kind: z.enum(FUEL_KINDS, "Pilih kelompoknya."),
   carbGPerPortion: z.number("Isi gram karbo dari label.").positive("Karbo harus lebih dari 0 gram.").max(MAX_CARB_G, `Maksimal ${MAX_CARB_G} gram per porsi.`),
   portionDesc: z.string().trim().min(1, "Isi ukuran porsinya.").max(60, "Maksimal 60 huruf."),
   /** Pengguna sudah mengecek label terhadap alergi, vegetarian, dan pantangannya. */
@@ -58,7 +59,7 @@ export const fuelItemSchema = z.object({
 export async function addFuelItem(userId: string, input: z.infer<typeof fuelItemSchema>): Promise<{ id: string }> {
   return withUser(userId, async (trx) => {
     const tags = [...OWN_ITEM_TAGS, ...(input.labelChecked ? checkedTags(await readNeeds(trx)) : [])];
-    const { id } = await trx.insertInto("fuel_item").values({ owner_user_id: userId, name: input.name, kind: "produk", carb_g_per_portion: input.carbGPerPortion, portion_desc: input.portionDesc, tags, source: "pengguna" })
+    const { id } = await trx.insertInto("fuel_item").values({ owner_user_id: userId, name: input.name, kind: input.kind, carb_g_per_portion: input.carbGPerPortion, portion_desc: input.portionDesc, tags, source: "pengguna" })
       .returning("id").executeTakeFirstOrThrow();
     await trx.insertInto("fuel_stock").values({ user_id: userId, fuel_item_id: id }).execute();
     return { id };

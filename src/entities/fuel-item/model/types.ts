@@ -1,7 +1,7 @@
 export type FuelItem = {
   id: string;
   name: string;
-  kind: "makanan" | "produk";
+  kind: "makanan" | "minuman" | "gel_bar";
   carbG: number;
   portionDesc: string;
   /** Ditambahkan pengguna dari label. */
@@ -20,7 +20,8 @@ export type FuelItems = {
   needs: string[];
   medical: boolean;
 };
-export type NewFuelItem = { name: string; portionDesc: string; carbGPerPortion: number; labelChecked: boolean };
+/** `kind` kosong ditolak server dengan pesan di kolomnya. */
+export type NewFuelItem = { name: string; kind: FuelItem["kind"] | undefined; portionDesc: string; carbGPerPortion: number; labelChecked: boolean };
 
 type Portion = { itemId: string; name: string; portionDesc: string; portions: number };
 export type SessionFueling = {

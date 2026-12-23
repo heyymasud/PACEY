@@ -1,5 +1,6 @@
 // Rencana fueling deterministik (arsitektur § 3.3e; BR-FUE-01/03…07). Angka karbo hanya dari fuel_item, cairan dari config_value.
-export type FuelItem = { id: string; name: string; kind: "makanan" | "produk"; carbG: number; portionDesc: string; tags: string[] };
+export const FUEL_KINDS = ["makanan", "minuman", "gel_bar"] as const;
+export type FuelItem = { id: string; name: string; kind: (typeof FUEL_KINDS)[number]; carbG: number; portionDesc: string; tags: string[] };
 /** `avoid` = alergi + pantangan, teks bebas huruf kecil. */
 export type FoodNeeds = { vegetarian: boolean; avoid: string[] };
 export type FluidTable = { sip_every_min: [number, number]; ml_per_h: [number, number]; hot_heat_index_c: number };
@@ -94,9 +95,11 @@ function planStops(items: FuelItem[], durationMin: number, totalG: number, isMax
   return { stops, plannedG: Math.round(eaten) };
 }
 
-/** FR-FUE-05: item sejenis dengan karbo setara yang belum ada di rencana. */
+const isFood = ({ kind }: FuelItem) => kind === "makanan";
+
+/** FR-FUE-05: item sejenis (makanan dengan makanan, kemasan dengan kemasan) dengan karbo setara yang belum ada di rencana. */
 function findAlternatives(item: FuelItem, candidates: FuelItem[], usedIds: string[]) {
-  return candidates.filter((other) => !usedIds.includes(other.id) && other.kind === item.kind && Math.abs(other.carbG - item.carbG) <= item.carbG * EQUIVALENT_SHARE).map(({ id, name }) => ({ id, name }));
+  return candidates.filter((other) => !usedIds.includes(other.id) && isFood(other) === isFood(item) && Math.abs(other.carbG - item.carbG) <= item.carbG * EQUIVALENT_SHARE).map(({ id, name }) => ({ id, name }));
 }
 
 function planCarbs({ durationMin, stock, curated, needs, avgSpeedKmh }: FuelInput): CarbPlan {
