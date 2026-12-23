@@ -21,3 +21,7 @@ type: design-audit
 - **[P3]** Garis samping tebal pada pesan simpan (`side-tab`) → ikon centang + teks.
 
 Tanpa temuan kritis.
+
+## Audit ulang, setelah perbaikan audit Sprint 5 (2026-12-23)
+
+Skor tetap **20/20**, `detect.mjs` 0 temuan, tanpa temuan baru. Jadwal disimpan dengan muat ulang sengaja digagalkan: "Sudah tersimpan" terlihat dan mengambil fokus. Dengan banner tampil, 320 px pada teks 100% & 200%: tanpa gulir samping, target ≥44 px, kursor pointer di semua kontrol.

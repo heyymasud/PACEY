@@ -23,3 +23,7 @@ type: design-audit
 - **[P3]** Panduan pasang tanpa tanda bisa dibuka → panah; judul terpotong di tengah kata pada 320 px + teks 200% → `min(3rem, 13vw)`.
 
 Tanpa temuan kritis.
+
+## Audit ulang, setelah perbaikan audit Sprint 5 (2026-12-23)
+
+Skor tetap **20/20**, `detect.mjs` 0 temuan, tanpa temuan baru. Dijalankan di browser dengan muat ulang sengaja digagalkan: langkah intervals.icu menampilkan "Sudah tersimpan" dan mengambil fokus, lalu pulih; langkah program pertama menampilkan "Belum bisa dibuka" + "Coba lagi", tidak pernah "Belum tersusun" (320 px, teks 100% & 200%). Balasan simpan intervals.icu dan penyusunan program ditiru di browser; server aslinya tidak dipanggil.

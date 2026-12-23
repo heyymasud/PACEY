@@ -23,3 +23,10 @@ type: design-audit
 State yang dijalankan di browser: jadwal 90 menit dengan km, 45 menit (hanya minum), stok kosong, stok terisi, ganti item, geser ditolak, geser berhasil (bertukar hari), usulan → Setuju, vegetarian + alergi kacang, formulir item kosong, item sendiri tersimpan, kondisi medis, gagal menyimpan. Kursor pointer di semua kontrol (diukur). Tanpa temuan kritis.
 
 Tidak dilihat di browser: kecepatan belum diketahui, dan heat index ≥32°C (data cuaca baru ada di S6-02); keduanya diuji di Vitest.
+
+## Audit ulang Sesi, setelah perbaikan audit Sprint 5 (2026-12-23)
+
+Skor tetap **19/20** (performa 3: waktu muat di Fast 4G masih belum diukur). `detect.mjs` 0 temuan. Satu temuan, sudah diperbaiki:
+- **[P1]** Ganti item fueling berhasil tetapi muat ulang gagal: pesannya muncul 307 px di atas layar dan formulir lama tetap terbuka, jadi tampak tidak terjadi apa-apa. Sekarang memakai `StaleNotice` ("Sudah tersimpan" + "Muat ulang") yang mengambil fokus; geser sesi memakai banner yang sama.
+
+Dijalankan di browser: ganti sesi dan geser ke hari yang dimatikan di Pengaturan (keduanya berhasil), ganti item dan geser dengan muat ulang gagal, coba lagi gagal, lalu pulih. Diukur dengan banner tampil: 320 px pada teks 100% & 200% dan 1280 px tanpa gulir samping, target ≥44 px, kursor pointer, kontras teks terendah 6,7:1 (terang) dan 7,3:1 (gelap).
