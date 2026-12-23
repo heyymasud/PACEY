@@ -31,7 +31,7 @@ export function findSentenceProblem(sentence: string, forbiddenFoods: string[]):
   if (sentence.includes("FUELING") || NUTRITION.test(sentence) || FOOD_PERCENT.test(sentence)) return "angka_gizi";
   const text = toWords(sentence);
   // Kalimat yang melarang ("hindari kacang") memang harus boleh menyebutnya.
-  if (!/\b(?:hindari|jangan|tanpa|alergi|pantangan|tidak (?:boleh|cocok|aman|bisa))\b/i.test(sentence) && forbiddenFoods.some((food) => text.includes(toWords(food)))) return "makanan_terlarang";
+  if (!/\b(?:hindari|jangan(?! lupa)|tanpa|alergi|pantangan|tidak (?:boleh|cocok|aman))\b/i.test(sentence) && forbiddenFoods.some((food) => text.includes(toWords(food)))) return "makanan_terlarang";
   return null;
 }
 

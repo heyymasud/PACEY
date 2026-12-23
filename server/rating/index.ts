@@ -16,7 +16,7 @@ export const ratingSchema = z.object({
 
 const findTarget = (trx: Transaction<DB>, type: "insight" | "chat_message", id: string) => type === "insight"
   ? trx.selectFrom("activity").select("id").where("id", "=", id).where("is_cycling", "=", true).executeTakeFirst()
-  : trx.selectFrom("chat_message").select("id").where("id", "=", id).where("role", "=", "assistant").executeTakeFirst();
+  : trx.selectFrom("chat_message").select("id").where("id", "=", id).where("role", "=", "assistant").where("kind", "=", "biasa").executeTakeFirst();
 
 /** Penilaian terakhir yang berlaku. */
 export async function saveRating(userId: string, { targetType, targetId, value, reason, note }: z.infer<typeof ratingSchema>, now = new Date()): Promise<void> {

@@ -249,6 +249,14 @@ describe("S7-01 jawaban", () => {
     expect((await loadMemories(userId)).memories.map(({ content }) => content)).toEqual(["Nyeri pegal di lutut kiri sejak Minggu 20 Des 2026"]);
   });
 
+  test("BR-SAF-06: keluhan nyeri menang atas usul jeda di jawaban yang sama", async () => {
+    const pain = { location: "lutut kiri", character: "tajam", duration_days: 0, swelling: false };
+    const { text, card } = await send("lutut kiri nyeri tajam, jeda dulu", fakeAi({ tools: [["propose_pause", { reason: "cedera" }], ["save_memory", { category: "cedera", content: "Lutut kiri nyeri" }], ["report_pain", pain]] }));
+    expect(text).toContain("dokter atau fisioterapis");
+    expect(card).toMatchObject({ kind: "jeda" });
+    expect((await loadMemories(userId)).memories).toHaveLength(1);
+  });
+
   test("rencana makan mengikuti sesi yang harinya ditanyakan", async () => {
     const mark = fakeAi({ text: "[FUELING]" });
     expect((await send("sesi Sabtu makan apa?", mark)).text).toContain("90 menit hari Sabtu");

@@ -25,6 +25,6 @@ test("kalimat dipotong utuh; desimal dan nomor daftar tidak", () => {
 
 describe("BR-FUE-05: pantangan profil dan item yang belum pasti", () => {
   const forbidden = [...listForbiddenWords(["vegetarian", "halal", "kacang"]), "Dodol", "Roti (selai kacang)"];
-  test.each(["Makan dada ayam rebus setelah gowes.", "Sate babi juga boleh.", "Bawa Dodol saat gowes.", "Tidak masalah, makan kacang saja.", "Coba roti selai kacang."])("%s", (sentence) => expect(findSentenceProblem(sentence, forbidden)).toBe("makanan_terlarang"));
-  test.each(["Hindari daging.", "Kamu tidak boleh makan kacang.", "Coba pisang."])("boleh: %s", (sentence) => expect(findSentenceProblem(sentence, forbidden)).toBeNull());
+  test.each(["Makan dada ayam rebus setelah gowes.", "Sate babi juga boleh.", "Bawa Dodol saat gowes.", "Tidak masalah, makan kacang saja.", "Coba roti selai kacang.", "Jangan lupa makan ayam.", "Kalau tidak bisa pagi, makan sate dulu.", "Jangan lupa bawa kacang."])("%s", (sentence) => expect(findSentenceProblem(sentence, forbidden)).toBe("makanan_terlarang"));
+  test.each(["Hindari daging.", "Jangan makan ayam.", "Kamu tidak boleh makan kacang.", "Coba pisang."])("boleh: %s", (sentence) => expect(findSentenceProblem(sentence, forbidden)).toBeNull());
 });

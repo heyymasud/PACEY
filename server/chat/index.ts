@@ -111,7 +111,8 @@ async function runTools(calls: ChatAnswer["toolCalls"], turn: Turn): Promise<{ c
       logger.warn({ userId }, "ingatan dari AI tidak sah");
     }
   }
-  const call = calls.find(({ name }) => isProposal(name));
+  // Keluhan nyeri didahulukan: saran dokternya tidak boleh kalah oleh usulan lain.
+  const call = calls.find(({ name }) => name === "report_pain") ?? calls.find(({ name }) => isProposal(name));
   if (!call || !isProposal(call.name)) return { card: null, isRefusal: false };
   try {
     const { text, card, memory } = await runProposal(call.name, parseArgs(call.args), turn);
