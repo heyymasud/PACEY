@@ -42,7 +42,7 @@ function checkSession(session: PlannedSession, c: Constraints): Violation[] {
       && (session.kind !== "interval" || session.blocks.every((b) => b.minutes <= MAX_INTERVAL_BLOCK_MIN))
     : session.blocks.length === 0;
   if (!Number.isInteger(session.durationMin) || session.durationMin < spec.min || session.durationMin > maxDuration || session.zoneTarget !== spec.zone || !blocksOk) {
-    found.push({ rule: "FR-PRG-02", message: `Durasi, zona, atau blok tidak sesuai jenis sesi ${session.kind}` });
+    found.push({ rule: "FR-PRG-02", message: `Durasi, zona, atau blok tidak sesuai jenis sesi ${session.kind} (durasi ${spec.min}-${maxDuration} menit)` });
   }
   if (session.kind === "interval" && c.phase !== "bangun") found.push({ rule: "FR-PRG-02", message: "Interval hanya di fase bangun" });
   if (!isRide(session)) return found;

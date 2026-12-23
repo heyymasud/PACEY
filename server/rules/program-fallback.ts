@@ -71,7 +71,7 @@ export function fallbackWeek(c: Constraints): PlannedSession[] {
     rideDays.map((day) => makeSession(day, hardDays.includes(day) ? (c.phase === "bangun" && day === hardDays[0] ? "interval" : "tempo") : easyKind(day, c)));
 
   // Kurangi sesi berat, lalu hari dengan waktu tersingkat, sampai durasi minimum pun muat di pagar.
-  let hardDays = c.recoveryWeek ? [] : pickHardDays(days, c);
+  let hardDays = pickHardDays(days, c);
   let rideDays = days;
   while (validateWeek(plan(hardDays, rideDays), c).length > 0) {
     if (hardDays.length > 0) hardDays = hardDays.slice(0, -1);

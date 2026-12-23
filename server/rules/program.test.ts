@@ -22,7 +22,7 @@ const everyDay = (maxMinutes: number) => Array.from({ length: 7 }, () => ({ avai
 
 const input = (over: Partial<ProgramInput> = {}): ProgramInput => ({
   firstWeekday: 0, historyWeeksAtStart: 10, pastWeeks: weeks(6), schedule: everyDay(120), longRideWeekday: 5, ctl: 40, previousWeekLoad: 300,
-  longestRecentRideMin: 120, previousDayHard: false, goals: ["performa"], locked: false, paused: false, resume: null, config, ...over,
+  longestRecentRideMin: 120, previousDayHard: false, done: { hardSessions: 0, load: 0 }, goals: ["performa"], locked: false, paused: false, resume: null, config, ...over,
 });
 const ride = (weekday: number, kind: "endurance" | "ride_panjang" | "pemulihan" | "tempo" | "interval", durationMin = 45): PlannedSession => ({
   weekday, kind, durationMin,
@@ -60,6 +60,11 @@ describe("beban maksimum", () => {
     expect(buildConstraints(input({ ctl: null })).maxLoad).toBe(168);
   });
 
+  test("beban yang sudah dijalani minggu ini dikurangkan dari batas minggu penuh, tidak pernah negatif", () => {
+    const cap = (firstWeekday: number, load: number) => buildConstraints(input({ firstWeekday, done: { hardSessions: 0, load } })).maxLoad;
+    expect([cap(3, 50), cap(3, 300), cap(3, 999)]).toEqual([4 * 40 + 168, 448 - 300, 0]);
+  });
+
   test("BR-PRG-04: minggu pemulihan 60% minggu sebelumnya", () => {
     expect(buildConstraints(input({ pastWeeks: weeks(7) })).maxLoad).toBeCloseTo(180);
     expect(buildConstraints(input({ pastWeeks: weeks(7), previousWeekLoad: null })).maxLoad).toBeCloseTo(448 * 0.6);
@@ -85,6 +90,8 @@ describe("validateWeek menolak pelanggaran", () => {
   test.each<[string, RuleId, PlannedSession[], Partial<ProgramInput>]>([
     ["AC-PRG-01 sesi berat di minggu ke-2 fondasi", "BR-PRG-01", [...base, ride(3, "tempo")], { pastWeeks: weeks(1) }],
     ["AC-ONB-03 sesi berat saat kalibrasi", "BR-PRG-01", [...base, ride(3, "tempo")], { pastWeeks: [], historyWeeksAtStart: 0 }],
+    ["BR-PRG-04 sesi berat di minggu pemulihan", "BR-PRG-01", [...base, ride(3, "tempo")], { pastWeeks: weeks(7) }],
+    ["susun ulang: jatah sesi berat sudah terpakai", "BR-PRG-01", [...base, ride(3, "tempo")], { done: { hardSessions: 2, load: 0 } }],
     ["sesi berat sebanyak Zona 2", "BR-PRG-01", [ride(0, "endurance"), ride(3, "tempo")], {}],
     ["AC-PRG-02 dua sesi berat berurutan", "BR-PRG-02", [...base, ride(3, "tempo"), ride(4, "interval")], {}],
     ["berat Senin setelah Minggu berat", "BR-PRG-02", [ride(0, "tempo"), ride(2, "endurance"), ride(5, "ride_panjang")], { previousDayHard: true }],
@@ -178,6 +185,7 @@ test("properti: fallbackWeek selalu lolos validateWeek (20.000 input acak)", () 
       previousWeekLoad: pick([null, 0, random() * 20, random() * 900]),
       longestRecentRideMin: pick([null, int(400)]),
       previousDayHard: random() < 0.3,
+      done: random() < 0.3 ? { hardSessions: Math.floor(random() * 3), load: random() * 400 } : { hardSessions: 0, load: 0 },
       goals: [pick(["performa", "bugar", "turun_berat"] as const)],
       locked: random() < 0.05,
       paused: random() < 0.05,

@@ -30,6 +30,8 @@ export type ProgramInput = {
   longestRecentRideMin: number | null;
   /** Hari sebelum `firstWeekday` berisi sesi berat: hari pertama tidak boleh berat. */
   previousDayHard: boolean;
+  /** Yang sudah dijalani di minggu ini (program pertama di tengah minggu, susun ulang): dikurangkan dari batas minggu penuh. */
+  done: { hardSessions: number; load: number };
   goals: Goal[];
   locked: boolean;
   paused: boolean;
@@ -57,7 +59,7 @@ export type Constraints = {
   prioritizeZone2: boolean;
   loadPerHour: ProgramConfig["loadPerHour"];
   /** Bahan penjelasan coach: tidak ada hari kosong (EC-PRG-01), ride panjang terpotong jadwal (EC-PRG-02). */
-  notes: ("tanpa_hari" | "ride_panjang_terbatas")[];
+  notes: ("tanpa_hari" | "sisa_minggu_kosong" | "ride_panjang_terbatas")[];
 };
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -80,15 +82,16 @@ function nextPhase({ pastWeeks, historyWeeksAtStart, config }: ProgramInput): Pi
   return { phase: foundationDone ? "bangun" : "fondasi", cycleNo: last.cycleNo + 1, weekInCycle: 1 };
 }
 
-function maxHard(phase: Phase, input: ProgramInput): number {
-  if (phase === "kalibrasi") return 0;
+function maxHard(phase: Phase, recoveryWeek: boolean, input: ProgramInput): number {
+  if (phase === "kalibrasi" || recoveryWeek) return 0; // BR-PRG-01, BR-PRG-04
   if (phase === "bangun") return input.config.hardMaxBuild;
   const foundationWeek = input.pastWeeks.filter((w) => w.phase === "fondasi").length + 1;
   return foundationWeek < FIRST_HARD_FOUNDATION_WEEK ? 0 : input.config.hardMaxFoundation;
 }
 
-function weekLoadCap({ firstWeekday, ctl, previousWeekLoad, resume, config }: ProgramInput, recoveryWeek: boolean): number {
-  const rampCap = (7 - firstWeekday) * (ctl ?? 0) + 42 * config.rampCtlMaxPerWeek; // BR-PRG-03; minggu parsial: hanya hari tersisa
+function weekLoadCap({ firstWeekday, ctl, previousWeekLoad, resume, done, config }: ProgramInput, recoveryWeek: boolean): number {
+  const growth = 42 * config.rampCtlMaxPerWeek; // BR-PRG-03
+  const rampCap = 7 * (ctl ?? 0) + growth;
   const caps = [rampCap];
   if (recoveryWeek) caps.push((previousWeekLoad || rampCap) * config.recoveryWeekLoadRatio);
   if (resume) {
@@ -96,7 +99,8 @@ function weekLoadCap({ firstWeekday, ctl, previousWeekLoad, resume, config }: Pr
     if (!step) throw new Error("prg.resume_after_pause harus punya baris penutup max_days null");
     caps.push((resume.loadBeforePause || rampCap) * step.ratio);
   }
-  return Math.min(...caps);
+  const remainingDaysCap = (7 - firstWeekday) * (ctl ?? 0) + growth; // minggu parsial: hanya hari tersisa
+  return Math.max(0, Math.min(remainingDaysCap, Math.min(...caps) - done.load));
 }
 
 export function buildConstraints(input: ProgramInput): Constraints {
@@ -110,7 +114,7 @@ export function buildConstraints(input: ProgramInput): Constraints {
   const longTarget = Math.floor(Math.max(start_min, (input.longestRecentRideMin ?? 0) * growth_ratio) / STEP_MIN) * STEP_MIN;
   const longDayMax = input.longRideWeekday === null ? 0 : (maxMinutes[input.longRideWeekday] ?? 0);
   const notes: Constraints["notes"] = [];
-  if (maxMinutes.every((m) => m === 0)) notes.push("tanpa_hari");
+  if (maxMinutes.every((m) => m === 0)) notes.push(input.schedule.some((day) => day.available && day.maxMinutes > 0) ? "sisa_minggu_kosong" : "tanpa_hari");
   if (longDayMax > 0 && longDayMax < longTarget) notes.push("ride_panjang_terbatas");
   return {
     ...position,
@@ -120,7 +124,7 @@ export function buildConstraints(input: ProgramInput): Constraints {
     maxMinutes,
     longRideWeekday: input.longRideWeekday,
     longRideMaxMin: longTarget,
-    maxHardSessions: maxHard(position.phase, input),
+    maxHardSessions: Math.max(0, maxHard(position.phase, recoveryWeek, input) - input.done.hardSessions),
     previousDayHard: input.previousDayHard,
     maxLoad: weekLoadCap(input, recoveryWeek),
     prioritizeZone2: input.goals.includes("turun_berat"),
