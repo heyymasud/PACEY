@@ -19,17 +19,9 @@ function hasConsecutiveHardDays(sessions: PlacedSession[]): boolean {
   return [...days].some((day) => days.has(day + 1));
 }
 
-/** Pelanggaran bila susunan `after` dipakai; `changed` = sesi yang berpindah. `maxMinutes` 0 = hari tidak bisa. */
-export function checkPlacement(after: PlacedSession[], changed: PlacedSession[], maxMinutes: (date: string) => number): Violation[] {
-  const found: Violation[] = [];
-  if (hasConsecutiveHardDays(after)) found.push({ rule: "BR-PRG-02", message: "Jadinya dua sesi berat berurutan. Beri minimal satu hari santai atau istirahat di antaranya." });
-  for (const { date, durationMin, kind } of changed) {
-    const limit = maxMinutes(date);
-    if (kind === "istirahat" || durationMin <= limit) continue;
-    found.push({ rule: "BR-PRG-09", message: limit === 0 ? "Di jadwalmu, hari itu tidak bisa gowes." : `Sesi ${durationMin} menit tidak muat: batas hari itu ${limit} menit.` });
-    break; // satu alasan cukup
-  }
-  return found;
+/** Pelanggaran bila susunan `after` dipakai. Jadwal (BR-PRG-09) tidak diperiksa: hari yang dipilih pengguna lebih baru daripada jadwal umumnya (BR-PRG-07). */
+export function checkPlacement(after: PlacedSession[]): Violation[] {
+  return hasConsecutiveHardDays(after) ? [{ rule: "BR-PRG-02", message: "Jadinya dua sesi berat berurutan. Beri minimal satu hari santai atau istirahat di antaranya." }] : [];
 }
 
 const rest = (explanation: string): Replacement => ({ kind: "istirahat", durationMin: 0, zoneTarget: null, blocks: [], explanation });
@@ -51,13 +43,11 @@ export function proposeReplacement({ kind, durationMin }: Pick<PlacedSession, "k
   return rest("Sesi ini sudah yang paling singkat. Istirahat saja, tidak perlu dikejar.");
 }
 
-/** BR-PRG-14: pengganti sesuai pustaka, tidak lebih berat, dan tetap lolos penempatan. */
-export function checkReplacement(original: PlacedSession, { kind, durationMin, zoneTarget, blocks }: Replacement, others: PlacedSession[], maxMinutes: (date: string) => number): Violation[] {
+/** BR-PRG-14: pengganti sesuai pustaka dan tidak lebih berat. Tanggalnya tetap dan tidak pernah berat, jadi penempatannya tidak bisa menjadi lebih buruk. */
+export function checkReplacement(original: Pick<PlacedSession, "durationMin">, { kind, durationMin, zoneTarget, blocks }: Replacement): Violation[] {
   const spec = SESSION_LIBRARY[kind];
   const fits = durationMin >= spec.min && durationMin <= spec.max && durationMin <= original.durationMin && zoneTarget === spec.zone && blocks.length === 0 && spec.category !== "berat";
-  if (!fits) return [{ rule: "FR-PRG-02", message: "Usulan ini tidak lebih ringan dari sesi aslinya." }];
-  const replaced = { ...original, kind, durationMin };
-  return checkPlacement([...others, replaced], [replaced], maxMinutes);
+  return fits ? [] : [{ rule: "FR-PRG-02", message: "Usulan ini tidak lebih ringan dari sesi aslinya." }];
 }
 
 export const violatedRules = (violations: Violation[]): RuleId[] => [...new Set(violations.map(({ rule }) => rule))];

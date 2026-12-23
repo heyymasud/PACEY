@@ -3,7 +3,7 @@ import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { ACTIVE_STATUSES } from "../program/inputs";
-import { mondayOf, weekdayOf } from "../program/week";
+import { mondayOf } from "../program/week";
 import type { SessionKind } from "../rules/program";
 import type { PlacedSession } from "../rules/session-change";
 import { addDays } from "../time";
@@ -24,12 +24,7 @@ export async function readContext(trx: Transaction<DB>, sessionId: string, now: 
   }));
   const session = sessions.find(({ id }) => id === sessionId);
   if (!session) throw new SessionNotFoundError();
-  const schedule = await trx.selectFrom("schedule_day").select(["weekday", "available", "max_minutes"]).execute();
-  const maxMinutes = (date: string) => {
-    const day = schedule.find(({ weekday }) => weekday === weekdayOf(date));
-    return day?.available ? day.max_minutes : 0;
-  };
-  return { today, monday, session, sessions, maxMinutes };
+  return { today, monday, session, sessions };
 }
 
 export type SessionContext = Awaited<ReturnType<typeof readContext>>;

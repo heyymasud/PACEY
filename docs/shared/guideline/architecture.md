@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.12 | 2026-12-23 | Geser dan ganti sesi tidak lagi memeriksa jadwal (BR-PRG-07, § 8.2) |
 | 1.11 | 2026-12-23 | Sprint 5: satu penilaian per sesi dari semua ride di harinya (migrasi 005k), siapa menulis apa di insight, `insight.write` menggantikan `insight.retry`, `push.send`, kontrak nyata insight/notifikasi/laporan (§ 3.3b, § 3.4, § 4.3, § 5, § 6, § 8) |
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
@@ -1335,7 +1336,7 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
 ```
 `fueling` null = hari istirahat; `carbs` null = hanya minum (<60 menit) atau kondisi medis; `km` null bila kecepatan belum diketahui. Sesi orang lain atau tidak ada → 404 `NOT_FOUND`. Cuaca ditambahkan di S6-02.
 
-`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": {…} }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "…dua sesi berat berurutan…" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05. Hari tujuan yang sudah berisi sesi **bertukar** hari dengannya. Yang dicek: minggu yang sama, belum lewat, belum ada ride di hari itu, jeda antar sesi berat termasuk hari di minggu tetangga (BR-PRG-02), dan ketersediaan hari (BR-PRG-09). Sesi yang sudah final → 409 `SESSION_STATE`.
+`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": {…} }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "…dua sesi berat berurutan…" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05. Hari tujuan yang sudah berisi sesi **bertukar** hari dengannya. Yang dicek: minggu yang sama, belum lewat, belum ada ride di hari itu, dan jeda antar sesi berat termasuk hari di minggu tetangga (BR-PRG-02). Jadwal (BR-PRG-09) tidak dicek: hari yang dipilih pengguna dianggap bisa (BR-PRG-07). Sesi yang sudah final → 409 `SESSION_STATE`.
 
 `POST /api/sessions/:id/replace` `{ "reason": "capek" | "waktu" | "nyeri" }` → 200 `{ "card": { "id": "91", "payload": { "from": {…}, "to": {…} } } }` — FR-PRG-07. Usulan dihitung `server/rules/session-change.ts`, selalu lebih ringan dari sesi asal. Usulan baru membuat usulan lama sesi itu `expired`. AI menyusul di S7-03 dengan validasi yang sama.
 

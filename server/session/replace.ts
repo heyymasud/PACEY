@@ -5,8 +5,8 @@ import { getNumberConfig } from "../config";
 import { getSystemDb, withUser } from "../db";
 import type { DB } from "../db/types";
 import { SESSION_LIBRARY } from "../rules/program";
-import { checkReplacement, proposeReplacement, type Replacement, type ReplaceReason, violatedRules } from "../rules/session-change";
-import { assertChangeable, isChangeable, lockForChange, readContext, type SessionContext } from "./context";
+import { checkReplacement, proposeReplacement, type ReplaceReason, violatedRules } from "../rules/session-change";
+import { assertChangeable, isChangeable, lockForChange, readContext } from "./context";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
 
 const TTL_KEY = "cht.card_ttl_h";
@@ -20,7 +20,6 @@ const payloadSchema = z.object({
 });
 export type ReplaceCard = { id: string; kind: "ganti"; payload: z.infer<typeof payloadSchema> };
 
-const check = ({ session, sessions, maxMinutes }: SessionContext, to: Replacement) => checkReplacement(session, to, sessions.filter(({ id }) => id !== session.id), maxMinutes);
 const pendingCards = (trx: Transaction<DB>, sessionId: string) => trx.selectFrom("action_card").select(["id", "payload"]).where("kind", "=", "ganti").where("status", "=", "pending").where(sql`payload->>'sessionId'`, "=", sessionId);
 
 export async function readPendingCard(trx: Transaction<DB>, sessionId: string, now: Date): Promise<ReplaceCard | null> {
@@ -37,7 +36,7 @@ export async function requestReplacement(userId: string, sessionId: string, reas
     assertChangeable(context);
     const { kind, durationMin } = context.session;
     const to = proposeReplacement(context.session, reason);
-    const violations = check(context, to);
+    const violations = checkReplacement(context.session, to);
     if (violations.length > 0) throw new RuleViolationError(violations);
     await trx.updateTable("action_card").set({ status: "expired" }).where("id", "in", pendingCards(trx, sessionId).clearSelect().select("id")).execute();
     const payload = { sessionId, from: { kind, durationMin }, to };
@@ -64,7 +63,7 @@ export async function decideCard(userId: string, cardId: string, decision: "acce
     // Program bisa berubah sejak usulan dibuat: periksa ulang terhadap keadaan sekarang.
     const context = await readContext(trx, sessionId, now).catch((error: unknown) => { if (error instanceof SessionNotFoundError) return null; throw error; });
     const stale = !context || !isChangeable(context) || context.session.kind !== from.kind || context.session.durationMin !== from.durationMin;
-    const rules = stale ? ["BR-PRG-14"] : violatedRules(check(context, to));
+    const rules = stale ? ["BR-PRG-14"] : violatedRules(checkReplacement(context.session, to));
     if (!context || rules.length > 0) {
       await close("invalid", rules);
       return { status: "invalid", rules };

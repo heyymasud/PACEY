@@ -54,9 +54,20 @@ test("FR-PRG-06: bertukar hari; original_date hanya diisi saat geser pertama", a
   expect(rows.find(({ id }) => id === idOf("25"))).toMatchObject({ date: "2026-12-24", original: "2026-12-25", status: "digeser" });
 });
 
-test("BR-PRG-07/09: hari tidak bisa, minggu lain, hari lewat, sesi lewat, dan hari yang sudah ada ride ditolak", async () => {
-  await expect(moveSession(userId, idOf("25"), "2026-12-27", NOW)).rejects.toMatchObject({ rules: ["BR-PRG-09"] });
-  await expect(moveSession(userId, idOf("26"), "2026-12-25", NOW)).rejects.toMatchObject({ rules: ["BR-PRG-09"] }); // 90 menit di hari 60
+test("BR-PRG-07: jadwal di Pengaturan tidak menahan geser ke hari pilihan pengguna", async () => {
+  await moveSession(userId, idOf("26"), "2026-12-25", NOW); // 90 menit di hari 60
+  await moveSession(userId, idOf("26"), "2026-12-27", NOW); // Minggu "tidak bisa"
+  expect((await read()).find(({ id }) => id === idOf("26"))).toMatchObject({ date: "2026-12-27", status: "digeser", duration_min: 90 });
+});
+
+test("BR-PRG-13: hari yang dimatikan di tengah minggu tidak menahan ganti sesi", async () => {
+  await saveSection("schedule", userId, { days: [60, 0, 60, 60, 60, 120, 0].map((m) => ({ available: m > 0, maxMinutes: m })), longRideWeekday: 5, rideTime: "05:30" });
+  const card = await requestReplacement(userId, idOf("22"), "capek", NOW);
+  expect(card.payload.to).toMatchObject({ kind: "pemulihan", durationMin: 45 });
+  expect(await decideCard(userId, card.id, "accept", NOW)).toMatchObject({ status: "accepted" });
+});
+
+test("BR-PRG-07: minggu lain, hari lewat, sesi lewat, dan hari yang sudah ada ride ditolak", async () => {
   await expect(moveSession(userId, idOf("25"), "2026-12-28", NOW)).rejects.toBeInstanceOf(SessionStateError);
   await expect(moveSession(userId, idOf("25"), "2026-12-21", NOW)).rejects.toBeInstanceOf(SessionStateError);
   await expect(moveSession(userId, idOf("21"), "2026-12-25", NOW)).rejects.toBeInstanceOf(SessionStateError);
