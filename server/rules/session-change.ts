@@ -1,4 +1,5 @@
 // Geser & ganti sesi oleh pengguna (BR-PRG-07, BR-PRG-14; arsitektur § 6.3). Fungsi murni.
+import { STEP_MIN } from "./program-constraints";
 import { type PlannedSession, type RuleId, SESSION_LIBRARY, type SessionKind, type Violation } from "./program-validate";
 
 /** Sesi aktif di sekitar minggu itu, termasuk hari terakhir minggu lalu dan hari pertama minggu depan. */
@@ -8,11 +9,10 @@ export type ReplaceReason = (typeof REPLACE_REASONS)[number];
 export type Replacement = Pick<PlannedSession, "kind" | "durationMin" | "zoneTarget" | "blocks"> & { explanation: string };
 
 const DAY_MS = 86_400_000;
-const STEP_MIN = 5;
 /** "Waktunya sempit": durasi dipangkas ke bagian ini. */
 const SHORT_SHARE = 0.6;
 
-const isHard = (kind: SessionKind) => SESSION_LIBRARY[kind].category === "berat";
+export const isHard = (kind: SessionKind) => SESSION_LIBRARY[kind].category === "berat";
 
 function hasConsecutiveHardDays(sessions: PlacedSession[]): boolean {
   const days = new Set(sessions.filter(({ kind }) => isHard(kind)).map(({ date }) => Date.parse(date) / DAY_MS));
@@ -24,8 +24,18 @@ export function checkPlacement(after: PlacedSession[]): Violation[] {
   return hasConsecutiveHardDays(after) ? [{ rule: "BR-PRG-02", message: "Jadinya dua sesi berat berurutan. Beri minimal satu hari santai atau istirahat di antaranya." }] : [];
 }
 
-const rest = (explanation: string): Replacement => ({ kind: "istirahat", durationMin: 0, zoneTarget: null, blocks: [], explanation });
-const easy = (kind: "pemulihan" | "endurance" | "ride_panjang", durationMin: number, explanation: string): Replacement => ({ kind, durationMin, zoneTarget: SESSION_LIBRARY[kind].zone, blocks: [], explanation });
+export const rest = (explanation: string): Replacement => ({ kind: "istirahat", durationMin: 0, zoneTarget: null, blocks: [], explanation });
+export const easy = (kind: "pemulihan" | "endurance" | "ride_panjang", durationMin: number, explanation: string): Replacement => ({ kind, durationMin, zoneTarget: SESSION_LIBRARY[kind].zone, blocks: [], explanation });
+
+/** Versi santai yang lebih singkat; sesi yang sudah paling singkat menjadi istirahat. */
+export function shorten({ kind, durationMin }: Pick<PlacedSession, "kind" | "durationMin">, share: number, explanation: string): Replacement {
+  const recovery = SESSION_LIBRARY.pemulihan;
+  const short = Math.round((durationMin * share) / STEP_MIN) * STEP_MIN;
+  if (kind === "ride_panjang" && short >= SESSION_LIBRARY.ride_panjang.min) return easy("ride_panjang", short, explanation);
+  if (short >= SESSION_LIBRARY.endurance.min) return easy("endurance", Math.min(short, SESSION_LIBRARY.endurance.max), explanation);
+  if (durationMin > recovery.min) return easy("pemulihan", Math.min(recovery.max, Math.max(recovery.min, short)), explanation);
+  return rest("Sesi ini sudah yang paling singkat. Istirahat saja, tidak perlu dikejar.");
+}
 
 /** Usulan pengganti; selalu lebih ringan dari sesi asli. */
 export function proposeReplacement({ kind, durationMin }: Pick<PlacedSession, "kind" | "durationMin">, reason: ReplaceReason): Replacement {
@@ -35,12 +45,7 @@ export function proposeReplacement({ kind, durationMin }: Pick<PlacedSession, "k
     if (kind === "pemulihan") return rest("Badanmu minta jeda. Istirahat penuh hari ini.");
     return easy("pemulihan", Math.min(recovery.max, durationMin), "Kayuh pelan saja supaya badan pulih. Tidak perlu dikejar di hari lain.");
   }
-  const short = Math.round((durationMin * SHORT_SHARE) / STEP_MIN) * STEP_MIN;
-  const explanation = "Versi singkat supaya tetap muat di waktumu.";
-  if (kind === "ride_panjang" && short >= SESSION_LIBRARY.ride_panjang.min) return easy("ride_panjang", short, explanation);
-  if (short >= SESSION_LIBRARY.endurance.min) return easy("endurance", short, explanation);
-  if (durationMin > recovery.min) return easy("pemulihan", Math.max(recovery.min, short), explanation);
-  return rest("Sesi ini sudah yang paling singkat. Istirahat saja, tidak perlu dikejar.");
+  return shorten({ kind, durationMin }, SHORT_SHARE, "Versi singkat supaya tetap muat di waktumu.");
 }
 
 /** BR-PRG-14: pengganti sesuai pustaka dan tidak lebih berat. Tanggalnya tetap dan tidak pernah berat, jadi penempatannya tidak bisa menjadi lebih buruk. */

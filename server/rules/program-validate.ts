@@ -4,7 +4,7 @@ import type { Constraints, ProgramConfig } from "./program-constraints";
 export type SessionKind = "istirahat" | "pemulihan" | "endurance" | "ride_panjang" | "tempo" | "interval";
 export type Block = { minutes: number; zone: 3 | 4 };
 export type PlannedSession = { weekday: number; kind: SessionKind; durationMin: number; zoneTarget: number | null; blocks: Block[] };
-export type RuleId = "BR-PRG-01" | "BR-PRG-02" | "BR-PRG-03" | "BR-PRG-08" | "BR-PRG-09" | "BR-PRG-10" | "BR-PRG-12" | "BR-PRG-16" | "FR-PRG-02";
+export type RuleId = "BR-PRG-01" | "BR-PRG-02" | "BR-PRG-03" | "BR-PRG-08" | "BR-PRG-09" | "BR-PRG-10" | "BR-PRG-12" | "BR-PRG-16" | "BR-SAF-01" | "BR-SAF-04" | "FR-PRG-02";
 export type Violation = { rule: RuleId; message: string };
 
 /** Pustaka sesi (PRD § 8.3, FR-PRG-02). Ride panjang dibatasi `longRideMaxMin`, bukan `max`. */

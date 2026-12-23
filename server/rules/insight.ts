@@ -21,6 +21,8 @@ export type InsightFacts = {
   /** Semua ride sepeda di hari itu, urut waktu. */
   day: DayRide[];
   similar: SimilarRide | null;
+  /** Hari itu pengguna memilih "tetap jalankan sesi asli" (EC-SAF-01). Hanya untuk catatan mesin aturan, tidak dikirim ke AI. */
+  overrodeAlert?: boolean;
 };
 export type InsightText = { assessment: string; good: string; improve: string; comparison: string | null };
 
@@ -65,6 +67,7 @@ export function describeNotes(facts: InsightFacts): string[] {
     session?.kind === "ride_panjang" && session.durationOk && longestGap >= SHORT_BREAK_MIN && "Total waktunya terpenuhi. Kalau sempat, sekali jalan lebih melatih daya tahan daripada dipecah.",
     flags.includes("lonjakan_ditoleransi") && "Ada lonjakan singkat di atas zona, wajar di tanjakan, jadi tidak dihitung. Tipsnya: pindah ke gigi ringan sebelum menanjak.",
     flags.includes("panas") && "Cuacanya panas. Panas menaikkan detak jantung walau usahamu sama.",
+    facts.overrodeAlert && "Kamu menjalani sesi asli walau ada peringatan lelah. Perhatikan badanmu besok.",
     flags.includes("beban_lebih") && "Bebannya jauh di atas rencana hari itu. Ambil sesi berikutnya dengan santai.",
   ].filter((note): note is string => typeof note === "string");
 }
