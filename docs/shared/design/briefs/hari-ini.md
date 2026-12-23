@@ -23,6 +23,7 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 7. **Tren 6 minggu**: garis Kebugaran, angka sekarang, dan perubahannya; Kesegaran di bawahnya. Grafik SVG sederhana, punya ringkasan teks.
 8. **Ride terakhir** (5): tanggal, durasi, jarak, beban; tiap baris membuka intervals.icu. Label kepatuhan baru ada di S5.
 9. Kaki: "Terakhir sinkron 05.10" + tombol **Sync sekarang** + tautan intervals.icu.
+10. (S4) Sesi hari ini punya tombol "Lihat rencana ride"; setiap baris sesi di "Minggu ini" membuka `/sesi/[id]` ([brief Sesi](sesi.md)).
 
 - Desktop: kolom baca yang sama, bidang data berdampingan.
 - **Oranye** hanya untuk "Hubungkan intervals.icu" saat belum terhubung. Selain itu layar ini tidak punya aksi utama, jadi tidak ada oranye.

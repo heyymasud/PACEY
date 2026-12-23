@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.6 |
+| Versi dokumen | 1.8 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -21,6 +21,7 @@ type: guideline
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
 | 1.1 | 2026-12-21 | Hasil audit konsistensi (PRD naik ke v1.2). Diperbaiki: role & grant SQL (000_roles, default privileges, pg-boss, tabel better-auth), `admin_list_users()` dimiliki `app_system`, routing webhook lewat worker, sign-up dinonaktifkan + `create-owner` + penerimaan undangan, contoh API yang melanggar BR-INS-05/BR-FUE-01, rumus beban mingguan, urutan aturan kepatuhan, fase & minggu program (tanpa fase `pemulihan`, kalibrasi tanpa `week_in_cycle`, minggu pertama parsial), siklus hidup sesi + `replaces_session_id`, kedaluwarsa kartu aksi, alur kunci/buka, evaluasi ulang keselamatan, algoritma usulan zona (§ 3.3g), sumber heat index aktivitas, jam gowes pasti, jendela polling + Sync sekarang + polling cadangan OAuth, perpindahan API key → OAuth, endpoint onboarding/skrining/riwayat chat/laporan mingguan, pemetaan label tampilan, seed config tambahan (R0 & R1), job R1 |
 | 1.3 | 2026-12-22 | S0-09: VPS dipakai bersama app lain (livechat) — reverse proxy = **nginx host** yang sudah ada + certbot (bukan Caddy); `web` di `127.0.0.1:3100`; VPS 3,8 GB / 1 vCPU + swap 2 GB; domain `pacey.web.id` |
+| 1.8 | 2026-12-23 | Sprint 4: fueling & tabel cairan (§ 3.3e, migrasi 005h), kontrak nyata sesi/geser/ganti/kartu (§ 8.2) dan stok fueling (§ 8.6); OQ-06 & OQ-08 ditutup |
 | 1.7 | 2026-12-22 | Sprint 3: `server/ai` lewat combo 9Router tiga penyedia, konteks program yang dikirim (§ 3.4), susun ulang & kunci pada `weekly.plan` (§ 2.3, § 3.3c), `tick` berbasis keadaan (§ 5), bentuk nyata `GET /api/today` (§ 8.2), langkah onboarding 8 = program (§ 8.6), grafik SVG tanpa Recharts (§ 1.3), migrasi 005e & 005f |
 | 1.6 | 2026-12-22 | Sprint 2: dataset & endpoint BMKG (§ 4.2, migrasi 005c), aturan program yang dirinci saat implementasi + `prg.load_per_hour` & `prg.long_ride` (§ 3.3c, migrasi 005d), langkah onboarding & `/api/settings` (§ 8.6), gerbang halaman `proxy.ts`, layar skrining di dalam `_pages/onboarding` |
 | 1.5 | 2026-12-22 | Ride yang dihitung ulang intervals.icu diproses lagi (`analyzed` > `processed_at`) dan ride yang dihapus di sana ikut dihapus setelah API menjawab 404; rekonsiliasi memeriksa 42 hari; webhook wellness & sport settings ternyata tersedia |
@@ -345,7 +346,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 
 **d. Keselamatan (`safety.ts`).** `evaluateDay(wellness30d, checkinToday, rpeSantaiYesterday, formToday, alerts14d)` → level sesuai BR-SAF-01/02. Sinyal yang datanya tidak ada tidak dievaluasi (EC-DAT-07, BR-DAT-03). Baseline resting HR = rata-rata `saf.rhr_baseline_days` (30) hari; "berturut" = `saf.consecutive_days` (2). Setiap hari dengan ≥1 sinyal menyimpan baris `safety_alert` (sinyal tercatat di `signals`); aturan "1 sinyal bertahan ≥3 hari" dan "Istirahat >7 hari → sarankan dokter" (AC-SAF-04) dihitung dari baris `safety_alert` 14 hari terakhir. `detectRedFlag(text)` → pencocokan kata/frasa bahasa Indonesia & Inggris (contoh: "nyeri dada", "pingsan", "berdebar", "sesak napas"; **daftar lengkap = seed 005** `saf.red_flag_terms`). Detektor ini **berjalan sebelum LLM** di setiap pesan chat (EC-CHT-02), sehingga tidak bergantung pada kualitas model gratis. Positif palsu diterima (lebih aman); pengguna dapat membuka kunci lewat konfirmasi izin dokter (EC-SAF-02).
 
-**e. Fueling (`fueling.ts`).** Deterministik penuh: level (BR-FUE-01/02) + durasi rencana → target g/jam & total. Batas level Standar inklusif: durasi < 60 menit → hanya minum; 60 ≤ durasi ≤ 120 → 30 g/jam; > 120 → 60 g/jam → item dari stok pengguna (atau daftar default, EC-FUE-01) yang lolos filter pantangan (BR-FUE-05) → jadwal per menit → konversi km memakai median kecepatan rata-rata 5 ride terakhir dengan jenis sesi sama (EC-FUE-02: tanpa data → menit saja). Saran cairan & elektrolit memakai tabel `config_value` `fue.fluid_table` — **nilai belum ditetapkan (OQ-06 PRD)**; sampai ditetapkan, kartu hanya menampilkan "minum sedikit-sedikit tiap 15–20 menit" tanpa angka ml. LLM hanya menerima hasil fueling sebagai fakta untuk diubah menjadi kalimat.
+**e. Fueling (`fueling.ts`).** Deterministik penuh: level (BR-FUE-01/02) + durasi rencana → target g/jam & total. Batas level Standar inklusif: durasi < 60 menit → hanya minum; 60 ≤ durasi ≤ 120 → 30 g/jam; > 120 → 60 g/jam → item dari stok pengguna (atau daftar default, EC-FUE-01) yang lolos filter pantangan (BR-FUE-05) → jadwal per menit → konversi km memakai median kecepatan rata-rata 5 ride terakhir dengan jenis sesi sama (EC-FUE-02: tanpa data → menit saja). Saran cairan & elektrolit memakai tabel `config_value` `fue.fluid_table` (jeda teguk, ml/jam, batas heat index; bila null, kartu tanpa angka ml). Heat index selalu null sampai S6-02. "Jenis sesi sama" = ride pada tanggal yang punya sesi sejenis, sampai `session_assessment` ada (S5-02). Item tanpa tag `bahan_tunggal` tidak ditawarkan ke pengguna dengan alergi, vegetarian, atau pantangan; item sendiri diberi tag `aman:<pantangan>` saat pengguna mengecek label, jadi pantangan baru otomatis menggugurkannya. Kondisi medis: tanpa angka karbo maupun ml. LLM hanya menerima hasil fueling sebagai fakta untuk diubah menjadi kalimat.
 
 **f. Cuaca (`weather.ts`).** Heat index dihitung dengan regresi Rothfusz NWS dari suhu & kelembapan (dengan penyesuaian NWS untuk kelembapan rendah/tinggi), dalam °C. Band BR-WEA-01 & urutan alternatif BR-WEA-02. **Heat index aktivitas** (`activity.heat_index_c`, untuk BR-INS-04): saat `activity.process`, ambil slot prakiraan BMKG yang paling dekat dengan `start_at` dari `weather_snapshot.forecast` kelurahan pengguna (snapshot menyimpan slot hingga 24 jam ke belakang, § 4.2); tidak ada slot dalam ±3 jam → null, BR-INS-04 tidak berlaku.
 
@@ -525,8 +526,8 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `chat_message` | `id`, `user_id`, `role` (user/assistant), `content`, `context_activity_id`, `model`, `created_at`, `summarized_at` | FR-CHT-01, FR-INS-05, BR-ADM-04 |
 | `action_card` | `id`, `user_id`, `chat_message_id` null, `kind`, `payload` jsonb, `status` (pending/accepted/rejected/invalid/expired), `validation` jsonb, `created_at`, `decided_at` | FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-CHT-02 |
 | `memory` | `id`, `user_id`, `category` (cedera/preferensi/jadwal/event/sepeda_perangkat/ringkasan), `content`, `source` (chat/insight), `created_at`, `updated_at`, `deleted_at` | FR-CHT-04, FR-CHT-05, BR-CHT-05 |
-| `fuel_item` | `id`, `owner_user_id` null (= daftar terkurasi), `name`, `kind` (makanan/produk), `carb_g_per_portion`, `portion_desc`, `tags` text[] (hewani, kacang, gluten, …), `source` (tkpi/label/pengguna) | FR-FUE-04, FR-FUE-05, BR-FUE-03 — **isi daftar terkurasi belum ada (OQ-08 PRD)** |
-| `fuel_stock` | PK(`user_id`,`fuel_item_id`) | FR-FUE-05 |
+| `fuel_item` | `id`, `owner_user_id` null (= daftar terkurasi), `name`, `kind` (makanan/produk), `carb_g_per_portion`, `portion_desc`, `tags` text[] (hewani, kacang, gluten, …), `source` (tkpi/label/pengguna), `source_ref` (kode TKPI/barcode) | FR-FUE-04, FR-FUE-05, BR-FUE-03 — isi: [daftar fueling](../requirement/fuel-items.md) |
+| `fuel_stock` | PK(`user_id`,`fuel_item_id`), `added_at` (terbaru dipakai lebih dulu) | FR-FUE-05 |
 | `weather_snapshot` | `adm4_code` PK, `lat`, `lon`, `forecast` jsonb, `fetched_at` | FR-WEA-01 (tidak ber-RLS: bukan data pribadi) |
 | `aqi_snapshot` | `geo_key` PK, `hourly` jsonb, `fetched_at` | FR-WEA-02 (tanpa RLS) |
 | `notification` | `id`, `user_id`, `kind`, `title`, `body`, `url`, `push_status` (tidak_ada/terkirim/gagal), `created_at`, `read_at` | FR-NTF-02 |
@@ -1041,7 +1042,7 @@ insert into config_value (key, value, description) values
  ('saf.persist_days_orange',      '3',     'BR-SAF-02'),
  ('saf.see_doctor_after_days',    '7',     'BR-SAF-02'),
  ('saf.red_flag_terms',           '["nyeri dada","dada sakit","dada sesak","sakit dada","pingsan","mau pingsan","hampir pingsan","berdebar","jantung tidak teratur","sesak napas","chest pain","fainted","palpitations"]', 'BR-SAF-03 detektor sebelum LLM'),
- ('fue.fluid_table',              'null',  'BR-FUE-04/07 — BELUM DITETAPKAN (OQ-06)'),
+ ('fue.fluid_table',              'null',  'BR-FUE-04/07 — diisi 005h'),
  ('wea.evening_notify_time',      '"19:30"','FR-WEA-04 — sementara, OQ-19'),
  ('ntf.inactive_days',            '5',     'BR-NTF-02'),
  ('ntf.inactive_repeat_days',     '3',     'BR-NTF-02 jarak minimal antar pengingat'),
@@ -1116,11 +1117,12 @@ insert into config_value (key, value, description) values
  ('prg.long_ride',     '{"start_min":90,"growth_ratio":1.1}', 'PRD § 8.3 ride panjang naik bertahap: maks start_min, atau ride terpanjang 4 minggu terakhir x growth_ratio');
 ```
 
-### 005e_onboarding_program.sql, 005f_hr_estimate.sql & 005g_ai_model.sql
+### 005e_onboarding_program.sql, 005f_hr_estimate.sql, 005g_ai_model.sql & 005h_fueling.sql
 
 - `005e`: onboarding menjadi 9 langkah; akun yang sudah selesai digeser dari `onboarding_step` 9 ke 10. FORCE RLS `athlete` dilonggarkan hanya di dalam transaksi migrasi.
 - `005f`: `hr.estimate`, rumus zona HR sementara dari usia (BR-PRG-16, T3).
 - `005g`: `ai.model.program|insight|chat` = combo `pacey`; `ai.model.summary` tetap kosong sampai R1.
+- `005h`: `fuel_item.source_ref`, `fuel_stock.added_at`, 19 item terkurasi, nilai `fue.fluid_table`.
 
 ### 006_r1.sql (dijalankan saat R1)
 
@@ -1305,18 +1307,28 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
 `GET /api/sessions/:id` — kartu Sebelum ride, FR-PRG-05, FR-FUE-01, FR-FUE-02
 ```json
 {
-  "id": 812, "kind": "endurance", "durationMin": 60, "zoneTarget": 2, "hrRange": [118, 135],
-  "explanation": "Membangun fondasi aerobik…",
-  "fueling": { "level": "standar", "carbPerHourG": 30, "totalCarbG": 30, "lines": ["Menit 30: 1 pisang (±25 g)", "Minum sedikit tiap 15–20 menit"], "byKm": false },
-  "preRideMeal": "1–2 jam sebelum: roti + pisang", "weather": { "...": "..." }
+  "session": { "id": "812", "date": "2026-12-23", "kind": "endurance", "durationMin": 90, "...": "bentuk sesi di GET /api/today" },
+  "hrEstimated": false, "canChange": true,
+  "fueling": {
+    "plan": {
+      "carbs": { "gPerHour": 30, "isMaximum": false, "totalG": 45, "plannedG": 42, "usesDefaults": true,
+        "stops": [{ "minute": 30, "km": 10, "itemId": "1", "name": "Pisang ambon", "portionDesc": "1 buah sedang", "portions": 2 }],
+        "carry": [{ "itemId": "1", "name": "Pisang ambon", "portionDesc": "1 buah sedang", "portions": 2, "alternatives": [{ "id": "3", "name": "Madu" }] }] },
+      "medical": false, "drink": { "sipEveryMin": [15, 20], "mlPerHour": [400, 800], "hot": false }
+    },
+    "preRide": { "kind": "camilan", "ideas": ["Pisang ambon"] }
+  },
+  "moveOptions": [{ "date": "2026-12-24", "swapKind": "tempo" }],
+  "card": null
 }
 ```
+`fueling` null = hari istirahat; `carbs` null = hanya minum (<60 menit) atau kondisi medis; `km` null bila kecepatan belum diketahui. Sesi orang lain atau tidak ada → 404 `NOT_FOUND`. Cuaca ditambahkan di S6-02.
 
-`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": {…} }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "Dua sesi berat berurutan" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05
+`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": {…} }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "…dua sesi berat berurutan…" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05. Hari tujuan yang sudah berisi sesi **bertukar** hari dengannya. Yang dicek: minggu yang sama, belum lewat, belum ada ride di hari itu, jeda antar sesi berat termasuk hari di minggu tetangga (BR-PRG-02), dan ketersediaan hari (BR-PRG-09). Sesi yang sudah final → 409 `SESSION_STATE`.
 
-`POST /api/sessions/:id/replace` `{ "reason": "lutut pegal" }` → 200 `{ "card": { "id": 91, "kind": "ganti", "payload": {…} } }` — FR-PRG-07
+`POST /api/sessions/:id/replace` `{ "reason": "capek" | "waktu" | "nyeri" }` → 200 `{ "card": { "id": "91", "payload": { "from": {…}, "to": {…} } } }` — FR-PRG-07. Usulan dihitung `server/rules/session-change.ts`, selalu lebih ringan dari sesi asal. Usulan baru membuat usulan lama sesi itu `expired`. AI menyusul di S7-03 dengan validasi yang sama.
 
-`POST /api/action-cards/:id/decide` `{ "decision": "accept" | "reject" }` → 200 `{ "status": "accepted" }` / 409 bila bukan `pending` / 200 `{ "status": "invalid", "rules": ["BR-PRG-09"] }` bila tidak lagi lolos validasi — FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-PRG-14
+`POST /api/action-cards/:id/decide` `{ "decision": "accept" | "reject" }` → 200 `{ "status": "accepted", "sessionId": "830" }` / `{ "status": "rejected" }` / 409 bila bukan `pending` / 200 `{ "status": "invalid", "rules": ["BR-PRG-14"] }` bila sesinya sudah berubah atau tidak lagi lolos validasi — FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-PRG-14
 
 `POST /api/pause` `{ "reason": "demam" }`, `POST /api/pause/resume` — FR-PRG-09, BR-PRG-08
 
@@ -1380,7 +1392,7 @@ event: red_flag     data: {"emergency":["112","119"]}            (menggantikan s
 `GET /api/settings` → semua bagian sekaligus + status koneksi, skrining, kunci; `PUT /api/settings/{profile|schedule|device|goals|language|tone}` → simpan satu bagian — FR-ONB-12, FR-ONB-02, FR-CHT-08 (perubahan berlaku minggu depan — BR-PRG-13). `PUT …/profile` menyalin `wilayah.timezone` ke `athlete.timezone` (BR-NTF-03); `ride_time` divalidasi kelipatan 30 menit (FR-ONB-08).
 
 Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `psql` sebagai `app_owner` melalui SSH tunnel.
-`GET /api/fuel/items?q=pisang`, `POST /api/fuel/items` `{ "name": "Gel X", "carbGPerPortion": 22, "portionDesc": "1 sachet" }`, `PUT /api/fuel/stock` `{ "itemIds": [3, 9, 41] }` — FR-FUE-04, FR-FUE-05
+`GET /api/fuel/items` → `{ "items": […], "hiddenCount": 4, "needs": ["kacang"], "medical": false }` (pencarian disaring di layar), `POST /api/fuel/items` `{ "name": "Gel X", "carbGPerPortion": 22, "portionDesc": "1 sachet", "labelChecked": true }` → 201 dan langsung masuk stok, `PUT /api/fuel/stock` `{ "itemIds": ["3", "9"] }` (daftar utuh), `POST /api/fuel/stock/swap` `{ "fromId": "3", "toId": "9" }` (ganti item) — FR-FUE-04, FR-FUE-05
 `POST /api/push/subscribe` `{ "endpoint": "…", "keys": { "p256dh": "…", "auth": "…" } }` — FR-NTF-01
 `GET /api/notifications`, `POST /api/notifications/:id/read` — FR-NTF-02
 `GET /api/wilayah?q=menteng` — pencarian kelurahan untuk FR-ONB-05
@@ -1477,8 +1489,6 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 
 | OQ PRD | Dampak ke arsitektur | Penanganan sementara |
 |---|---|---|
-| OQ-06 | `fue.fluid_table` null | Kartu fueling tanpa angka ml (§ 3.3e) |
-| OQ-08 | Tabel `fuel_item` terkurasi kosong | Wajib diisi sebelum R0 dipakai; tanpa itu fueling hanya memakai item pengguna |
 | OQ-09 | `questionnaire_version` & teks skrining | R0 boleh memakai draf pemilik; teks final + dokter sebelum R1 |
 | OQ-19 | `wea.evening_notify_time` = 19.30 sementara | Ubah di config |
 | Penyimpanan backup di luar VPS | § 9.3 | Ditentukan saat setup server |
@@ -1509,4 +1519,4 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 | § 9 Infrastruktur | NFR-REL-*, OQ-11, OQ-12 |
 | § 10 Keamanan | NFR-SEC-*, NFR-PRV-*, BR-ADM-*, C8 |
 | § 11 Skalabilitas | C2, NFR-PRF-*, NFR-CST-01, § 20 Roadmap |
-| § 12 Belum ditetapkan | § 21 OQ-06, OQ-08, OQ-09, OQ-19 |
+| § 12 Belum ditetapkan | § 21 OQ-09, OQ-19 |

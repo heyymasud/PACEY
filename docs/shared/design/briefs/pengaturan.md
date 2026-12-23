@@ -23,6 +23,7 @@ Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Ope
 - Bahasa: Indonesia; Inggris tampil nonaktif "menyusul". Nada: Santai; Formal & Tegas tampil nonaktif "menyusul" (R1).
 - Program terkunci → banner di paling atas berisi kotak centang izin dokter, sama dengan onboarding.
 - Koneksi: status + ride terakhir + "Cek koneksi"; form API key bila belum terhubung atau terputus. Putus koneksi = R1.
+- Tautan "Stok fueling saya" ([brief](stok-fueling.md), S4).
 - Paling bawah: Keluar, tautan kebijakan privasi.
 
 ## 4. State

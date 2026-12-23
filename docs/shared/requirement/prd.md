@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.5 |
+| Versi dokumen | 1.6 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.6 | 2026-12-23 | Keputusan pemilik (Sprint 4): OQ-06 dan OQ-08 ditutup ([daftar fueling](fuel-items.md)); saran minum menyebut kisaran 400–800 ml/jam sebagai perkiraan (BR-FUE-04); usulan ganti sesi dari mesin aturan sampai Coach dibangun (FR-PRG-07); item yang bahannya tidak pasti disembunyikan dari pengguna dengan alergi/pantangan (BR-FUE-05) |
 | 1.5 | 2026-12-22 | Keputusan pemilik (Sprint 3): minggu pemulihan tanpa sesi berat (BR-PRG-04); zona HR sementara dari usia = 208 − 0,7 × usia dengan batas 60/70/80/90/100% (BR-PRG-16, angka awal T3); program pertama disusun setelah tombol ditekan, bukan otomatis (FR-ONB-10); AI R0 memakai tiga penyedia gratis berurutan: Groq, Google Gemini, OpenRouter |
 | 1.4 | 2026-12-22 | Brief onboarding disetujui pemilik: usia <18 ditolak sampai R2 (FR-ONB-05); mengisi ulang skrining tidak membuka kunci, dan penanda kondisi medis = pertanyaan jantung/tekanan darah atau penyakit kronis/obat, draf sampai ditinjau dokter (BR-SAF-08, OQ-09) |
 | 1.3 | 2026-12-22 | Keputusan pemilik: putus koneksi intervals.icu tidak lagi menghapus data otomatis (BR-ADM-03). Kebijakan privasi `/privasi` dimajukan ke R0 untuk pengajuan OAuth (S0-02); persetujuan eksplisit tetap R1 (FR-ONB-14). EC-DAT-08/09 ditambahkan; C2 dikoreksi |
@@ -261,7 +262,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-PRG-04 | Penjelasan "kenapa" untuk program mingguan dan tiap sesi | Must | R0 |
 | FR-PRG-05 | Kartu "Sebelum ride": jenis sesi, durasi, rentang HR target (bpm), rencana fueling (FR-FUE-01), saran makan (FR-FUE-02), cuaca | Must | R0 |
 | FR-PRG-06 | Geser sesi ke hari lain dalam minggu yang sama, dengan validasi BR-PRG-07 | Must | R0 |
-| FR-PRG-07 | Minta coach "ganti sesi ini" (lewat tombol atau chat) | Must | R0 |
+| FR-PRG-07 | Minta coach "ganti sesi ini" (lewat tombol atau chat). Sampai Coach dibangun (S7-03), tombol memakai mesin aturan dari alasan: capek, waktu sempit, nyeri | Must | R0 |
 | FR-PRG-08 | Penyesuaian harian otomatis untuk: sesi terlewat (BR-PRG-05), ride bebas berat (BR-PRG-06), sinyal keselamatan (BR-SAF-01…03), cuaca (BR-WEA-01) — dengan pemberitahuan & penjelasan | Must | R0 |
 | FR-PRG-09 | Mode jeda (sakit/cedera) dan melanjutkan program dengan beban diturunkan (BR-PRG-08) | Must | R0 |
 | FR-PRG-10 | Ride bebas dihitung bebannya dan dapat memengaruhi program | Must | R0 |
@@ -286,7 +287,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-FUE-01 | Rencana fueling selama ride per **menit dan km** (km dari kecepatan rata-rata pengguna), dibuat mudah diingat, memakai Stok fueling saya | Must | R0 |
 | FR-FUE-02 | Saran makan sebelum ride sesuai jam gowes | Must | R0 |
 | FR-FUE-03 | Evaluasi fueling umum (dari durasi, intensitas, cuaca; tanpa input) + saran makan recovery | Must | R0 |
-| FR-FUE-04 | Tabel gizi terkurasi: makanan lokal + produk olahraga (isi: OQ-08) | Must | R0 |
+| FR-FUE-04 | Tabel gizi terkurasi: makanan lokal + produk olahraga (isi: [daftar fueling](fuel-items.md)) | Must | R0 |
 | FR-FUE-05 | Stok fueling saya: pilih dari daftar terkurasi, tambah item sendiri (nama + gram karbo dari label), ganti rekomendasi dengan item sejenis berkarbo setara | Must | R0 |
 | FR-FUE-06 | Level fueling Standar (R0); level Terlatih diusulkan coach & disetujui pengguna (R1) | Must | R0/R1 |
 | FR-FUE-07 | Penyesuaian cairan & elektrolit saat panas | Must | R0 |
@@ -434,7 +435,7 @@ Plus: penanda keterbatasan data (FR-INS-07), tombol rasa ride (FR-INS-04), 👍/
 2. Hitung target karbo per jam dan total.
 3. Ubah ke item dari Stok fueling saya (atau daftar terkurasi bila stok kosong) dengan gram karbo dari tabel/label (BR-FUE-03).
 4. Jadwalkan per menit, lalu konversi ke km dengan kecepatan rata-rata pengguna pada jenis sesi serupa.
-5. Tambahkan saran cairan (BR-FUE-04, OQ-06) dan elektrolit saat panas (BR-FUE-07).
+5. Tambahkan saran cairan (BR-FUE-04) dan elektrolit saat panas (BR-FUE-07).
 6. Tulis dalam kalimat mudah diingat (mis. "minum tiap 15 menit, 1 pisang di menit ke-45 / ±km 18").
 
 ### 8.6 Level keselamatan
@@ -502,10 +503,10 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-FUE-01 | Level **Standar** (default): ride <60 menit → cukup minum; 60–120 menit → ±30 g karbo/jam; >120 menit → maks 60 g/jam |
 | BR-FUE-02 | Level **Terlatih** (R1): ride >150 menit → maks ±90 g/jam dengan campuran glukosa:fruktosa. Dibuka bila CTL ≥ ambang **dan** sudah ≥N ride >150 menit (ambang & N: T3). Kenaikan level = usulan coach + persetujuan pengguna |
 | BR-FUE-03 | Nilai gizi **hanya** dari tabel terkurasi atau item yang diisi pengguna dari label. AI **dilarang** menyebut angka gizi lain |
-| BR-FUE-04 | Saran cairan tanpa angka baku ml/jam; diperkirakan dari durasi + cuaca (rumus/tabel: OQ-06) dengan prinsip kehilangan berat akibat keringat ≤2% (ACSM) |
-| BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna |
-| BR-FUE-06 | Pengguna dengan kondisi medis dari skrining (mis. diabetes) hanya menerima saran umum + rujukan dokter/ahli gizi; tanpa angka karbo spesifik |
-| BR-FUE-07 | Heat index ≥32°C → saran cairan & elektrolit dinaikkan (besaran: bagian dari OQ-06) |
+| BR-FUE-04 | Saran cairan: beberapa teguk tiap 15–20 menit, dengan kisaran 400–800 ml/jam yang disebut sebagai **perkiraan** (titik awal ACSM 2007 untuk pelari maraton), ikuti rasa haus dan jangan dipaksa; prinsip kehilangan berat akibat keringat ≤2%. Nilai: `fue.fluid_table` (T3) |
+| BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna. Bahan yang tidak pasti dianggap tidak aman: item itu tidak ditawarkan ke pengguna dengan alergi, vegetarian, atau pantangan; item sendiri dipakai hanya setelah pengguna mencentang sudah mengecek labelnya |
+| BR-FUE-06 | Pengguna dengan kondisi medis dari skrining (mis. diabetes) hanya menerima saran umum + rujukan dokter/ahli gizi; tanpa angka karbo dan ml |
+| BR-FUE-07 | Heat index ≥32°C → minum lebih sering, dekati batas atas kisaran, dan pakai minuman elektrolit |
 
 ### 9.4 CHT — Chat
 
@@ -648,7 +649,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | intervals.icu API | Aktivitas & streams, wellness, metrik, zona | API Terms (berlaku 31 Des 2026): komersial & AI boleh; AI wajib diungkap; multi-user OAuth; tanpa biaya saat ini |
 | BMKG prakiraan cuaca | Prakiraan 3 hari / 3 jam per kelurahan | Gratis, wajib atribusi; izin komersial belum jelas (OQ-16) |
 | Open-Meteo Air Quality | US AQI | Gratis non-komersial (±10.000 panggilan/hari), CC BY 4.0; komersial berbayar |
-| Tabel gizi terkurasi | Gram karbo per porsi makanan lokal & produk olahraga | Dikurasi tim; sumber kandidat: OQ-08 |
+| Tabel gizi terkurasi | Gram karbo per porsi makanan lokal & produk olahraga | [Daftar fueling](fuel-items.md): TKPI + label produk |
 | Item fueling pengguna | Nama + gram karbo dari label | Diisi pengguna |
 | LLM via 9Router | Insight, program, chat, memori | R0 model gratis; sebelum R1 model berbayar tanpa pelatihan data (arsitektur § 3.4) |
 
@@ -837,9 +838,9 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | ~~OQ-03~~ | ~~Besaran penurunan beban minggu pemulihan~~ — **Selesai 2026-12-21:** 60% (angka awal T3) | BR-PRG-04 | — |
 | ~~OQ-04~~ | ~~Penurunan beban setelah mode jeda~~ — **Selesai 2026-12-21:** 80% / 60% / 50% untuk jeda ≤7 / 8–14 / >14 hari (angka awal T3) | BR-PRG-08 | — |
 | ~~OQ-05~~ | ~~Lama fase fondasi & bangun~~ — **Selesai 2026-12-21:** 4 + 4 minggu, lalu siklus bangun berulang (angka awal T3) | BR-PRG-11 | — |
-| OQ-06 | Rumus/tabel saran cairan & elektrolit (durasi × cuaca) | BR-FUE-04/07 | Sebelum build R0 |
+| ~~OQ-06~~ | ~~Rumus/tabel saran cairan & elektrolit~~ — **Selesai 2026-12-23:** kisaran 400–800 ml/jam sebagai perkiraan; heat index ≥32°C ke batas atas + elektrolit ([sumber](fuel-items.md)) | BR-FUE-04/07 | — |
 | ~~OQ-07~~ | ~~Frekuensi polling wellness~~ — **Selesai 2026-12-21:** 2× sebelum jam gowes (−60 menit, ulang +2 jam bila belum masuk) + saat app dibuka maks 1×/30 menit | FR-DAT-02, NFR-API-01 | — |
-| OQ-08 | Isi tabel gizi terkurasi & daftar produk fueling; sumber kandidat: Tabel Komposisi Pangan Indonesia (TKPI) + label produk (T4) | FR-FUE-04 | Sebelum build R0 |
+| ~~OQ-08~~ | ~~Isi tabel gizi terkurasi~~ — **Selesai 2026-12-23:** 13 makanan TKPI + 6 produk dari label ([daftar](fuel-items.md)) | FR-FUE-04 | — |
 | OQ-09 | Teks final kuesioner skrining + dokter peninjau (T5) | BR-SAF-08 | Sebelum R1 |
 | ~~OQ-10~~ | ~~Model AI, biaya, kuota (T2)~~ — **Selesai 2026-12-21:** gateway 9Router; R0 model gratis; sebelum R1 wajib model berbayar tanpa pelatihan data; anggaran $2/pengguna/bulan & kuota 20 pesan/hari (angka awal) | NFR-CST-01, BR-CHT-03 | — |
 | ~~OQ-11~~ | ~~Stack, hosting, lokasi data (T1)~~ — **Selesai 2026-12-21:** Next.js full-stack TypeScript + PostgreSQL 16 + worker, Docker Compose di VPS Hostinger Indonesia | NFR, UU PDP | — |

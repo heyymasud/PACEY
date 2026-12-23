@@ -49,7 +49,7 @@ Mesin aturan deterministik memegang semua angka keselamatan, kepatuhan, dan fuel
 
 ## Evidence on Hand
 
-Belum ada testimoni, data pengguna, atau aset visual. Jangan mengarang testimoni, angka pengguna, atau klaim medis. Rujukan nutrisi: TKPI dan label produk (daftar terkurasi belum ada, OQ-08).
+Belum ada testimoni, data pengguna, atau aset visual. Jangan mengarang testimoni, angka pengguna, atau klaim medis. Rujukan nutrisi: TKPI dan label produk (daftar: `docs/shared/requirement/fuel-items.md`).
 
 ## Product Principles
 
