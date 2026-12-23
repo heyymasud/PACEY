@@ -45,7 +45,7 @@ Layar 8 menggabungkan "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8), d
 
 - Tidak ada jawaban bawaan; semua wajib dijawab. Satu "ya" → berisiko → program terkunci.
 - Nomor 1 atau 4 "ya" → penanda kondisi medis (saran makan hanya umum, BR-FUE-06). Perlu ditinjau dokter bersama teksnya (OQ-09).
-- **Hasil berisiko** (banner `istirahat`): "Program dikunci dulu. Konsultasikan ke dokter sebelum mulai latihan. Coach tetap bisa diajak bicara." + kotak centang **"Saya sudah diizinkan dokter"** + tombol "Buka program". Onboarding tetap bisa dilanjutkan tanpa mencentang.
+- **Hasil berisiko** (banner `istirahat`): "Program dikunci dulu. Konsultasikan ke dokter sebelum mulai latihan. Setelah diizinkan, centang di bawah untuk membuka program." + kotak centang **"Saya sudah diizinkan dokter"** + tombol "Buka program". Onboarding tetap bisa dilanjutkan tanpa mencentang.
 - Mengisi ulang dengan semua "tidak" **tidak** membuka kunci; hanya centang izin dokter yang membuka. Tanggalnya dicatat.
 
 ## 5. State

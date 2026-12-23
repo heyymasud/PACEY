@@ -14,7 +14,7 @@ export function DoctorClearance({ onCleared }: { onCleared: () => Promise<unknow
   });
   return (
     <StatusBanner tone="istirahat" title="Program dikunci dulu">
-      <p>Konsultasikan ke dokter sebelum mulai latihan. Coach tetap bisa diajak bicara.</p>
+      <p>Konsultasikan ke dokter sebelum mulai latihan. Setelah diizinkan, centang di bawah untuk membuka program.</p>
       <form onSubmit={submit} className="mt-3 flex flex-col items-start gap-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-lg font-semibold">
           <input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="size-6 shrink-0 accent-ink" />
