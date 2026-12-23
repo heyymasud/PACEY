@@ -11,7 +11,7 @@ export async function saveWeeklyReport(trx: Transaction<DB>, userId: string, wee
   const saved = await trx.insertInto("weekly_report").values({ user_id: userId, week_start: weekStart, content: JSON.stringify(content), source })
     .onConflict((oc) => oc.columns(["user_id", "week_start"]).doNothing()).returning("id").executeTakeFirst();
   if (!saved) return;
-  await trx.insertInto("notification").values({ user_id: userId, kind: "laporan_mingguan", title: "Program barumu siap", body: content.review, url: "/hari-ini" }).execute();
+  await trx.insertInto("notification").values({ user_id: userId, kind: "laporan_mingguan", title: "Program barumu siap", body: "Lihat laporan minggu lalu dan rencana minggu depan.", url: `/laporan/${weekStart}` }).execute();
 }
 
 export async function loadWeeklyReport(userId: string, weekStart: string) {
