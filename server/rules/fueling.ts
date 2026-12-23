@@ -60,7 +60,7 @@ const MAX_MEAL_IDEAS = 3;
 
 const words = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter((word) => word.length > 2);
 
-export const needTerms = ({ vegetarian, avoid }: FoodNeeds): string[] => [...(vegetarian ? [VEGETARIAN] : []), ...avoid.map((term) => term.trim().toLowerCase())].filter(Boolean);
+export const needTerms = ({ vegetarian, avoid }: FoodNeeds): string[] => [...new Set([...(vegetarian ? [VEGETARIAN] : []), ...avoid.map((term) => term.trim().toLowerCase())])].filter(Boolean);
 export const freeTextTerms = (needs: FoodNeeds): string[] => needTerms(needs).filter((term) => !KNOWN_TERMS.includes(term));
 /** Tag untuk item yang labelnya sudah dicek; hanya berlaku untuk pantangan saat itu, bukan yang ditambahkan nanti. */
 export const checkedTags = (terms: string[]): string[] => terms.map((term) => SAFE_PREFIX + term);

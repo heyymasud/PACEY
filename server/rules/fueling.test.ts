@@ -93,6 +93,10 @@ test("item pengguna: hanya aman untuk pantangan yang sudah dicek", () => {
   expect(isAllowed(item("10", "Gel lain", 22, ["saat_ride"], "gel_bar"), needs)).toBe(false);
 });
 
+test("pantangan yang dicentang dan diketik lagi hanya dihitung sekali", () => {
+  expect(needTerms({ vegetarian: false, avoid: ["Kacang", " kacang ", "udang"] })).toEqual(["kacang", "udang"]);
+});
+
 test("BR-FUE-06: kondisi medis → tanpa angka karbo dan ml", () => {
   expect(plan({ medical: true, durationMin: 180 })).toMatchObject({ carbs: null, medical: true, drink: { mlPerHour: null } });
 });
