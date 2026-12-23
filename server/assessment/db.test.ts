@@ -6,6 +6,8 @@ import { closeDb, withUser } from "../db";
 import { dateText } from "../db/dates";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveConnection } from "../intervals/connection";
+import { clearForecasts, fakeSlots, fakeWeather, pickWilayah } from "../weather/test-forecast";
+import { loadForecast } from "../weather";
 import { fakeActivity, stubIntervals } from "../intervals/test-fetch";
 
 const NOW = new Date("2026-12-22T12:00:00Z"); // Selasa 19.00 WIB
@@ -124,4 +126,15 @@ test("isolasi: penilaian tidak terlihat pengguna lain", async () => {
   const other = await createTestUser();
   users.push(other);
   expect(await withUser(other, (trx) => trx.selectFrom("session_assessment").select("id").execute())).toEqual([]);
+});
+
+test("BR-INS-04: heat index dari slot prakiraan terdekat ikut disimpan", async () => {
+  const code = await pickWilayah(900);
+  await withUser(userId, (trx) => trx.insertInto("profile").values({ user_id: userId, adm4_code: code }).execute());
+  await loadForecast(code, { now: NOW, ...fakeWeather({ slots: fakeSlots("2026-12-22T00:00:00Z", 1, [{ at: "2026-12-22T06:00:00Z", t: 34, hu: 60 }]), place: 900 }) });
+  await ride("panas", 60);
+  const heat = () => withUser(userId, (trx) => trx.selectFrom("activity").select("heat_index_c").where("intervals_id", "=", "panas").executeTakeFirstOrThrow());
+  const stored = Number((await heat()).heat_index_c);
+  expect(stored).toBeGreaterThan(38);
+  await clearForecasts([code]);
 });

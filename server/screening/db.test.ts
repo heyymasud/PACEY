@@ -37,7 +37,7 @@ test("AC-ONB-02: satu ya mengunci program dan membatalkan sesi mendatang; izin d
   expect(await submitScreening(userId, answers(["kronis_obat"]), NOW)).toBe("berisiko");
   expect(await loadSettings(userId)).toMatchObject({ locked: "skrining", onboardingStep: SCREENING_STEP + 1, screening: { result: "berisiko", doctorCleared: false } });
   const statuses = await withUser(userId, (trx) => trx.selectFrom("session").select("status").orderBy("date").execute());
-  expect(statuses.map((s) => s.status)).toEqual(["terjadwal", "dibatalkan", "selesai"]);
+  expect(statuses.map((s) => s.status)).toEqual(["terlewat", "dibatalkan", "selesai"]);
 
   await confirmDoctorClearance(userId, NOW);
   expect(await loadSettings(userId)).toMatchObject({ locked: null, screening: { doctorCleared: true } });

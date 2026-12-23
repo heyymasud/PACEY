@@ -2,10 +2,14 @@
 import { sql } from "kysely";
 import { assessDay, findRideSession, linkRide } from "../assessment";
 import { getNumberConfig } from "../config";
+import { easeNextHardSession } from "../daily/missed";
 import { withUser } from "../db";
 import type { IntervalsActivity } from "../intervals/client";
 import { withConnection } from "../intervals/connection";
 import { readZones } from "../program/session-view";
+import { readLocalClock } from "../db/local-clock";
+import { nearestHeatIndex } from "../rules/weather";
+import { loadUserForecast } from "../weather";
 import { type HrThresholds, summarizeHr } from "../rules/hr-summary";
 
 /** Tipe sepeda intervals.icu (V-03) → ride_kind. Tipe lain = bukan sepeda (EC-DAT-02). */
@@ -151,10 +155,14 @@ export async function processActivity(userId: string, intervalsId: string, now =
       );
       hr = { hr_quality: quality, hr_summary: JSON.stringify(summary) };
     }
+    const forecast = RIDE_KINDS[activity.type] ? await loadUserForecast(userId, { now }) : null;
+    const heatIndex = forecast && forecast !== "tanpa_kelurahan" ? nearestHeatIndex(forecast.slots, new Date(activity.start_date)) : null;
+    if (heatIndex !== null) hr = { ...hr, heat_index_c: heatIndex.toFixed(1) }; // di luar ±3 jam: nilai lama dibiarkan
     await withUser(userId, async (trx) => {
       await trx.selectFrom("athlete").select("user_id").forUpdate().execute(); // dua ride di hari yang sama tidak dinilai bersamaan
       const { id } = await trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).returning("id").executeTakeFirstOrThrow();
       await linkRide(trx, userId, id, now);
+      await easeNextHardSession(trx, userId, id, (await readLocalClock(trx, now)).date, now);
     });
   });
 }

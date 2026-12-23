@@ -14,6 +14,9 @@ export const JOBS = {
   weeklyPlan: "weekly.plan",
   insight: "insight.write",
   push: "push.send",
+  morning: "daily.morning",
+  evening: "weather.evening",
+  inactivity: "inactivity.check",
 } as const;
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
 

@@ -10,6 +10,7 @@ import type { DB } from "../db/types";
 import { logger } from "../logger";
 import { ONBOARDING_DONE, PROGRAM_STEP } from "../profile/onboarding";
 import { buildConstraints, type Constraints, SESSION_LIBRARY } from "../rules/program";
+import { OPEN_STATUSES } from "../session/status";
 import { addDays } from "../time";
 import { reviewWeek, templateWeek } from "./explain";
 import { isWeekGutted } from "./gutted";
@@ -63,7 +64,7 @@ async function saveWeek(trx: Transaction<DB>, userId: string, weekStart: string,
   const { id } = await trx.insertInto("program_week").values({ user_id: userId, week_start: weekStart, ...values })
     .onConflict((oc) => oc.columns(["user_id", "week_start"]).doUpdateSet(values)).returning("id").executeTakeFirstOrThrow();
   await trx.updateTable("session").set({ status: "dibatalkan", updated_at: new Date() }).where("program_week_id", "=", id)
-    .where("date", ">=", asDate(firstDate)).where("status", "in", ["terjadwal", "digeser"]).execute();
+    .where("date", ">=", asDate(firstDate)).where("status", "in", OPEN_STATUSES).execute();
   if (week.sessions.length > 0) {
     await trx.insertInto("session").values(week.sessions.map((s) => ({
       program_week_id: id, user_id: userId, date: addDays(weekStart, s.weekday), kind: s.kind, category: SESSION_LIBRARY[s.kind].category,

@@ -5,7 +5,6 @@ import { getConfig } from "../config";
 import { withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
 import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling";
-import { parseTimeOfDay } from "../time";
 
 const SPEED_RIDES = 5;
 const MAX_CARB_G = 200;
@@ -19,9 +18,9 @@ export class UnknownFuelItemError extends Error {}
 
 const toItem = (row: Selectable<FuelRow>): FuelItem => ({ id: row.id, name: row.name, kind: row.kind as FuelItem["kind"], carbG: Number(row.carb_g_per_portion), portionDesc: row.portion_desc, tags: row.tags });
 
-async function readNeeds(trx: Transaction<DB>): Promise<FoodNeeds & { rideTime: string | null }> {
-  const profile = await trx.selectFrom("profile").select(["vegetarian", "allergies", "food_restrictions", "ride_time"]).executeTakeFirst();
-  return { vegetarian: profile?.vegetarian ?? false, avoid: [...(profile?.allergies ?? []), ...(profile?.food_restrictions ?? [])], rideTime: profile?.ride_time ?? null };
+async function readNeeds(trx: Transaction<DB>): Promise<FoodNeeds> {
+  const profile = await trx.selectFrom("profile").select(["vegetarian", "allergies", "food_restrictions"]).executeTakeFirst();
+  return { vegetarian: profile?.vegetarian ?? false, avoid: [...(profile?.allergies ?? []), ...(profile?.food_restrictions ?? [])] };
 }
 
 /** Hanya pantangan yang benar-benar dikonfirmasi: yang ditambahkan di tab lain harus dicek lagi. */
@@ -141,14 +140,14 @@ export async function readFluidTable(): Promise<FluidTable> {
 
 export type SessionFueling = { plan: FuelPlan; preRide: ReturnType<typeof suggestPreRide> };
 
-export async function readSessionFueling(trx: Transaction<DB>, { kind, durationMin }: { kind: string; durationMin: number }): Promise<SessionFueling> {
-  const [fluid, defaultRideTime] = await Promise.all([readFluidTable(), getConfig("ntf.default_ride_time")]);
-  const { rideTime, ...needs } = await readNeeds(trx);
+export async function readSessionFueling(trx: Transaction<DB>, { kind, durationMin, startMin, heatIndexC }: { kind: string; durationMin: number; startMin: number; heatIndexC: number | null }): Promise<SessionFueling> {
+  const fluid = await readFluidTable();
+  const needs = await readNeeds(trx);
   const { items, stock } = await readItems(trx);
   const curated = items.filter(({ own }) => !own);
   const plan = planFueling({
     durationMin, needs, fluid, curated, stock, medical: await readMedical(trx),
-    avgSpeedKmh: await readSpeedKmh(trx, kind), heatIndexC: null, // prakiraan: S6-02
+    avgSpeedKmh: await readSpeedKmh(trx, kind), heatIndexC,
   });
-  return { plan, preRide: suggestPreRide(parseTimeOfDay(rideTime ?? String(defaultRideTime)), curated, needs) };
+  return { plan, preRide: suggestPreRide(startMin, curated, needs) };
 }

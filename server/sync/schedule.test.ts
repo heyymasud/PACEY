@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { JOBS } from "../jobs";
 import { findDueJobs } from "./schedule";
 
-const user = { userId: "u", timezone: "Asia/Jakarta", rideTime: "05:30:00", polling: true, needsHistory: false };
+const user = { userId: "u", timezone: "Asia/Jakarta", rideTime: "05:30:00", polling: true, needsHistory: false, connected: true, coached: true, eveningTime: "19:30" };
 /** Semua tick dalam satu hari WIB (UTC+7), dimulai 00:00:40. */
 function runDay(overrides: Partial<typeof user> = {}) {
   const start = Date.parse("2026-12-21T17:00:40Z");
@@ -23,7 +23,7 @@ test("koneksi OAuth tanpa cadangan tidak di-polling", () => {
 });
 
 test("rekonsiliasi 03.00; wellness jam gowes −60 menit dan ulang 2 jam kemudian", () => {
-  const daily = runDay().filter((d) => d.job !== JOBS.poll).map((d) => [d.wib, d.slot]);
+  const daily = runDay({ coached: false }).filter((d) => d.job !== JOBS.poll).map((d) => [d.wib, d.slot]);
   expect(daily).toEqual([["03:00", "2026-12-22"], ["04:30", "2026-12-22:pagi"], ["06:30", "2026-12-22:ulang"]]);
 });
 
@@ -36,4 +36,10 @@ test("impor riwayat yang belum berhasil menggantikan rekonsiliasi harian", () =>
 test("BR-NTF-03: slot mengikuti zona waktu pengguna, juga bila −60 menit melewati tengah malam", () => {
   expect(runDay({ timezone: "Asia/Jayapura" }).find((d) => d.job === JOBS.reconcile)?.wib).toBe("01:00");
   expect(runDay({ rideTime: "00:30" }).filter((d) => d.job === JOBS.wellness).map((d) => d.wib).sort()).toEqual(["01:30", "23:30"]);
+});
+
+test("job harian: pagi −45 menit, tidak aktif 10.00, cuaca malam 19.30; tetap jalan tanpa koneksi, tidak sebelum onboarding selesai", () => {
+  const daily = [["04:45", JOBS.morning, "2026-12-22"], ["10:00", JOBS.inactivity, "2026-12-22"], ["19:30", JOBS.evening, "2026-12-22"]];
+  expect(runDay({ connected: false }).map((d) => [d.wib, d.job, d.slot])).toEqual(daily);
+  expect(runDay({ connected: false, coached: false })).toEqual([]);
 });

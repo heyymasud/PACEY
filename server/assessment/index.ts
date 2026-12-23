@@ -5,8 +5,10 @@ import type { DB } from "../db/types";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import { loadProgramConfig } from "../config/program";
-import { ACTIVE_STATUSES } from "../program/inputs";
+import { expireSessionCards, MISSED_CAUSE, replaceSession, SAFETY_CAUSE } from "../session/apply";
+import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
 import { mondayOf } from "../program/week";
+import { rest } from "../rules/session-change";
 import { assessSession, type ComplianceThresholds, type PlanFacts, type RideFacts, type Rpe, RULES_VERSION } from "../rules/compliance";
 import type { HrQuality, HrSummary } from "../rules/hr-summary";
 import { type Block, estimateLoad } from "../rules/program";
@@ -39,12 +41,12 @@ type RideDay = { date: string; sessionId: string | null; isCycling: boolean };
 
 /**
  * Sesi di tanggal ride itu, atau null = ride bebas. Ride yang sudah terpasang tetap di sesinya saat dihitung ulang;
- * ride yang datang setelah minggu programnya lewat menjadi ride bebas (EC-DAT-05).
+ * ride yang datang setelah minggu programnya lewat menjadi ride bebas (EC-DAT-05). Sesi yang sempat ditandai terlewat tetap cocok.
  */
 export async function findRideSession(trx: Transaction<DB>, { date, sessionId, isCycling }: RideDay, now: Date) {
   if (!isCycling) return null;
   const session = await trx.selectFrom("session").select(["id", "zone_target"]).where("date", "=", asDate(date)).where("category", "!=", "istirahat")
-    .where("status", "in", ACTIVE_STATUSES).orderBy("id", "desc").limit(1).executeTakeFirst();
+    .where("status", "in", [...ACTIVE_STATUSES, "terlewat"]).orderBy("id", "desc").limit(1).executeTakeFirst();
   if (!session || session.id === sessionId) return session ?? null;
   const { date: today } = await readLocalClock(trx, now);
   return date >= mondayOf(today) ? session : null;
@@ -57,6 +59,22 @@ async function readRideFacts(trx: Transaction<DB>, sessionId: string): Promise<R
     movingS: row.moving_time_s, hrQuality: row.hr_quality as HrQuality | null, hr: toHrSummary(row.hr_summary), offroadWrist: isOffroadWrist(row.ride_kind, wrist),
     rpe: row.rpe as Rpe | null, heatIndexC: row.heat_index_c === null ? null : Number(row.heat_index_c), load: row.load === null ? null : Number(row.load),
   }));
+}
+
+/** Ride-nya ternyata ada, hanya terlambat masuk: sesi pindahannya (atau yang menggantikannya) tidak perlu dan hari istirahat yang ditempatinya kembali. */
+async function cancelMakeup(trx: Transaction<DB>, sessionId: string, now: Date): Promise<void> {
+  const readNext = (id: string) => trx.selectFrom("session").select(["id", "status", "cause", "category", "program_week_id", dateText("date").as("date")]).where("replaces_session_id", "=", id).orderBy("id", "desc").limit(1).executeTakeFirst();
+  const first = await readNext(sessionId);
+  if (first?.cause !== MISSED_CAUSE) return;
+  let makeup = first;
+  for (let next = await readNext(makeup.id); next && next.status !== "dibatalkan"; next = await readNext(makeup.id)) makeup = next;
+  // Istirahat pilihan pengguna dibiarkan; istirahat karena keselamatan ikut dibatalkan supaya pindahannya tidak hidup lagi.
+  if (!OPEN_STATUSES.includes(makeup.status) || (makeup.category === "istirahat" && makeup.cause !== SAFETY_CAUSE)) return;
+  await trx.updateTable("session").set({ status: "dibatalkan", updated_at: now }).where("id", "=", makeup.id).execute();
+  await expireSessionCards(trx, makeup.id);
+  const restored = await trx.updateTable("session").set({ status: "terjadwal", updated_at: now }).where("program_week_id", "=", makeup.program_week_id).where("date", "=", asDate(makeup.date)).where("category", "=", "istirahat").where("status", "=", "diganti").executeTakeFirst();
+  // Pindahannya sempat digeser pengguna: harinya tidak punya istirahat asli, jadi dibuatkan supaya minggunya tetap utuh.
+  if (Number(restored.numUpdatedRows) === 0) await replaceSession(trx, makeup.id, rest("Ride yang sempat terlewat ternyata sudah masuk, jadi sesi pindahan ini tidak perlu."), { changedBy: "sistem", now });
 }
 
 /** Nilai ulang satu sesi dari semua ride-nya, dan ulasan ride-ride itu ditulis ulang karena faktanya berubah. Tanpa ride lagi (dihapus atau bukan sepeda) → penilaian dicabut dan sesinya kembali terbuka. */
@@ -79,6 +97,7 @@ export async function assessDay(trx: Transaction<DB>, userId: string, sessionId:
   const facts = rides.map(({ hr, ...ride }) => ({ ...ride, zoneS: hr?.zoneS ?? [] }));
   const values = { label, duration_ratio: durationRatio, zone_ratio: zoneRatio, flags, computed: JSON.stringify({ plan, rides: facts }), rules_version: RULES_VERSION };
   await trx.insertInto("session_assessment").values({ user_id: userId, session_id: sessionId, ...values }).onConflict((oc) => oc.column("session_id").doUpdateSet(values)).execute();
+  await cancelMakeup(trx, sessionId, now);
   await trx.updateTable("session").set({ status: "selesai", updated_at: now }).where("id", "=", sessionId).where("status", "!=", "selesai").execute();
   await trx.updateTable("insight").set(rewrite()).where("activity_id", "in", trx.selectFrom("activity").select("id").where("session_id", "=", sessionId)).execute();
 }

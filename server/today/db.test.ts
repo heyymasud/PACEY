@@ -5,6 +5,7 @@ import { closeDb, withUser } from "../db";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveSection } from "../profile";
 import { planWeek } from "../program";
+import { reevaluateSafety } from "../daily";
 import { saveCheckin } from "../wellness/checkin";
 import { loadToday } from "./index";
 
@@ -72,13 +73,14 @@ test("BR-PRG-12: terkunci → tidak ada sesi", async () => {
 
 test("FR-DSB-05: check-in tersimpan, bisa diganti, tidak menghapus data intervals.icu; sakit → istirahat", async () => {
   await setWellness(TODAY, { resting_hr: 56 });
-  await saveCheckin(userId, "segar", NOW);
+  await saveCheckin(userId, { feeling: "segar", illness: null }, NOW);
   expect(await loadToday(userId, NOW)).toMatchObject({ body: { feeling: "segar", restingHr: 56 }, alert: null });
-  await saveCheckin(userId, "sakit", NOW);
-  expect(await loadToday(userId, NOW)).toMatchObject({ body: { feeling: "sakit" }, alert: "oranye" });
+  await saveCheckin(userId, { feeling: "sakit", illness: null }, NOW);
+  await reevaluateSafety(userId, { notifyRaise: false, now: NOW });
+  expect(await loadToday(userId, NOW)).toMatchObject({ body: { feeling: "sakit" }, alert: { level: "oranye", signals: ["sakit"] } });
 });
 
 test("bendera merah lama tetap tampil di atas peringatan hari ini", async () => {
   await withUser(userId, (trx) => trx.insertInto("safety_alert").values([{ user_id: userId, date: "2026-12-10", level: "merah" }, { user_id: userId, date: TODAY, level: "kuning" }]).execute());
-  expect((await loadToday(userId, NOW)).alert).toBe("merah");
+  expect((await loadToday(userId, NOW)).alert).toMatchObject({ level: "merah", canOverride: false });
 });

@@ -2,7 +2,7 @@ import type { Kysely } from "kysely";
 import { asDate } from "../db/dates";
 import type { DB } from "../db/types";
 import { addDays } from "../time";
-import { ACTIVE_STATUSES } from "./inputs";
+import { ACTIVE_STATUSES } from "../session/status";
 
 /**
  * Sesi sisa minggu dibatalkan (kunci) dan belum diganti: harus disusun ulang. Dibaca dari data, jadi job susun ulang yang hilang tetap dikejar.

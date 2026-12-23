@@ -8,6 +8,7 @@ import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { readRideFueling } from "../fueling";
+import { OPEN_STATUSES } from "../session/status";
 import { RPE_VALUES, type Rpe } from "../rules/compliance";
 import { describeLimits, describeNotes, type InsightText, templateInsight } from "../rules/insight";
 import { readInsightFacts } from "./facts";
@@ -19,9 +20,16 @@ export const rpeSchema = z.object({ rpe: z.enum(RPE_VALUES) });
 /** Sesi berikutnya setelah hari ride itu dan mulai hari ini; null = tidak ada, atau program terkunci. */
 async function readNextSession(trx: Transaction<DB>, rideDate: string, today: string) {
   const from = rideDate >= today ? rideDate : today;
-  const row = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min"]).where("status", "in", ["terjadwal", "digeser"]).where("category", "!=", "istirahat")
+  const row = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min"]).where("status", "in", OPEN_STATUSES).where("category", "!=", "istirahat")
     .where("date", ">=", asDate(from)).where("date", ">", asDate(rideDate)).orderBy("date").orderBy("id").limit(1).executeTakeFirst();
   return row ? { id: row.id, date: row.date, kind: row.kind, durationMin: row.duration_min } : null;
+}
+
+/** Sesi berat yang diganti santai karena ride ini (BR-PRG-06). */
+async function readProgramChange(trx: Transaction<DB>, activityId: string) {
+  const row = await trx.selectFrom("session as s").innerJoin("session as o", "o.id", "s.replaces_session_id").where("s.cause", "=", `ride:${activityId}`)
+    .select([dateText("s.date").as("date"), "o.kind as from_kind", "o.duration_min as from_min", "s.kind", "s.duration_min"]).limit(1).executeTakeFirst();
+  return row ? { date: row.date, from: { kind: row.from_kind, durationMin: row.from_min }, to: { kind: row.kind, durationMin: row.duration_min } } : null;
 }
 
 /** Tulisan AI hanya dipakai bila dibuat untuk label yang sama dengan label sekarang. */
@@ -56,6 +64,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
       ride: facts.ride,
       dayRides: facts.day.length,
       fueling: await readRideFueling(trx, facts.ride.minutes),
+      programChange: await readProgramChange(trx, activityId),
       nextSession: await readNextSession(trx, ride.date, today),
     };
   });

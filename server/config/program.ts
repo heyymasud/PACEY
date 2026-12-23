@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FreeRideRule } from "../rules/adjust";
 import type { ProgramConfig } from "../rules/program";
 import { getConfig } from "./index";
 
@@ -16,6 +17,13 @@ const schema = z.object({
   loadPerHour: z.object({ 1: positive, 2: positive, 3: positive, 4: positive }),
   longRide: z.object({ start_min: positive, growth_ratio: positive }),
 });
+
+const freeRideRuleSchema = z.object({ min_load_ratio_vs_plan: z.number().positive(), zone3plus_min: z.number().positive() });
+/** BR-PRG-06. */
+export async function loadFreeRideRule(): Promise<FreeRideRule> {
+  const rule = freeRideRuleSchema.parse(await getConfig("prg.free_ride_hard_rule"));
+  return { minLoadRatio: rule.min_load_ratio_vs_plan, zone3PlusMin: rule.zone3plus_min };
+}
 
 /** Angka T3 mesin aturan program dari config_value (NFR-MNT-02); bentuk salah → galat jelas, bukan program ngawur. */
 export async function loadProgramConfig(): Promise<ProgramConfig> {

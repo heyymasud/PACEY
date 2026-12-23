@@ -1,9 +1,9 @@
 // Skrining, kunci program, dan izin dokter (FR-ONB-06, BR-PRG-12, EC-SAF-02; arsitektur § 6.3).
-import { sql } from "kysely";
 import { withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import { advanceOnboarding, SCREENING_STEP } from "../profile/onboarding";
 import { evaluateScreening, SCREENING_VERSION, type ScreeningAnswers } from "../rules/screening";
+import { closeOpenSessions } from "../session/apply";
 
 /**
  * Jawaban aman tidak membuka kunci yang sudah ada: hanya izin dokter yang membukanya (brief onboarding § 4).
@@ -18,7 +18,7 @@ export async function submitScreening(userId: string, answers: ScreeningAnswers,
     if (result === "aman") return;
     await trx.updateTable("athlete").set({ locked_reason: "skrining", locked_at: now }).where("locked_reason", "is", null).execute();
     const { date } = await readLocalClock(trx, now);
-    await trx.updateTable("session").set({ status: "dibatalkan", updated_at: now }).where("date", ">=", sql<Date>`${date}::date`).where("status", "in", ["terjadwal", "digeser"]).execute();
+    await closeOpenSessions(trx, date, now);
   });
   return result;
 }

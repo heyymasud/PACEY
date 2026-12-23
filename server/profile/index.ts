@@ -1,5 +1,5 @@
 // Baca & simpan profil (FR-ONB-04/05/07/08/12). Program yang sudah tersusun tidak disentuh: perubahan berlaku minggu depan (BR-PRG-13).
-import type { Transaction, Updateable } from "kysely";
+import { sql, type Transaction, type Updateable } from "kysely";
 import { withUser } from "../db";
 import type { DB, Profile } from "../db/types";
 import { isOAuthConfigured } from "../intervals/oauth";
@@ -103,10 +103,13 @@ export async function loadSettings(userId: string) {
     const goal = await trx.selectFrom("goal").select(["primary_goal", "secondary_goal"]).executeTakeFirst();
     const connection = await trx.selectFrom("connection").select("status").executeTakeFirst();
     const lastActivity = await trx.selectFrom("activity").select("device_name").where("device_name", "is not", null).orderBy("start_at", "desc").limit(1).executeTakeFirst();
+    const pause = await trx.selectFrom("pause").select(sql<string>`(started_at at time zone (select timezone from athlete where user_id = pause.user_id))::date::text`.as("since")).where("ended_at", "is", null).executeTakeFirst();
     const screening = await trx.selectFrom("screening").select(["result", "doctor_cleared_at"]).orderBy("id", "desc").limit(1).executeTakeFirst();
     return {
       onboardingStep: athlete.onboarding_step,
       locked: athlete.locked_reason,
+      /** Tanggal mulai jeda; null = program berjalan. */
+      pausedSince: pause?.since ?? null,
       language: athlete.language,
       tone: athlete.tone,
       connection: { status: connection?.status ?? "belum", oauthAvailable: isOAuthConfigured(), deviceHint: lastActivity?.device_name ?? null },

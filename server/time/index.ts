@@ -27,3 +27,13 @@ export function parseTimeOfDay(value: string): number {
   if (hour === undefined || minute === undefined || Number.isNaN(hour + minute)) throw new Error(`Jam tidak valid: ${value}`);
   return hour * 60 + minute;
 }
+
+/** Tanggal dan menit lokal → waktu absolut. ponytail: mengabaikan perubahan DST (Indonesia tidak memakainya). */
+export function atLocalTime(date: string, minutes: number, timezone: string): Date {
+  const asUtc = Date.parse(`${date}T00:00:00Z`) + minutes * 60_000;
+  const shown = localClock(new Date(asUtc), timezone);
+  return new Date(2 * asUtc - Date.parse(`${shown.date}T00:00:00Z`) - shown.minutes * 60_000);
+}
+
+/** 330 → "05:30". */
+export const formatTimeOfDay = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

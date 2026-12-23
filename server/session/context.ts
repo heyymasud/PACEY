@@ -2,12 +2,13 @@ import type { Transaction } from "kysely";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
-import { ACTIVE_STATUSES } from "../program/inputs";
 import { mondayOf } from "../program/week";
 import type { SessionKind } from "../rules/program";
 import type { PlacedSession } from "../rules/session-change";
 import { addDays } from "../time";
+import { readEasedOriginals } from "./apply";
 import { SessionNotFoundError, SessionStateError } from "./errors";
+import { ACTIVE_STATUSES, OPEN_STATUSES } from "./status";
 
 type ActiveSession = PlacedSession & { programWeekId: string; status: string; originalDate: string | null };
 
@@ -24,10 +25,18 @@ export async function readContext(trx: Transaction<DB>, sessionId: string, now: 
   }));
   const session = sessions.find(({ id }) => id === sessionId);
   if (!session) throw new SessionNotFoundError();
-  return { today, monday, session, sessions };
+  return { today, monday, session, sessions, eased: await readEasedOriginals(trx, addDays(monday, -1), addDays(monday, 7)) };
 }
 
 export type SessionContext = Awaited<ReturnType<typeof readContext>>;
+
+/** Sudah gowes di tanggal itu. */
+export const hasRidden = async (trx: Transaction<DB>, date: string) =>
+  (await trx.selectFrom("activity").select("id").where("is_cycling", "=", true).where("date_local", "=", asDate(date)).limit(1).executeTakeFirst()) !== undefined;
+
+/** Istirahat hasil penggantian (keselamatan, cuaca, atau pilihan pengguna): bukan hari kosong. */
+export const readChosenRest = async (trx: Transaction<DB>, from: string) =>
+  (await trx.selectFrom("session").select(dateText("date").as("date")).where("category", "=", "istirahat").where("status", "in", OPEN_STATUSES).where("replaces_session_id", "is not", null).where("date", ">=", asDate(from)).execute()).map(({ date }) => date);
 
 export const isChangeable = ({ session, today }: Pick<SessionContext, "session" | "today">) => session.date >= today && session.status !== "selesai" && session.kind !== "istirahat";
 

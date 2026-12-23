@@ -1,6 +1,7 @@
 // Pendaftaran handler job di proses worker.
 import type { PgBoss } from "pg-boss";
 import { processActivity } from "../activities";
+import { checkInactivity, reevaluateSafety, runEvening, runMorning } from "../daily";
 import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
 import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
 import { enqueuePendingInsights, writeInsight } from "../insight/write";
@@ -12,11 +13,17 @@ import { importHistory, pollActivities, reconcileActivities, routeWebhookActivit
 
 export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean; activityId?: string; attempt?: number };
 
+/** Data tidur dan HR istirahat yang baru masuk langsung dinilai (safety.reevaluate). */
+async function runWellness(userId: string, reason: WellnessReason): Promise<void> {
+  await fetchWellness(userId, reason);
+  await reevaluateSafety(userId, { notifyRaise: true });
+}
+
 const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<void>> = {
   [JOBS.poll]: (boss, { userId }) => pollActivities(boss, userId),
   [JOBS.reconcile]: (boss, { userId }) => reconcileActivities(boss, userId),
   [JOBS.importHistory]: (boss, { userId }) => importHistory(boss, userId),
-  [JOBS.wellness]: (_boss, { userId, reason }) => fetchWellness(userId, reason ?? "langsung"),
+  [JOBS.wellness]: (_boss, { userId, reason }) => runWellness(userId, reason ?? "langsung"),
   [JOBS.process]: async (boss, { userId, intervalsId }) => {
     if (!intervalsId) throw new Error("activity.process tanpa intervalsId");
     await processActivity(userId, intervalsId);
@@ -26,9 +33,13 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
     if (!activityId) throw new Error("insight.write tanpa activityId");
     return writeInsight(boss, userId, { activityId, attempt: attempt ?? 0 });
   },
+  [JOBS.morning]: (_boss, { userId }) => runMorning(userId),
+  [JOBS.evening]: (_boss, { userId }) => runEvening(userId),
+  [JOBS.inactivity]: (_boss, { userId }) => checkInactivity(userId),
   [JOBS.push]: async () => {}, // pengirimannya di runUserJob, sama seperti setelah job lain
   [JOBS.weeklyPlan]: async (_boss, { userId, replan }) => {
     logger.info({ userId, outcome: await runWeeklyPlan(userId, { replan }) }, "weekly.plan");
+    await reevaluateSafety(userId, { notifyRaise: false }); // sesi baru hari ini tetap mengikuti peringatan yang berlaku
   },
 };
 

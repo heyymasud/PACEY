@@ -86,6 +86,7 @@ export async function readInsightFacts(trx: Transaction<DB>, activityId: string)
     ride: { minutes: toMinutes(ride.moving_time_s), km: toKm(ride.distance_m), load: toLoad(ride.load), zoneMin: hrQuality === "ok" && !offroadWrist ? toZoneMinutes(zoneS) : null, rpe: ride.rpe as Rpe | null },
     day: toDayRides(counted, ride, { zoneTarget: assessed?.session.zoneTarget ?? null, timezone, wrist }),
     similar: await readSimilar(trx, ride),
+    overrodeAlert: (await trx.selectFrom("safety_alert").select("id").where("date", "=", asDate(ride.date)).where("overridden", "=", true).limit(1).executeTakeFirst()) !== undefined,
   };
   return { ride, facts };
 }

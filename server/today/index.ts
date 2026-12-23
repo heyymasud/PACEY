@@ -1,5 +1,5 @@
 // Data halaman Hari ini (FR-DSB-01…04; arsitektur § 8.2). Satu transaksi baca; UI hanya menampilkan.
-import type { Transaction } from "kysely";
+import { sql, type Transaction } from "kysely";
 import { isSoFar } from "../assessment";
 import { getNumberConfig } from "../config";
 import { loadProgramConfig } from "../config/program";
@@ -8,15 +8,21 @@ import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { isWeekGutted } from "../program/gutted";
-import { ACTIVE_STATUSES } from "../program/inputs";
-import { readZones, selectSessions, toSessionView, type Zones } from "../program/session-view";
+import { readZones, selectSessions, type SessionView, toSessionView, type Zones } from "../program/session-view";
 import { mondayOf } from "../program/week";
 import { freshnessLabel, freshnessPct } from "../rules/freshness";
 import { estimateLoad, type ProgramConfig } from "../rules/program";
+import { readAlert, readEvaluation } from "../safety";
+import { MISSED_CAUSE } from "../session/apply";
+import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
+import { readWeatherCard } from "../session/weather-card";
 import { addDays } from "../time";
+import { type ForecastOptions, loadUserForecast, readRideStart, SCREEN_TIMEOUT_MS, viewWeather } from "../weather";
 
 const TREND_DAYS = 42; // sepanjang jendela CTL
 const RECENT_RIDES = 5;
+/** Hari tanpa sesi: cuaca untuk satu jam gowes. */
+const DEFAULT_RIDE_MIN = 60;
 
 const toNumber = (value: string | null | undefined) => (value == null ? null : Number(value));
 
@@ -28,11 +34,11 @@ function readForm(ctl: string | null | undefined, atl: string | null | undefined
 }
 
 async function readBody(trx: Transaction<DB>, date: string) {
-  const days = await trx.selectFrom("wellness").select([dateText("date").as("date"), "sleep_s", "resting_hr", "ctl", "atl", "feeling"])
+  const days = await trx.selectFrom("wellness").select([dateText("date").as("date"), "sleep_s", "resting_hr", "ctl", "atl", "feeling", "illness"])
     .where("date", ">", asDate(addDays(date, -TREND_DAYS))).where("date", "<=", asDate(date)).orderBy("date").execute();
   const today = days.find((day) => day.date === date);
   return {
-    body: { sleepH: today?.sleep_s ? Math.round(today.sleep_s / 360) / 10 : null, restingHr: today?.resting_hr ?? null, form: readForm(today?.ctl, today?.atl), feeling: today?.feeling ?? null },
+    body: { sleepH: today?.sleep_s ? Math.round(today.sleep_s / 360) / 10 : null, restingHr: today?.resting_hr ?? null, form: readForm(today?.ctl, today?.atl), feeling: today?.feeling ?? null, illness: today?.illness ?? null },
     trend: days.flatMap((day) => (day.ctl === null ? [] : [{ date: day.date, ctl: Number(day.ctl), formPct: readForm(day.ctl, day.atl)?.pct ?? null }])),
   };
 }
@@ -42,15 +48,18 @@ async function readWeek(trx: Transaction<DB>, userId: string, date: string, zone
   const weekStart = mondayOf(date);
   const week = await trx.selectFrom("program_week").select(["phase", "week_in_cycle", "explanation"]).where("week_start", "=", asDate(weekStart)).executeTakeFirst();
   if (!week || (await isWeekGutted(trx, userId, weekStart, date))) return null;
-  const rows = await selectSessions(trx).where("status", "in", ACTIVE_STATUSES)
+  const rows = await selectSessions(trx).where("status", "in", [...ACTIVE_STATUSES, "terlewat"])
     .where("date", ">=", asDate(weekStart)).where("date", "<=", asDate(addDays(weekStart, 6))).orderBy("date").orderBy("id").execute();
   const sessions = rows.map((row) => toSessionView(row, zones));
+  // Sesi terlewat yang sudah dibuat ulang di hari lain tidak dihitung dua kali.
+  const repeated = await trx.selectFrom("session").select("replaces_session_id").where("cause", "=", MISSED_CAUSE).execute();
+  const planned = sessions.filter((s) => s.kind !== "istirahat" && !(s.status === "terlewat" && repeated.some((row) => row.replaces_session_id === s.id)));
   const ridden = await trx.selectFrom("activity").select((eb) => [eb.fn.sum<string | null>("load").as("load"), eb.fn.countAll<string>().filterWhere("load", "is", null).as("unrated")]).where("is_cycling", "=", true)
     // Program pertama mulai di tengah minggu: ride sebelum hari pertamanya bukan bagian rencana.
     .where("date_local", ">=", asDate(sessions[0]?.date ?? weekStart)).where("date_local", "<=", asDate(date)).executeTakeFirst();
   return {
     phase: week.phase, recovery: week.week_in_cycle === 4, explanation: week.explanation, sessions,
-    load: { done: Math.round(Number(ridden?.load ?? 0)), unratedRides: Number(ridden?.unrated ?? 0), planned: Math.round(sessions.filter((s) => s.kind !== "istirahat").reduce((sum, s) => sum + estimateLoad(s, loadPerHour), 0)) },
+    load: { done: Math.round(Number(ridden?.load ?? 0)), unratedRides: Number(ridden?.unrated ?? 0), planned: Math.round(planned.reduce((sum, s) => sum + estimateLoad(s, loadPerHour), 0)) },
   };
 }
 
@@ -62,29 +71,39 @@ async function readRides(trx: Transaction<DB>, today: string) {
   return rows.map((row) => ({ id: row.id, date: row.date, label: isSoFar({ date: row.date, today, isDurationOk: Number(row.duration_ratio) >= okRatio }) ? null : row.label, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
 }
 
-/** Bendera merah berlaku sampai ditutup izin dokter; level lain hanya untuk harinya. Evaluasi sinyal: S6. */
-async function readAlert(trx: Transaction<DB>, date: string, feeling: string | null) {
-  const alerts = await trx.selectFrom("safety_alert").select("level").where("resolved_at", "is", null)
-    .where((eb) => eb.or([eb("level", "=", "merah"), eb("date", "=", asDate(date))])).execute();
-  const level = ["merah", "oranye", "kuning"].find((l) => alerts.some((alert) => alert.level === l));
-  return level ?? (feeling === "sakit" ? "oranye" : null); // BR-SAF-02
+/** Cuaca jam gowes hari ini dan usulan untuk sesi hari ini atau besok. */
+async function readWeather(trx: Transaction<DB>, sessions: SessionView[], forecast: Awaited<ReturnType<typeof loadUserForecast>>, { date, timezone, now, isStopped }: { date: string; timezone: string; now: Date; isStopped: boolean }) {
+  const today = sessions.find((session) => session.date === date && session.kind !== "istirahat");
+  // Dibaca lewat tanggal, bukan dari minggu yang tampil: Minggu malam, "besok" sudah minggu berikutnya.
+  const open = isStopped ? [] : await trx.selectFrom("session").select("id").where("status", "in", OPEN_STATUSES).where("date", ">=", asDate(date)).where("date", "<=", asDate(addDays(date, 1))).execute();
+  return {
+    weather: await viewWeather(forecast, { date, startMin: await readRideStart(trx, today?.rideTime ?? null), durationMin: today?.durationMin ?? DEFAULT_RIDE_MIN, timezone }),
+    weatherCard: await readWeatherCard(trx, open.map(({ id }) => id), now),
+  };
 }
 
-export async function loadToday(userId: string, now = new Date()) {
+export async function loadToday(userId: string, now = new Date(), options: ForecastOptions = {}) {
   const { loadPerHour } = await loadProgramConfig();
+  const forecast = await loadUserForecast(userId, { timeoutMs: SCREEN_TIMEOUT_MS, ...options, now });
   return withUser(userId, async (trx) => {
-    const { date } = await readLocalClock(trx, now);
+    const { date, timezone } = await readLocalClock(trx, now);
     const { locked_reason: locked } = await trx.selectFrom("athlete").select("locked_reason").executeTakeFirstOrThrow();
     const connection = await trx.selectFrom("connection").select(["status", "last_sync_at"]).executeTakeFirst();
     const { body, trend } = await readBody(trx, date);
     const zones = await readZones(trx, date);
+    const pause = await trx.selectFrom("pause").select(["reason", sql<string>`(started_at at time zone ${timezone})::date::text`.as("since")]).where("ended_at", "is", null).executeTakeFirst();
+    const week = locked || pause ? null : await readWeek(trx, userId, date, zones, loadPerHour);
+    const alert = await readAlert(trx, date);
     return {
       date, body, trend, locked,
       hrEstimated: zones.estimated,
       // Terkunci → sesi tidak ditampilkan sebagai tugas (BR-PRG-12).
-      week: locked ? null : await readWeek(trx, userId, date, zones, loadPerHour),
-      weather: { available: false }, // S6-02
-      alert: await readAlert(trx, date, body.feeling),
+      week,
+      pause: pause ?? null,
+      ...(await readWeather(trx, week?.sessions ?? [], forecast, { date, timezone, now, isStopped: week === null })),
+      alert,
+      /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
+      uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],
       rides: await readRides(trx, date),
       connection: connection?.status ?? "belum",
       lastSyncAt: connection?.last_sync_at ?? null,

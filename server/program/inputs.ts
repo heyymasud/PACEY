@@ -1,34 +1,40 @@
 // Fakta dari DB → input mesin aturan program + ringkasan untuk AI (arsitektur § 2.3, § 3.3c).
 import type { Transaction } from "kysely";
 import type { ProgramFacts } from "../ai/program";
+import { loadFreeRideRule } from "../config/program";
 import { asDate, dateText } from "../db/dates";
 import type { DB } from "../db/types";
 import { type Block, estimateLoad, type Goal, type Phase, type ProgramConfig, type ProgramInput } from "../rules/program";
+import { isHardFreeRide } from "../rules/adjust";
+import { isHard } from "../rules/session-change";
+import { MISSED_CAUSE, readEasedOriginals } from "../session/apply";
+import { ACTIVE_STATUSES } from "../session/status";
 import { addDays, localClock } from "../time";
-import { weekdayOf } from "./week";
+import { findResume, isWeekPaused, readPauses } from "./pause";
+import { mondayOf, weekdayOf } from "./week";
 
 const HISTORY_DAYS = 28;
 /** CTL lebih tua dari ini tidak menggambarkan kondisi sekarang (koneksi putus): dianggap tidak ada. */
 const CTL_MAX_AGE_DAYS = 14;
-/** Sesi yang masih berlaku; diganti, terlewat, dan dibatalkan tidak dihitung. */
-export const ACTIVE_STATUSES = ["terjadwal", "digeser", "selesai"];
 const DAY_MS = 86_400_000;
 
-type Ride = { date: string; minutes: number; load: number };
+type Ride = { date: string; minutes: number; load: number; free: boolean };
 type SavedSession = { date: string; hard: boolean; ride: boolean; minutes: number; load: number };
 
 async function readRides(trx: Transaction<DB>, from: string, until: string, loadPerHour: ProgramConfig["loadPerHour"]): Promise<Ride[]> {
-  const rows = await trx.selectFrom("activity").select([dateText("date_local").as("date"), "moving_time_s", "load"]).where("is_cycling", "=", true)
+  const rows = await trx.selectFrom("activity").select([dateText("date_local").as("date"), "moving_time_s", "load", "session_id"]).where("is_cycling", "=", true)
     .where("date_local", ">=", asDate(from)).where("date_local", "<=", asDate(until)).orderBy("date_local").execute();
   // Ride tanpa HR tidak punya beban di intervals.icu: diperkirakan sebagai Zona 2 agar tidak dianggap istirahat.
-  return rows.map((row) => ({ date: row.date, minutes: Math.round(row.moving_time_s / 60), load: row.load === null ? (row.moving_time_s / 3600) * loadPerHour[2] : Number(row.load) }));
+  return rows.map((row) => ({ date: row.date, free: row.session_id === null, minutes: Math.round(row.moving_time_s / 60), load: row.load === null ? (row.moving_time_s / 3600) * loadPerHour[2] : Number(row.load) }));
 }
 
 async function readSessions(trx: Transaction<DB>, from: string, until: string, loadPerHour: ProgramConfig["loadPerHour"]): Promise<SavedSession[]> {
-  const rows = await trx.selectFrom("session").select([dateText("date").as("date"), "category", "duration_min", "zone_target", "blocks"]).where("status", "in", ACTIVE_STATUSES)
-    .where("date", ">=", asDate(from)).where("date", "<=", asDate(until)).execute();
+  const rows = await trx.selectFrom("session as s").select(["s.status", dateText("s.date").as("date"), "s.category", "s.duration_min", "s.zone_target", "s.blocks"])
+    // Terlewat tetap bagian rencana, kecuali sudah dibuat ulang di hari lain (jangan dihitung dua kali, juga bila pindahannya lalu diganti).
+    .where((eb) => eb.or([eb("s.status", "in", ACTIVE_STATUSES), eb.and([eb("s.status", "=", "terlewat"), eb.not(eb.exists(eb.selectFrom("session as m").select("m.id").whereRef("m.replaces_session_id", "=", "s.id").where("m.cause", "=", MISSED_CAUSE)))])]))
+    .where("s.date", ">=", asDate(from)).where("s.date", "<=", asDate(until)).execute();
   return rows.map((row) => ({
-    date: row.date, hard: row.category === "berat", ride: row.category !== "istirahat", minutes: row.duration_min,
+    date: row.date, hard: row.category === "berat" && row.status !== "terlewat", ride: row.category !== "istirahat", minutes: row.duration_min,
     load: row.category === "istirahat" ? 0 : estimateLoad({ durationMin: row.duration_min, zoneTarget: row.zone_target, blocks: row.blocks as unknown as Block[] }, loadPerHour),
   }));
 }
@@ -59,12 +65,20 @@ export async function readPlanInputs(trx: Transaction<DB>, weekStart: string, to
   const pastWeeks = await trx.selectFrom("program_week").select([dateText("week_start").as("start"), "phase", "cycle_no", "week_in_cycle"]).where("week_start", "<", asDate(weekStart)).orderBy("week_start").execute();
 
   const rides = await readRides(trx, addDays(weekStart, -HISTORY_DAYS), today, config.loadPerHour);
+  const pauses = await readPauses(trx, athlete.timezone);
+  const countedWeeks = pastWeeks.filter((week) => !isWeekPaused(week.start, pauses));
+  const resume = findResume(weekStart, pauses);
+  const loadBeforePause = !resume ? 0 : Math.max(
+    sum((await readSessions(trx, resume.loadWeek, addDays(resume.loadWeek, 6), config.loadPerHour)).filter((s) => s.ride)), sum(await readRides(trx, resume.loadWeek, addDays(resume.loadWeek, 6), config.loadPerHour)));
   const previousStart = addDays(weekStart, -7);
   const previousEnd = addDays(weekStart, -1);
   const sessions = await readSessions(trx, previousStart, addDays(weekStart, 6), config.loadPerHour);
   // Hari ini sudah gowes → sesi baru mulai besok.
   const from = today < weekStart ? weekStart : today;
   const firstDate = rides.some((ride) => ride.date === from) ? addDays(from, 1) : from;
+  const dayBefore = addDays(firstDate, -1);
+  const hardLoads = inRange(sessions, mondayOf(dayBefore), addDays(mondayOf(dayBefore), 6)).filter((s) => s.hard).map((s) => s.load);
+  const freeRideRule = await loadFreeRideRule();
   const planned = inRange(sessions, previousStart, previousEnd).filter((s) => s.ride);
   const ridden = inRange(rides, previousStart, previousEnd);
 
@@ -73,19 +87,19 @@ export async function readPlanInputs(trx: Transaction<DB>, weekStart: string, to
     input: {
       firstWeekday: firstDate > addDays(weekStart, 6) ? 7 : weekdayOf(firstDate),
       historyWeeksAtStart: await readHistoryWeeks(trx, today, athlete.timezone),
-      pastWeeks: pastWeeks.map((week) => ({ phase: week.phase as Phase, cycleNo: week.cycle_no, weekInCycle: week.week_in_cycle })),
+      pastWeeks: countedWeeks.map((week) => ({ phase: week.phase as Phase, cycleNo: week.cycle_no, weekInCycle: week.week_in_cycle })),
       schedule: schedule.map((day) => ({ available: day.available, maxMinutes: day.max_minutes })),
       longRideWeekday: profile?.long_ride_weekday ?? null,
       ctl: wellness ? Number(wellness.ctl) : null,
       // Yang terbesar dari rencana dan kenyataan: satu ride terlewat tidak membuat minggu pemulihan nyaris kosong. Batas ramp tetap berlaku.
       previousWeekLoad: Math.max(sum(planned), sum(ridden)) || null,
       longestRecentRideMin: rides.length > 0 ? Math.max(...rides.map((ride) => ride.minutes)) : null,
-      previousDayHard: sessions.some((s) => s.date === addDays(firstDate, -1) && s.hard),
+      previousDayHard: sessions.some((s) => s.date === dayBefore && s.hard) || (await readEasedOriginals(trx, dayBefore, dayBefore)).some(({ kind }) => isHard(kind)) || rides.some((ride) => ride.date === dayBefore && ride.free && isHardFreeRide({ load: ride.load, zone3PlusMin: 0 }, hardLoads, freeRideRule)),
       done: { hardSessions: inRange(sessions, weekStart, addDays(firstDate, -1)).filter((s) => s.hard).length, load: sum(inRange(rides, weekStart, today)) },
       goals: [goal?.primary_goal, goal?.secondary_goal].filter((g): g is Goal => g != null),
       locked: athlete.locked_reason !== null,
       paused: pause !== undefined,
-      resume: null, // lanjut setelah jeda: S6-05
+      resume: resume && { pauseDays: resume.pauseDays, loadBeforePause },
       config,
     },
     facts: {

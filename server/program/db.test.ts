@@ -1,5 +1,6 @@
 // Butuh DB termigrasi; AI dipalsukan.
 import { afterAll, beforeEach, expect, test } from "vitest";
+import { loadProgramConfig } from "../config/program";
 import { AiUnavailableError, type GenerateJson } from "../ai/client";
 import { closeDb, withUser } from "../db";
 import { dateText } from "../db/dates";
@@ -12,6 +13,10 @@ import { addDays } from "../time";
 import { loadToday } from "../today";
 import { planWeek, runWeeklyPlan } from "./index";
 import { completeOnboarding } from "./onboarding";
+import { readPlanInputs } from "./inputs";
+import { reevaluateSafety } from "../daily";
+import { saveCheckin } from "../wellness/checkin";
+import { endPause, startPause } from "./pause";
 import { loadWeeklyReport } from "./report";
 import { enqueueDuePrograms } from "./schedule";
 
@@ -161,4 +166,97 @@ test("tick: hanya pengguna selesai onboarding, tidak terkunci, dan tanpa program
   expect(await due(SUNDAY_EVENING)).toEqual([[JOBS.weeklyPlan, "2026-12-28"]]);
   await setAthlete({ locked_reason: "skrining" });
   expect(await due(SUNDAY_EVENING)).toEqual([]);
+});
+
+const inputsFor = async (weekStart: string, today: string) => {
+  const config = await loadProgramConfig();
+  return (await withUser(userId, (trx) => readPlanInputs(trx, weekStart, today, config))).input;
+};
+const addWeek = (start: string, week_in_cycle: number) => withUser(userId, (trx) => trx.insertInto("program_week").values({ user_id: userId, week_start: start, phase: "fondasi", explanation: "x", source: "fallback", week_in_cycle }).execute());
+
+test("FR-PRG-09, BR-PRG-08: jeda membatalkan sesi dan menghentikan penyusunan; lanjut menyusun ulang sisa minggu", async () => {
+  await completeOnboarding(userId, { now: WEDNESDAY, generate: aiDown });
+  await setAthlete({ onboarding_step: ONBOARDING_DONE });
+  await startPause(userId, "cedera", WEDNESDAY);
+  await startPause(userId, "sakit", WEDNESDAY); // tap ulang
+  expect(await readSessions()).toEqual([]);
+  expect(await withUser(userId, (trx) => trx.selectFrom("pause").select("reason").execute())).toEqual([{ reason: "cedera" }]);
+  expect(await runWeeklyPlan(userId, { now: WEDNESDAY, replan: true, generate: aiDown })).toBe("dijeda");
+  const thursday = new Date("2026-12-24T03:00:00Z");
+  expect(await endPause(userId, thursday)).toBe(true);
+  expect(await endPause(userId, thursday)).toBe(false);
+  expect(await runWeeklyPlan(userId, { now: thursday, replan: true, generate: aiDown })).toBe("tersusun");
+  expect((await readSessions()).map((s) => s.date)).toEqual(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+  expect((await readWeeks()).map((w) => w.start)).toEqual([WEEK]);
+});
+
+test("BR-PRG-08: beban lanjut dari minggu penuh sebelum jeda, hanya untuk minggu pertama; minggu jeda tidak maju", async () => {
+  await addRide("2026-12-02", 60, 200);
+  await addRide("2026-12-09", 60, 90);
+  await addWeek("2026-11-30", 1);
+  await addWeek("2026-12-07", 2); // dijeda sejak Rabu: 5 dari 7 hari
+  await startPause(userId, "sakit", new Date("2026-12-09T03:00:00Z"));
+  await endPause(userId, new Date("2026-12-22T03:00:00Z"));
+  expect(await inputsFor(WEEK, "2026-12-22")).toMatchObject({ resume: { pauseDays: 13, loadBeforePause: 200 }, pastWeeks: [{ weekInCycle: 1 }] });
+  expect((await inputsFor("2026-12-28", "2026-12-28")).resume).toBeNull();
+});
+
+test("BR-PRG-08: lanjut dengan sisa minggu kurang dari 4 hari → minggu penuh berikutnya ikut diringankan", async () => {
+  await addWeek("2026-11-30", 1);
+  await addRide("2026-12-02", 60, 200);
+  await startPause(userId, "sakit", new Date("2026-12-07T03:00:00Z"));
+  await endPause(userId, new Date("2026-12-25T03:00:00Z")); // Jumat, sisa 3 hari
+  const lighter = { resume: { pauseDays: 18, loadBeforePause: 200 } };
+  expect(await inputsFor(WEEK, "2026-12-25")).toMatchObject(lighter);
+  expect(await inputsFor("2026-12-28", "2026-12-28")).toMatchObject(lighter);
+  expect((await inputsFor("2027-01-04", "2027-01-04")).resume).toBeNull();
+});
+
+test("BR-PRG-08: kambuh tak lama setelah lanjut dihitung sebagai satu jeda", async () => {
+  await addWeek("2026-11-23", 1);
+  await addRide("2026-11-25", 60, 300);
+  for (const [from, until] of [["2026-12-01", "2026-12-22"], ["2026-12-23", "2026-12-24"]]) {
+    await startPause(userId, "sakit", new Date(`${from}T03:00:00Z`));
+    await endPause(userId, new Date(`${until}T03:00:00Z`));
+  }
+  expect(await inputsFor(WEEK, "2026-12-24")).toMatchObject({ resume: { pauseDays: 22, loadBeforePause: 300 } });
+});
+
+test("sakit lalu lanjut di hari yang sama: sesi baru hari itu tetap istirahat", async () => {
+  await completeOnboarding(userId, { now: WEDNESDAY, generate: aiDown });
+  await setAthlete({ onboarding_step: ONBOARDING_DONE });
+  await saveCheckin(userId, { feeling: "sakit", illness: "berat" }, WEDNESDAY);
+  await startPause(userId, "sakit", WEDNESDAY);
+  await endPause(userId, WEDNESDAY);
+  await runWeeklyPlan(userId, { now: WEDNESDAY, replan: true, generate: aiDown });
+  await reevaluateSafety(userId, { notifyRaise: false, now: WEDNESDAY });
+  expect((await readSessions()).find(({ date }) => date === "2026-12-23")?.kind ?? "istirahat").toBe("istirahat");
+});
+
+test("BR-PRG-02: Tempo Minggu yang diringankan karena keselamatan tetap dihitung berat saat menyusun Senin", async () => {
+  await withUser(userId, async (trx) => {
+    const { id } = await trx.insertInto("program_week").values({ user_id: userId, week_start: WEEK, phase: "bangun", explanation: "x", source: "fallback", week_in_cycle: 1 }).returning("id").executeTakeFirstOrThrow();
+    const row = { program_week_id: id, user_id: userId, date: "2026-12-27", duration_min: 60, explanation: "x" };
+    const tempo = await trx.insertInto("session").values({ ...row, kind: "tempo", category: "berat", zone_target: 3, status: "diganti" }).returning("id").executeTakeFirstOrThrow();
+    await trx.insertInto("session").values({ ...row, kind: "endurance", category: "santai", zone_target: 2, cause: "keselamatan", replaces_session_id: tempo.id }).execute();
+  });
+  expect(await inputsFor("2026-12-28", "2026-12-27")).toMatchObject({ previousDayHard: true });
+});
+
+test("jeda yang dilanjutkan di hari yang sama tidak menurunkan beban", async () => {
+  await startPause(userId, "lainnya", WEDNESDAY);
+  await endPause(userId, new Date("2026-12-23T05:00:00Z"));
+  expect((await inputsFor(WEEK, "2026-12-23")).resume).toBeNull();
+});
+
+test("BR-PRG-05: sesi terlewat tetap bagian rencana minggu lalu, tetapi yang sudah dipindah tidak dihitung dua kali", async () => {
+  await withUser(userId, async (trx) => {
+    const { id } = await trx.insertInto("program_week").values({ user_id: userId, week_start: WEEK, phase: "bangun", explanation: "x", source: "fallback", week_in_cycle: 1 }).returning("id").executeTakeFirstOrThrow();
+    const row = { program_week_id: id, user_id: userId, kind: "endurance", category: "santai", duration_min: 60, zone_target: 2, explanation: "x" };
+    const moved = await trx.insertInto("session").values({ ...row, date: "2026-12-22", status: "terlewat" }).returning("id").executeTakeFirstOrThrow();
+    await trx.insertInto("session").values([{ ...row, date: "2026-12-24", status: "selesai", cause: "terlewat", replaces_session_id: moved.id }, { ...row, date: "2026-12-25", status: "terlewat" }]).execute();
+  });
+  const config = await loadProgramConfig();
+  const { facts } = await withUser(userId, (trx) => readPlanInputs(trx, "2026-12-28", "2026-12-27", config));
+  expect(facts.lastWeek).toMatchObject({ plannedSessions: 2, plannedMin: 120 });
 });

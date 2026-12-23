@@ -4,10 +4,11 @@ import { z } from "zod";
 import { getNumberConfig } from "../config";
 import { getSystemDb, withUser } from "../db";
 import type { DB } from "../db/types";
-import { SESSION_LIBRARY } from "../rules/program";
 import { checkReplacement, proposeReplacement, type ReplaceReason, violatedRules } from "../rules/session-change";
-import { assertChangeable, isChangeable, lockForChange, readContext } from "./context";
+import { replaceSession } from "./apply";
+import { assertChangeable, isChangeable, lockForChange, readContext, type SessionContext } from "./context";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
+import { acceptWeatherCard, weatherPayloadSchema } from "./weather-card";
 
 const TTL_KEY = "cht.card_ttl_h";
 const HOUR_MS = 3_600_000;
@@ -47,11 +48,18 @@ export async function requestReplacement(userId: string, sessionId: string, reas
 
 export type Decision = { status: "accepted"; sessionId: string } | { status: "rejected" } | { status: "invalid"; rules: string[] };
 
+/** Id sesi baru, atau aturan yang membuat usulannya tidak berlaku lagi. */
+async function acceptReplacement(trx: Transaction<DB>, { sessionId, from, to }: z.infer<typeof payloadSchema>, context: SessionContext | null, now: Date): Promise<string | string[]> {
+  if (!context || !isChangeable(context) || context.session.kind !== from.kind || context.session.durationMin !== from.durationMin) return ["BR-PRG-14"];
+  const rules = violatedRules(checkReplacement(context.session, to));
+  return rules.length > 0 ? rules : replaceSession(trx, sessionId, to, { changedBy: "pengguna", now });
+}
+
 export async function decideCard(userId: string, cardId: string, decision: "accept" | "reject", now = new Date()): Promise<Decision> {
   const ttlMs = (await getNumberConfig(TTL_KEY)) * HOUR_MS;
   return withUser(userId, async (trx) => {
     await lockForChange(trx);
-    const card = await trx.selectFrom("action_card").select(["payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "=", "ganti").executeTakeFirst();
+    const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca"]).executeTakeFirst();
     if (!card) throw new SessionNotFoundError();
     if (card.status !== "pending" || now.getTime() - card.created_at.getTime() > ttlMs) throw new SessionStateError("Usulan ini sudah tidak berlaku. Minta usulan baru.");
     const close = (status: Decision["status"], rules: string[] = []) => trx.updateTable("action_card").set({ status, decided_at: now, validation: JSON.stringify({ rules }) }).where("id", "=", cardId).execute();
@@ -59,23 +67,17 @@ export async function decideCard(userId: string, cardId: string, decision: "acce
       await close("rejected");
       return { status: "rejected" };
     }
-    const { sessionId, from, to } = payloadSchema.parse(card.payload);
     // Program bisa berubah sejak usulan dibuat: periksa ulang terhadap keadaan sekarang.
+    const { sessionId } = z.object({ sessionId: z.string() }).parse(card.payload);
     const context = await readContext(trx, sessionId, now).catch((error: unknown) => { if (error instanceof SessionNotFoundError) return null; throw error; });
-    const stale = !context || !isChangeable(context) || context.session.kind !== from.kind || context.session.durationMin !== from.durationMin;
-    const rules = stale ? ["BR-PRG-14"] : violatedRules(checkReplacement(context.session, to));
-    if (!context || rules.length > 0) {
+    const outcome = card.kind === "cuaca" ? await acceptWeatherCard(trx, weatherPayloadSchema.parse(card.payload), context, now) : await acceptReplacement(trx, payloadSchema.parse(card.payload), context, now);
+    if (outcome === null || typeof outcome === "object") {
+      const rules = outcome ?? ["BR-PRG-14"];
       await close("invalid", rules);
       return { status: "invalid", rules };
     }
-    const { session } = context;
-    await trx.updateTable("session").set({ status: "diganti", updated_at: now }).where("id", "=", sessionId).execute();
-    const { id } = await trx.insertInto("session").values({
-      program_week_id: session.programWeekId, user_id: userId, date: session.date, kind: to.kind, category: SESSION_LIBRARY[to.kind].category, duration_min: to.durationMin,
-      zone_target: to.zoneTarget, blocks: JSON.stringify(to.blocks), explanation: to.explanation, changed_by: "pengguna", replaces_session_id: sessionId,
-    }).returning("id").executeTakeFirstOrThrow();
     await close("accepted");
-    return { status: "accepted", sessionId: id };
+    return { status: "accepted", sessionId: outcome };
   });
 }
 
