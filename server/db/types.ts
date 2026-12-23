@@ -134,7 +134,9 @@ export interface ChatMessage {
   content: string;
   context_activity_id: Int8 | null;
   created_at: Generated<Timestamp>;
+  health: Generated<boolean>;
   id: Generated<Int8>;
+  kind: Generated<string>;
   model: string | null;
   role: string;
   summarized_at: Timestamp | null;
