@@ -363,7 +363,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 **Tool chat** (semua hanya **mengusulkan**; tidak ada tool yang langsung mengubah program — BR-CHT-02):
 `propose_move_session(session_id, new_date)`, `propose_replace_session(session_id, reason)`, `propose_pause(reason)`, `propose_resume()`, `report_pain(location, character, duration_days)`, `propose_event(...)` (R1), `save_memory(category, content)`, `get_activity_detail(activity_id)` (baca saja).
 
-**Konteks program mingguan** (`ProgramFacts` + `Constraints`): target, menit maksimal per hari, hari ride panjang, fase, batas beban & sesi berat, serta per minggu untuk 4 minggu terakhir jumlah ride, menit, dan beban. Tanpa usia, jenis kelamin, berat, lokasi, tidur, HR, atau jawaban skrining.
+**Konteks program mingguan** (`ProgramFacts` + `Constraints`): target, menit maksimal per hari, hari ride panjang, fase, batas beban & sesi berat, serta per minggu untuk 4 minggu terakhir jumlah ride, menit, dan beban. Untuk laporan mingguan ditambah rencana (sesi, menit) dan kenyataan (ride, menit) minggu lalu. Ikut dikirim: posisi minggu dalam siklus, jenis sesi yang boleh, beban per jam tiap zona, dan catatan pagar. Tanpa usia, jenis kelamin, berat, lokasi, tidur, HR, atau jawaban skrining.
 
 **Konteks yang dikirim ke LLM untuk tugas lain** (NFR-PRV-02): hanya data untuk tugas itu — usia (bukan tanggal lahir), jenis kelamin, berat, sepeda, pantangan, ringkasan metrik, sesi terkait, memori aktif, maks 20 pesan terakhir. **Tidak pernah dikirim**: email, nama lengkap, token, kelurahan (cukup kota), jawaban skrining mentah (hanya flag "ada kondisi medis: ya/tidak" untuk BR-FUE-06).
 
@@ -373,7 +373,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 
 **Penyedia R0 (keputusan pemilik 2026-12-22):** combo 9Router bernama `pacey`, berurutan Groq (`openai/gpt-oss-120b`) → Google Gemini (`gemini-3.5-flash-lite`) → OpenRouter (`z-ai/glm-5.3:free`); penyedia berikutnya dipakai saat yang sebelumnya kena limit. OpenRouter terakhir karena model gratisnya sering menjawab 429 (uji 2026-12-23). Penalaran model diminta `low` supaya jatah token gratis cukup untuk JSON lengkap. `server/ai/client.ts` memanggil nama combo itu lewat `ai.model.*`, mematikan pemampat prompt 9Router (`X-9Router-Token-Saver: off`), dan mencatat tiap panggilan di `ai_call`. `AI_ROUTER_URL`/`AI_ROUTER_API_KEY` kosong, model belum diisi, limit, atau waktu habis → langsung `fallbackWeek`; JSON rusak atau melanggar aturan → ulang 1×. Anggaran waktu semua percobaan: 40 detik saat onboarding (batas nginx 60 detik), 180 detik di worker.
 
-**Syarat model** (berlaku untuk model gratis R0 dan berbayar R1): mendukung *tool calling* dan *JSON output* lewat endpoint OpenAI-compatible 9Router, bahasa Indonesia layak. Skrip `scripts/ai-smoke.ts` menjalankan 3 uji (insight JSON, program JSON, tool call chat) terhadap model yang dikonfigurasi; **model baru tidak boleh dipakai sebelum skrip lolos**.
+**Syarat model** (berlaku untuk model gratis R0 dan berbayar R1): mendukung *tool calling* dan *JSON output* lewat endpoint OpenAI-compatible 9Router, bahasa Indonesia layak. Skrip `scripts/ai-smoke.ts` menjalankan 3 uji (insight JSON, program JSON, tool call chat) terhadap model yang dikonfigurasi; **model baru tidak boleh dipakai sebelum skrip lolos**. Belum terpenuhi untuk penyedia ketiga combo R0: GLM 5.3 lolos insight dan tool call, tetapi uji programnya belum pernah lolos (waktu habis atau 429). Ia hanya dipanggil saat Groq dan Gemini sama-sama gagal, dan keluarannya tetap melewati `validateWeek`.
 
 **Model gratis (R0) — konsekuensi yang diterima pemilik:** data latihan & kesehatan pemilik dapat dipakai penyedia untuk pelatihan model; limit harian penyedia dapat membuat insight tertunda (fallback template berlaku). **Gerbang R1:** semua kunci `ai.model.*` menunjuk model berbayar dengan ketentuan tanpa pelatihan dari data API, dan kebijakan privasi menyebut penyedianya (NFR-PRV-01).
 
@@ -1427,7 +1427,7 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 ### 9.4 CI/CD & observabilitas
 
 - **CI (GitHub Actions)** pada setiap push: `tsc --noEmit`, `eslint .`, `steiger ./src`, `vitest run`, `next build` (§ 3.5). Di `main`: build image dari commit yang lolos CI (hanya bila masih ujung `main`) → push GHCR → SSH ke VPS (host key di-pin) → `docker compose pull && docker compose up -d`.
-- **Log**: pino JSON; level `info` untuk job selesai, `error` untuk job gagal permanen, panggilan eksternal gagal, dan pelanggaran validator AI.
+- **Log**: pino JSON; level `info` untuk job selesai, `error` untuk job gagal permanen, dan panggilan eksternal gagal; `warn` untuk draf AI yang ditolak validator (diulang atau diganti cadangan).
 - **Health**: `GET /api/health` (DB tersambung, worker heartbeat < 10 menit) dipantau layanan uptime eksternal gratis; gangguan → email ke pemilik.
 - **Metrik produk**: dihitung dari tabel (`session_assessment`, `rating`, `wellness`, `safety_alert`, `ai_call`) lewat `/api/metrics/summary` — tidak perlu sistem analitik terpisah.
 
