@@ -177,10 +177,12 @@ export interface FuelItem {
   owner_user_id: string | null;
   portion_desc: string;
   source: string;
+  source_ref: string | null;
   tags: Generated<string[]>;
 }
 
 export interface FuelStock {
+  added_at: Generated<Timestamp>;
   fuel_item_id: Int8;
   user_id: string;
 }

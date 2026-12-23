@@ -2,9 +2,11 @@
 import { auth } from "@server/auth";
 import { requireEnv } from "@server/db";
 import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
+import { UnknownFuelItemError } from "@server/fueling";
 import { logger } from "@server/logger";
 import { UnknownWilayahError } from "@server/profile";
 import { OnboardingOrderError } from "@server/profile/onboarding";
+import { RuleViolationError, SessionNotFoundError, SessionStateError } from "@server/session/errors";
 import { z } from "zod";
 
 export function apiError(status: number, code: string, message: string, extra: object = {}): Response {
@@ -15,6 +17,10 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof z.ZodError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: z.flattenError(error).fieldErrors });
   if (error instanceof SyntaxError) return apiError(400, "VALIDATION", "Body harus JSON.");
   if (error instanceof UnknownWilayahError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: { wilayahCode: ["Pilih kelurahanmu."] } });
+  if (error instanceof UnknownFuelItemError) return apiError(400, "VALIDATION", "Item itu tidak ada. Muat ulang halaman.");
+  if (error instanceof SessionNotFoundError) return apiError(404, "NOT_FOUND", "Tidak ditemukan. Programmu mungkin sudah berubah.");
+  if (error instanceof SessionStateError) return apiError(409, "SESSION_STATE", error.message);
+  if (error instanceof RuleViolationError) return apiError(422, "RULE_VIOLATION", error.message, { rules: error.rules });
   if (error instanceof OnboardingOrderError) return apiError(409, "ONBOARDING_ORDER", "Selesaikan layar sebelumnya dulu.");
   if (error instanceof IntervalsAuthError) return apiError(422, "INTERVALS_REJECTED", "intervals.icu menolak kredensial ini. Periksa lagi isinya.");
   if (error instanceof AthleteConflictError) return apiError(409, "ATHLETE_CONFLICT", "Akun intervals.icu ini tidak bisa dipakai: PACEY sudah terhubung ke akun lain.");

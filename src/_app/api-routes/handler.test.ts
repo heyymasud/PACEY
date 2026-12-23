@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { IntervalsAuthError, IntervalsDeferredError, IntervalsHttpError, NotConnectedError } from "@server/intervals/errors";
+import { RuleViolationError, SessionNotFoundError, SessionStateError } from "@server/session/errors";
 import { z } from "zod";
 import { withSession } from "./handler";
 
@@ -36,6 +37,9 @@ test.each([
   [new NotConnectedError(), 409, "NOT_CONNECTED"],
   [new IntervalsDeferredError(new Date(Date.now() + 5000), "429"), 429, "INTERVALS_LIMIT"],
   [new IntervalsHttpError(502, "/x"), 503, "INTERVALS_UNAVAILABLE"],
+  [new SessionNotFoundError(), 404, "NOT_FOUND"],
+  [new SessionStateError("Sudah lewat."), 409, "SESSION_STATE"],
+  [new RuleViolationError([{ rule: "BR-PRG-02", message: "Berurutan." }]), 422, "RULE_VIOLATION"],
   [new Error("rahasia internal"), 500, "INTERNAL"],
 ])("%s → %i %s, tanpa membocorkan detail", async (error, status, code) => {
   const response = await withSession(async () => { throw error; })(post(APP));
