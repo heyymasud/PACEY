@@ -187,6 +187,13 @@ export interface FuelStock {
   user_id: string;
 }
 
+export interface FuelVisibility {
+  checked_for: Generated<string[]>;
+  fuel_item_id: Int8;
+  hidden: boolean;
+  user_id: string;
+}
+
 export interface Goal {
   main_event_id: Int8 | null;
   primary_goal: string;
@@ -428,6 +435,7 @@ export interface DB {
   device: Device;
   fuel_item: FuelItem;
   fuel_stock: FuelStock;
+  fuel_visibility: FuelVisibility;
   goal: Goal;
   insight: Insight;
   memory: Memory;

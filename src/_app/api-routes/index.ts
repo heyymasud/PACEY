@@ -1,5 +1,5 @@
 export { GET as authGET, POST as authPOST } from "./auth";
-export { fuelItemsGET, fuelItemsPOST, fuelStockPUT, fuelSwapPOST } from "./fuel";
+export { fuelItemsGET, fuelItemsPOST, fuelStockPUT, fuelSwapPOST, fuelVisibilityPUT } from "./fuel";
 export { GET as healthGET } from "./health";
 export { checkConnectionPOST, connectApiKeyPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";

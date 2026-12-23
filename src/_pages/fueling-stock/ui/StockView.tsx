@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fetchFuelItems, type FuelItem, type FuelItems } from "@/entities/fuel-item";
+import { fetchFuelItems, type FuelItem, type FuelItems, saveFuelVisibility } from "@/entities/fuel-item";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
 import { LINK_CLASS, LoadError, StatusBanner, TextField } from "@/shared/ui";
@@ -10,10 +10,11 @@ import { itemOptions } from "../lib/item-options";
 import type { SaveStatus } from "../lib/stock-saver";
 import { useStock } from "../model/use-stock";
 import { AddItemForm } from "./AddItemForm";
+import { HiddenGroup } from "./HiddenGroup";
 import { StockGroup } from "./StockGroup";
 
-type Kind = FuelItem["kind"];
-type StockListProps = { data: FuelItems; opened: Kind[]; onOpened: (update: (opened: Kind[]) => Kind[]) => void };
+type Group = FuelItem["kind"] | "disembunyikan";
+type StockListProps = { data: FuelItems; opened: Group[]; onOpened: (update: (opened: Group[]) => Group[]) => void; onChanged: () => Promise<unknown> };
 
 /** Di atas bilah navigasi HP. Toast berhasil melayang supaya daftar tidak bergeser, dan tidak menghalangi ketukan. */
 function toastClass(status: SaveStatus | null): string {
@@ -22,28 +23,48 @@ function toastClass(status: SaveStatus | null): string {
   return "pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 border border-ground bg-ink px-4 py-3 text-lg font-semibold text-ground lg:bottom-4";
 }
 
-function StockList({ data: { items, needs }, opened, onOpened }: StockListProps) {
+function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: StockListProps) {
   const [query, setQuery] = useState("");
-  const { stock, status, change } = useStock(items.filter(({ inStock }) => inStock).map(({ id }) => id));
+  const { stock, status, change, notify } = useStock(items.filter(({ inStock }) => inStock).map(({ id }) => id));
   const keyword = query.trim();
   const searching = keyword !== "";
-  const groups = KINDS.map(({ value, label }) => ({ kind: value, legend: label, options: itemOptions(items, value, query, needs) })).filter(({ options }) => options.length > 0);
+  const groups = KINDS.map(({ value, label }) => ({ kind: value, legend: label, options: itemOptions(items, value, query) })).filter(({ options }) => options.length > 0);
+  const hidden = items.filter(({ allowed, name }) => !allowed && name.toLowerCase().includes(keyword.toLowerCase()));
+  const matches = groups.reduce((sum, { options }) => sum + options.length, hidden.length);
+  const toggleProps = (group: Group) => ({
+    open: searching || opened.includes(group),
+    onToggle: (open: boolean) => { if (!searching) onOpened((groups) => [...groups.filter((other) => other !== group), ...(open ? [group] : [])]); },
+  });
+
+  async function setHidden(id: string, isHidden: boolean, checkedFor: string[]) {
+    try {
+      await saveFuelVisibility({ itemId: id, hidden: isHidden, checkedFor });
+    } catch (error) {
+      notify({ text: error instanceof Error ? error.message : "Belum tersimpan. Coba lagi.", failed: true });
+      return;
+    }
+    // Gagal keluar dari stok tidak berbahaya: item tersembunyi tidak pernah dipakai, dan pesan gagalnya sudah tampil.
+    const isSaved = !isHidden || !stock.includes(id) || await change((latest) => latest.filter((other) => other !== id));
+    if (isSaved) notify({ text: isHidden ? "Disembunyikan. Lihat di bagian bawah daftar." : "Ditampilkan lagi.", failed: false });
+    await onChanged();
+  }
   return (
     <div className="flex flex-col gap-6">
       <TextField label="Cari" type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+      {freeText.length > 0 && <StatusBanner tone="perhatian" title="Cek sendiri bahannya">Kami tidak bisa memastikan: {freeText.join(", ")}. Sembunyikan yang tidak cocok untukmu.</StatusBanner>}
       {stock.length === 0 && <p className="text-lg">Belum ada yang dicentang. Rencana memakai contoh dari daftar.</p>}
       <div className="flex flex-col gap-3">
         {groups.map(({ kind, legend, options }) => (
           // Kunci memuat kata kunci: tiap pencarian membuka lagi semua yang cocok, dan menghapusnya mengembalikan pilihan buka/tutup semula.
           <StockGroup
             key={`${kind}-${keyword}`} legend={legend} options={options} stock={stock} searching={searching} onChange={change}
-            open={searching || opened.includes(kind)}
-            onToggle={(open) => { if (!searching) onOpened((kinds) => [...kinds.filter((other) => other !== kind), ...(open ? [kind] : [])]); }}
+            onHide={(id) => setHidden(id, true, [])} {...toggleProps(kind)}
           />
         ))}
+        {hidden.length > 0 && <HiddenGroup key={`disembunyikan-${keyword}`} items={hidden} searching={searching} onShow={({ id, toCheck }) => setHidden(id, false, toCheck)} {...toggleProps("disembunyikan")} />}
       </div>
-      <p role="status" className="sr-only">{searching && `${groups.reduce((sum, { options }) => sum + options.length, 0) || "Tidak ada"} item cocok`}</p>
-      {groups.length === 0 && <p className="text-lg">Tidak ada “{keyword}”. Tambahkan sendiri dari labelnya di bawah.</p>}
+      <p role="status" className="sr-only">{searching && `${matches || "Tidak ada"} item cocok`}</p>
+      {matches === 0 && <p className="text-lg">Tidak ada “{keyword}”. Tambahkan sendiri dari labelnya di bawah.</p>}
       <p role="status" className={toastClass(status)}>{status?.text}</p>
     </div>
   );
@@ -52,7 +73,7 @@ function StockList({ data: { items, needs }, opened, onOpened }: StockListProps)
 export function StockView() {
   const { data, error, reload, retry } = useLoad(fetchFuelItems);
   // Di sini, bukan di StockList: tidak ikut tertutup saat daftar dimuat ulang setelah menambah item.
-  const [opened, setOpened] = useState<Kind[]>([]);
+  const [opened, setOpened] = useState<Group[]>([]);
   // Juga saat muat ulang gagal: daftar lama tidak memuat item baru, dan centang berikutnya akan mengeluarkannya dari stok.
   if (error) return <LoadError message={error.message} onRetry={retry} />;
   if (!data) return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
@@ -60,8 +81,7 @@ export function StockView() {
     <div className="flex flex-col gap-8">
       {data.medical && <StatusBanner tone="perhatian" title="Rencana karbo dimatikan">Kamu mencatat kondisi medis di skrining. Ikuti saran dokter atau ahli gizi untuk makan saat ride.</StatusBanner>}
       {/* Item baru = daftar baru: urutan dan centang dibaca ulang dari server. */}
-      <StockList key={data.items.map(({ id }) => id).join()} data={data} opened={opened} onOpened={setOpened} />
-      {data.hiddenCount > 0 && <p className="max-w-prose text-base text-muted">{data.hiddenCount} item disembunyikan karena alergi atau pantanganmu, atau karena bahannya tidak bisa dipastikan.</p>}
+      <StockList key={data.items.map(({ id }) => id).join()} data={data} opened={opened} onOpened={setOpened} onChanged={() => reload().catch(retry)} />
       <AddItemForm needs={data.needs} onAdded={() => reload().catch(retry)} />
       <p className="text-base text-muted">Sumber angka: <a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={LINK_CLASS}>TKPI Kementerian Kesehatan</a> dan label produk.</p>
     </div>

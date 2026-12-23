@@ -1,21 +1,23 @@
-import { ChevronDown } from "lucide-react";
+import { EyeOff } from "lucide-react";
 import { ChoiceField } from "@/shared/ui";
 import { groupNote, type ItemOption } from "../lib/item-options";
+import { Collapsible, focusTitle } from "./Collapsible";
 
-type StockGroupProps = { legend: string; options: ItemOption[]; stock: string[]; searching: boolean; open: boolean; onToggle: (open: boolean) => void; onChange: (stock: string[]) => void };
+type StockGroupProps = { legend: string; options: ItemOption[]; stock: string[]; searching: boolean; open: boolean; onToggle: (open: boolean) => void; onChange: (stock: string[]) => void; onHide: (id: string) => void };
 
-/** Kelompok yang bisa dibuka/tutup; judulnya menyebut isi stok supaya tetap terbaca saat tertutup. */
-export function StockGroup({ legend, options, stock, searching, open, onToggle, onChange }: StockGroupProps) {
+/** Judul kelompok menyebut isi stok supaya tetap terbaca saat tertutup. */
+export function StockGroup({ legend, options, stock, searching, open, onToggle, onChange, onHide }: StockGroupProps) {
+  const rows = options.map((option) => ({
+    ...option,
+    trailing: (
+      <button type="button" aria-label={`Sembunyikan ${option.label}`} title="Sembunyikan" onClick={(event) => { focusTitle(event.currentTarget); onHide(option.value); }} className="flex w-14 shrink-0 cursor-pointer items-center justify-center hover:outline-2 hover:-outline-offset-4 hover:outline-current focus-visible:-outline-offset-4">
+        <EyeOff aria-hidden size={22} />
+      </button>
+    ),
+  }));
   return (
-    <details open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="group">
-      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 border border-rule bg-field px-4 py-2.5 focus-visible:-outline-offset-4">
-        <span className="min-w-0 wrap-anywhere">
-          <span className="block text-lg leading-tight font-semibold [summary:hover_&]:underline">{legend}</span>
-          <span className="mt-0.5 line-clamp-2 text-base text-muted">{groupNote(options, stock, searching)}</span>
-        </span>
-        <ChevronDown aria-hidden size={24} className="shrink-0 group-open:rotate-180" />
-      </summary>
-      <div className="-mt-px"><ChoiceField legend={legend} hideLegend multiple options={options} value={stock} onChange={onChange} /></div>
-    </details>
+    <Collapsible title={legend} note={groupNote(options, stock, searching)} open={open} onToggle={onToggle}>
+      <ChoiceField legend={legend} hideLegend multiple options={rows} value={stock} onChange={onChange} />
+    </Collapsible>
   );
 }

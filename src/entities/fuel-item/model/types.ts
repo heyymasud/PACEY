@@ -7,21 +7,27 @@ export type FuelItem = {
   /** Ditambahkan pengguna dari label. */
   own: boolean;
   inStock: boolean;
-  /** false hanya untuk item sendiri yang labelnya belum dicek terhadap pantangan sekarang (BR-FUE-05). */
+  /** false = disembunyikan dan tidak dipakai di rencana (BR-FUE-05); alasannya di empat kolom berikut. */
   allowed: boolean;
+  hiddenByUser: boolean;
+  /** Pantangan yang jelas ada di item: tidak bisa ditampilkan. */
+  contains: string[];
+  /** Pantangan yang belum terbukti sesuai. */
+  toCheck: string[];
+  isAnimal: boolean;
 };
 
 /** Jawaban GET /api/fuel/items. */
 export type FuelItems = {
   items: FuelItem[];
-  /** Item terkurasi yang tidak bisa dipastikan aman untuk pengguna ini. */
-  hiddenCount: number;
   /** "vegetarian", alergi, dan pantangan; kosong = tidak ada. */
   needs: string[];
+  /** Bagian dari `needs` yang diketik bebas: hanya dicocokkan dengan nama bahan. */
+  freeText: string[];
   medical: boolean;
 };
 /** `kind` kosong ditolak server dengan pesan di kolomnya. */
-export type NewFuelItem = { name: string; kind: FuelItem["kind"] | undefined; portionDesc: string; carbGPerPortion: number; labelChecked: boolean };
+export type NewFuelItem = { name: string; kind: FuelItem["kind"] | undefined; portionDesc: string; carbGPerPortion: number; checkedFor: string[] };
 
 type Portion = { itemId: string; name: string; portionDesc: string; portions: number };
 export type SessionFueling = {

@@ -1,13 +1,13 @@
 import { type FuelItem, formatGrams } from "@/entities/fuel-item";
 
 /** Baris centang satu jenis, disaring kata kunci; yang ada di stok saat dimuat tampil di atas. */
-export function itemOptions(items: FuelItem[], kind: FuelItem["kind"], query: string, needs: string[]) {
+export function itemOptions(items: FuelItem[], kind: FuelItem["kind"], query: string) {
   const keyword = query.trim().toLowerCase();
-  return items.filter((item) => item.kind === kind && item.name.toLowerCase().includes(keyword))
+  return items.filter((item) => item.allowed && item.kind === kind && item.name.toLowerCase().includes(keyword))
     .sort((a, b) => Number(b.inStock) - Number(a.inStock))
-    .map(({ id, name, portionDesc, carbG, allowed }) => ({
+    .map(({ id, name, portionDesc, carbG }) => ({
       value: id, label: name,
-      help: `${portionDesc} · ${formatGrams(carbG)} karbo${allowed ? "" : `. Tidak dipakai di rencana: belum dicek untuk ${needs.join(", ")}.`}`,
+      help: `${portionDesc} · ${formatGrams(carbG)} karbo`,
     }));
 }
 

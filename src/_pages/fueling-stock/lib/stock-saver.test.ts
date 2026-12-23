@@ -31,3 +31,13 @@ test("gagal saat sudah ada pilihan lebih baru: pilihan baru tidak ditimpa", asyn
   await vi.waitFor(() => expect(onStatus).toHaveBeenCalledWith({ text: "Tersimpan.", failed: false }));
   expect(onStock.mock.calls).toEqual([[["2"]], [["3"]]]);
 });
+
+test("mengeluarkan item memakai pilihan terbaru dan melaporkan gagal", async () => {
+  const save = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("x"));
+  const { change } = setup(save);
+  const without = (id: string) => change((latest) => latest.filter((other) => other !== id));
+  void change(["1", "2"]);
+  expect(await without("1")).toBe(true);
+  expect(save.mock.calls).toEqual([[["2"]]]);
+  expect(await without("2")).toBe(false);
+});

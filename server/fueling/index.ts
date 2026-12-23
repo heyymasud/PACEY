@@ -4,11 +4,12 @@ import { z } from "zod";
 import { getConfig } from "../config";
 import { withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
-import { checkedTags, type FluidTable, type FoodNeeds, FUEL_KINDS, type FuelItem, type FuelPlan, isAllowed, needTerms, OWN_ITEM_TAGS, planFueling, suggestPreRide } from "../rules/fueling";
+import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, judgeFood, needTerms, OWN_ITEM_TAGS, planFueling, suggestPreRide, visibilityTags } from "../rules/fueling";
 import { parseTimeOfDay } from "../time";
 
 const SPEED_RIDES = 5;
 const MAX_CARB_G = 200;
+const MAX_TERMS = 60;
 const MS_TO_KMH = 3.6;
 
 const range = z.tuple([z.number().positive(), z.number().positive()]);
@@ -23,6 +24,9 @@ async function readNeeds(trx: Transaction<DB>): Promise<FoodNeeds & { rideTime: 
   return { vegetarian: profile?.vegetarian ?? false, avoid: [...(profile?.allergies ?? []), ...(profile?.food_restrictions ?? [])], rideTime: profile?.ride_time ?? null };
 }
 
+/** Hanya pantangan yang benar-benar dikonfirmasi: yang ditambahkan di tab lain harus dicek lagi. */
+const confirmedTerms = async (trx: Transaction<DB>, checkedFor: string[]) => needTerms(await readNeeds(trx)).filter((term) => checkedFor.includes(term));
+
 /** Skrining terbaru yang menentukan (BR-FUE-06). */
 async function readMedical(trx: Transaction<DB>): Promise<boolean> {
   const screening = await trx.selectFrom("screening").select("has_medical_condition").orderBy("id", "desc").limit(1).executeTakeFirst();
@@ -32,17 +36,18 @@ async function readMedical(trx: Transaction<DB>): Promise<boolean> {
 async function readItems(trx: Transaction<DB>) {
   const rows = await trx.selectFrom("fuel_item").selectAll().orderBy("id").execute();
   const stock = await trx.selectFrom("fuel_stock").select("fuel_item_id").orderBy("added_at", "desc").orderBy("fuel_item_id").execute();
-  const items = rows.map((row) => ({ ...toItem(row), own: row.owner_user_id !== null, inStock: stock.some(({ fuel_item_id }) => fuel_item_id === row.id) }));
+  const visibility = await trx.selectFrom("fuel_visibility").select(["fuel_item_id", "hidden", "checked_for"]).execute();
+  const correctionOf = (id: string) => visibility.filter(({ fuel_item_id }) => fuel_item_id === id).flatMap(({ hidden, checked_for }) => visibilityTags({ hidden, checkedFor: checked_for }));
+  const items = rows.map((row) => ({ ...toItem(row), tags: [...row.tags, ...correctionOf(row.id)], own: row.owner_user_id !== null, inStock: stock.some(({ fuel_item_id }) => fuel_item_id === row.id) }));
   return { items, stock: stock.flatMap(({ fuel_item_id }) => items.filter(({ id }) => id === fuel_item_id)) };
 }
 
-/** Item terkurasi yang tidak bisa dipastikan aman tidak ditampilkan; item sendiri tetap tampil dengan tanda. */
+/** Semua item beserta alasan bila disembunyikan (BR-FUE-05). */
 export async function loadFuelItems(userId: string) {
   return withUser(userId, async (trx) => {
     const needs = await readNeeds(trx);
-    const all = (await readItems(trx)).items.map(({ tags, ...item }) => ({ ...item, allowed: isAllowed({ name: item.name, tags }, needs) }));
-    const items = all.filter(({ own, allowed }) => own || allowed);
-    return { items, hiddenCount: all.length - items.length, needs: needTerms(needs), medical: await readMedical(trx) };
+    const items = (await readItems(trx)).items.map(({ tags, ...item }) => ({ ...item, ...judgeFood({ name: item.name, tags, own: item.own }, needs) }));
+    return { items, needs: needTerms(needs), freeText: freeTextTerms(needs), medical: await readMedical(trx) };
   });
 }
 
@@ -51,18 +56,34 @@ export const fuelItemSchema = z.object({
   kind: z.enum(FUEL_KINDS, "Pilih kelompoknya."),
   carbGPerPortion: z.number("Isi gram karbo dari label.").positive("Karbo harus lebih dari 0 gram.").max(MAX_CARB_G, `Maksimal ${MAX_CARB_G} gram per porsi.`),
   portionDesc: z.string().trim().min(1, "Isi ukuran porsinya.").max(60, "Maksimal 60 huruf."),
-  /** Pengguna sudah mengecek label terhadap alergi, vegetarian, dan pantangannya. */
-  labelChecked: z.boolean(),
+  /** Pantangan yang labelnya sudah dicek pengguna, persis seperti yang tampil di formulirnya. */
+  checkedFor: z.array(z.string().max(60)).max(MAX_TERMS),
 });
 
 /** Item sendiri langsung masuk stok. */
 export async function addFuelItem(userId: string, input: z.infer<typeof fuelItemSchema>): Promise<{ id: string }> {
   return withUser(userId, async (trx) => {
-    const tags = [...OWN_ITEM_TAGS, ...(input.labelChecked ? checkedTags(await readNeeds(trx)) : [])];
+    const tags = [...OWN_ITEM_TAGS, ...checkedTags(await confirmedTerms(trx, input.checkedFor))];
     const { id } = await trx.insertInto("fuel_item").values({ owner_user_id: userId, name: input.name, kind: input.kind, carb_g_per_portion: input.carbGPerPortion, portion_desc: input.portionDesc, tags, source: "pengguna" })
       .returning("id").executeTakeFirstOrThrow();
     await trx.insertInto("fuel_stock").values({ user_id: userId, fuel_item_id: id }).execute();
     return { id };
+  });
+}
+
+export const fuelVisibilitySchema = z.object({ itemId: z.string().regex(/^\d{1,18}$/), hidden: z.boolean(), checkedFor: z.array(z.string().max(60)).max(MAX_TERMS) });
+
+/** Koreksi pengguna untuk satu item. */
+export async function saveFuelVisibility(userId: string, { itemId, hidden, checkedFor }: z.infer<typeof fuelVisibilitySchema>): Promise<void> {
+  await withUser(userId, async (trx) => {
+    const item = await trx.selectFrom("fuel_item").select("id").where("id", "=", itemId).executeTakeFirst();
+    if (!item) throw new UnknownFuelItemError();
+    const confirmed = await confirmedTerms(trx, checkedFor);
+    const previous = await trx.selectFrom("fuel_visibility").select("checked_for").where("fuel_item_id", "=", itemId).executeTakeFirst();
+    // Menyembunyikan atau menampilkan lagi tidak menghapus pengecekan sebelumnya.
+    const checked_for = [...new Set([...(previous?.checked_for ?? []), ...confirmed])];
+    await trx.insertInto("fuel_visibility").values({ user_id: userId, fuel_item_id: itemId, hidden, checked_for })
+      .onConflict((oc) => oc.columns(["user_id", "fuel_item_id"]).doUpdateSet({ hidden, checked_for })).execute();
   });
 }
 

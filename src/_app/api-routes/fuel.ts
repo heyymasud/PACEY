@@ -1,4 +1,4 @@
-import { addFuelItem, fuelItemSchema, loadFuelItems, saveFuelStock, swapFuelStock } from "@server/fueling";
+import { addFuelItem, fuelItemSchema, fuelVisibilitySchema, loadFuelItems, saveFuelStock, saveFuelVisibility, swapFuelStock } from "@server/fueling";
 import { z } from "zod";
 import { withSession } from "./handler";
 
@@ -15,6 +15,12 @@ export const fuelStockPUT = withSession(async (userId, request) => {
   const { itemIds } = stockSchema.parse(await request.json());
   await saveFuelStock(userId, itemIds);
   return Response.json({ itemIds });
+});
+
+export const fuelVisibilityPUT = withSession(async (userId, request) => {
+  const input = fuelVisibilitySchema.parse(await request.json());
+  await saveFuelVisibility(userId, input);
+  return Response.json({ itemId: input.itemId });
 });
 
 export const fuelSwapPOST = withSession(async (userId, request) => {

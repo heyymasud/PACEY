@@ -18,5 +18,5 @@ export function useStock(initial: string[]) {
     return () => clearTimeout(timer);
   }, [status]);
 
-  return { stock, status, change };
+  return { stock, status, change, notify: setStatus };
 }

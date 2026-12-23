@@ -1,0 +1,42 @@
+import { useState } from "react";
+import type { FuelItem } from "@/entities/fuel-item";
+import { Button } from "@/shared/ui";
+import { hiddenReason, needText } from "../lib/need-text";
+import { Collapsible, focusTitle } from "./Collapsible";
+
+type HiddenGroupProps = { items: FuelItem[]; searching: boolean; open: boolean; onToggle: (open: boolean) => void; onShow: (item: FuelItem) => void };
+
+/** Item yang tidak dipakai di rencana, beserta alasannya. Yang jelas memuat alergen tidak bisa ditampilkan (BR-FUE-05). */
+export function HiddenGroup({ items, searching, open, onToggle, onShow }: HiddenGroupProps) {
+  const [asking, setAsking] = useState<string | null>(null);
+  return (
+    <Collapsible title="Disembunyikan" note={`${items.length} ${searching ? "cocok" : "item tidak dipakai di rencana"}`} open={open} onToggle={onToggle}>
+      <ul className="border border-rule bg-field">
+        {items.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-rule px-4 py-2.5 not-first:border-t">
+            <span className="min-w-0 wrap-anywhere">
+              <span className="block text-lg leading-tight font-semibold">{item.name}</span>
+              <span className="mt-0.5 block text-base text-muted">{hiddenReason(item)}</span>
+            </span>
+            {item.contains.length === 0 && asking !== item.id && (
+              <Button aria-label={`Tampilkan ${item.name}`} onClick={(event) => {
+                if (item.toCheck.length > 0) return setAsking(item.id);
+                focusTitle(event.currentTarget);
+                onShow(item);
+              }}>Tampilkan</Button>
+            )}
+            {asking === item.id && (
+              <div role="group" aria-label={`Cek ${item.name}`} className="flex w-full flex-col gap-3 pb-1">
+                <p className="text-base">Sudah baca bahan dan alergennya? {item.name} harus sesuai untuk: <strong>{needText(item.toCheck)}</strong>.</p>
+                <div className="flex flex-wrap gap-3">
+                  <Button autoFocus onClick={(event) => { focusTitle(event.currentTarget); setAsking(null); }}>Batal</Button>
+                  <Button onClick={(event) => { focusTitle(event.currentTarget); setAsking(null); onShow(item); }}>Sudah, tampilkan</Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Collapsible>
+  );
+}

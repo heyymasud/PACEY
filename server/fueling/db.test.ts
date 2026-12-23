@@ -5,14 +5,14 @@ import { createTestUser, deleteTestUsers } from "../db/test-user";
 import type { SessionKind } from "../rules/program";
 import { SessionNotFoundError } from "../session/errors";
 import { loadSession } from "../session";
-import { addFuelItem, fuelItemSchema, loadFuelItems, readFluidTable, saveFuelStock, swapFuelStock, UnknownFuelItemError } from "./index";
+import { addFuelItem, fuelItemSchema, loadFuelItems, readFluidTable, saveFuelStock, saveFuelVisibility, swapFuelStock, UnknownFuelItemError } from "./index";
 
 const NOW = new Date("2026-12-22T00:30:00Z"); // Selasa 07.30 WIB
-const GEL = { name: "Gel sendiri", kind: "gel_bar" as const, carbGPerPortion: 22, portionDesc: "1 saset", labelChecked: false };
+const GEL = { name: "Gel sendiri", kind: "gel_bar" as const, carbGPerPortion: 22, portionDesc: "1 saset", checkedFor: [] as string[] };
 const users: string[] = [];
 let userId: string;
 
-const setProfile = (values: { vegetarian?: boolean; allergies?: string[]; ride_time?: string }) => withUser(userId, (trx) => trx.insertInto("profile").values({ user_id: userId, ...values }).execute());
+const setProfile = (values: { vegetarian?: boolean; allergies?: string[]; food_restrictions?: string[]; ride_time?: string }) => withUser(userId, (trx) => trx.insertInto("profile").values({ user_id: userId, ...values }).onConflict((oc) => oc.column("user_id").doUpdateSet(values)).execute());
 const itemNamed = async (name: string) => (await loadFuelItems(userId)).items.find((item) => item.name === name)?.id ?? "0";
 const addSession = (kind: SessionKind, duration_min: number, date = "2026-12-22") => withUser(userId, async (trx) => {
   const { id } = await trx.insertInto("program_week").values({ user_id: userId, week_start: "2026-12-21", phase: "bangun", explanation: "x", source: "fallback", week_in_cycle: 1 })
@@ -46,9 +46,9 @@ test("AC-FUE-04, EC-FUE-01/02: 45 menit hanya minum; stok kosong dan pengguna ba
 
 test("AC-FUE-02: seed asli, vegetarian + kacang → hanya bahan tunggal nonhewani", async () => {
   await setProfile({ vegetarian: true, allergies: ["kacang"] });
-  const { items, hiddenCount, needs } = await loadFuelItems(userId);
-  expect(items.map(({ name }) => name)).toEqual(["Pisang ambon", "Gula aren", "Singkong kukus", "Ubi kuning kukus", "Kentang kukus", "Nasi putih"]);
-  expect(hiddenCount).toBe(14);
+  const { items, needs } = await loadFuelItems(userId);
+  expect(items.filter(({ allowed }) => allowed).map(({ name }) => name)).toEqual(["Pisang ambon", "Gula aren", "Singkong kukus", "Ubi kuning kukus", "Kentang kukus", "Nasi putih"]);
+  expect(items.filter(({ allowed }) => !allowed)).toHaveLength(14);
   expect(needs).toEqual(["vegetarian", "kacang"]);
 });
 
@@ -58,7 +58,7 @@ test("item sendiri: masuk stok; label belum dicek → tidak masuk rencana", asyn
   await addFuelItem(userId, GEL);
   expect((await loadFuelItems(userId)).items.find(({ name }) => name === GEL.name)).toMatchObject({ own: true, inStock: true, allowed: false });
   expect((await loadSession(userId, id, NOW)).fueling?.plan.carbs?.usesDefaults).toBe(true);
-  await addFuelItem(userId, { ...GEL, name: "Gel dicek", labelChecked: true });
+  await addFuelItem(userId, { ...GEL, name: "Gel dicek", checkedFor: ["susu"] });
   expect((await loadSession(userId, id, NOW)).fueling?.plan.carbs?.carry).toMatchObject([{ name: "Gel dicek" }]);
 });
 
@@ -110,4 +110,54 @@ test("kelompok: item pengguna masuk kelompok pilihannya, produk terkurasi terbag
   expect(items.find((item) => item.id === id)?.kind).toBe("minuman");
   expect(items.find(({ name }) => name === "EJ Sport gel")).toMatchObject({ kind: "gel_bar", carbG: 30 });
   expect(items.filter(({ own, kind }) => !own && kind === "minuman")).toHaveLength(5);
+});
+
+const visibleNames = async () => (await loadFuelItems(userId)).items.filter(({ allowed }) => allowed).map(({ name }) => name);
+
+test("halal saja: semua produk terbukti tampil, makanan olahan belum; tanpa kafein: hanya minuman", async () => {
+  await setProfile({ food_restrictions: ["halal"] });
+  const names = await visibleNames();
+  expect(names).toEqual(expect.arrayContaining(["Pocari Sweat 500 ml", "Pocari Sweat bubuk", "Isoplus Coco 350 ml", "Mizone Activ Lychee Lemon 500 ml", "YOU C1000 Orange Water 500 ml", "Fitbar Fruits Delight", "EJ Sport gel"]));
+  expect(names).toHaveLength(14);
+  expect(names).not.toContain("Dodol");
+  await setProfile({ food_restrictions: ["kafein"] });
+  const decaf = await visibleNames();
+  expect(decaf).toContain("Pocari Sweat 500 ml");
+  expect(decaf).not.toContain("EJ Sport gel");
+});
+
+test("isian bebas mengenali nama lain bahan", async () => {
+  await setProfile({ food_restrictions: ["ketela"] });
+  const { items, freeText } = await loadFuelItems(userId);
+  expect(freeText).toEqual(["ketela"]);
+  expect(items.find(({ name }) => name === "Singkong kukus")).toMatchObject({ allowed: false, contains: ["ketela"] });
+});
+
+test("koreksi item: tersimpan, dicek ulang saat pantangan bertambah, dan tidak menghapus pengecekan lama", async () => {
+  await setProfile({ food_restrictions: ["halal"] });
+  const itemId = await itemNamed("Dodol");
+  await saveFuelVisibility(userId, { itemId, hidden: false, checkedFor: ["halal", "susu"] });
+  expect(await visibleNames()).toContain("Dodol");
+  await saveFuelVisibility(userId, { itemId, hidden: true, checkedFor: [] });
+  expect(await visibleNames()).not.toContain("Dodol");
+  await saveFuelVisibility(userId, { itemId, hidden: false, checkedFor: [] });
+  expect(await visibleNames()).toContain("Dodol");
+  await setProfile({ food_restrictions: ["halal"], allergies: ["susu"] });
+  expect((await loadFuelItems(userId)).items.find(({ id }) => id === itemId)).toMatchObject({ allowed: false, toCheck: ["susu"] });
+});
+
+test("isolasi: koreksi tidak memengaruhi pengguna lain dan item orang lain ditolak", async () => {
+  const { id } = await addFuelItem(userId, GEL);
+  const itemId = await itemNamed("Pisang ambon");
+  await saveFuelVisibility(userId, { itemId, hidden: true, checkedFor: [] });
+  const other = await createTestUser();
+  users.push(other);
+  expect((await loadFuelItems(other)).items.find((item) => item.id === itemId)?.allowed).toBe(true);
+  await expect(saveFuelVisibility(other, { itemId: id, hidden: true, checkedFor: [] })).rejects.toBeInstanceOf(UnknownFuelItemError);
+});
+
+test("item sendiri: pantangan yang tidak ikut dikonfirmasi tetap harus dicek", async () => {
+  await setProfile({ allergies: ["kacang", "susu"] });
+  const { id } = await addFuelItem(userId, { ...GEL, checkedFor: ["kacang"] });
+  expect((await loadFuelItems(userId)).items.find((item) => item.id === id)).toMatchObject({ allowed: false, toCheck: ["susu"] });
 });

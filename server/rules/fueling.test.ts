@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkedTags, type FoodNeeds, type FuelInput, type FuelItem, isAllowed, planFueling, suggestPreRide } from "./fueling";
+import { checkedTags, type FoodNeeds, freeTextTerms, type FuelInput, type FuelItem, isAllowed, judgeFood, needTerms, planFueling, suggestPreRide, visibilityTags } from "./fueling";
 
 const item = (id: string, name: string, carbG: number, tags: string[], kind: FuelItem["kind"] = "makanan"): FuelItem => ({ id, name, kind, carbG, portionDesc: "1 porsi", tags });
 const pisang = item("1", "Pisang ambon", 12, ["saat_ride", "sebelum_ride", "bahan_tunggal", "buah"]);
@@ -78,7 +78,7 @@ test("BR-FUE-05: teks bebas dicocokkan per kata", () => {
 
 test("item pengguna: hanya aman untuk pantangan yang sudah dicek", () => {
   const needs = { vegetarian: true, avoid: ["susu"] };
-  const checked = item("9", "Gel sendiri", 22, ["saat_ride", ...checkedTags(needs)], "gel_bar");
+  const checked = item("9", "Gel sendiri", 22, ["saat_ride", ...checkedTags(needTerms(needs))], "gel_bar");
   expect(isAllowed(checked, needs)).toBe(true);
   expect(isAllowed(checked, { vegetarian: true, avoid: ["susu", "kedelai"] })).toBe(false);
   expect(isAllowed(item("10", "Gel lain", 22, ["saat_ride"], "gel_bar"), needs)).toBe(false);
@@ -108,4 +108,51 @@ test("ganti item: minuman dan gel saling menggantikan bila karbonya setara, maka
   const stock = [item("g", "Gel", 30, during, "gel_bar")];
   const curated = [item("m", "Isotonik", 30, during, "minuman"), item("k", "Dodol", 30, during), item("b", "Bar", 15, during, "gel_bar")];
   expect(plan({ durationMin: 90, stock, curated }).carbs?.carry[0]?.alternatives.map(({ name }) => name)).toEqual(["Isotonik"]);
+});
+
+const HALAL: FoodNeeds = { vegetarian: false, avoid: ["halal"] };
+const pocari = item("20", "Pocari Sweat", 30, ["saat_ride", "aman:halal", "aman:kafein"], "minuman");
+const fitbar = item("21", "Fitbar", 15, ["saat_ride", "gluten", "susu", "hewani", "aman:halal"], "gel_bar");
+
+test("BR-FUE-05: tiap pantangan harus terbukti sendiri-sendiri", () => {
+  expect(isAllowed(pocari, HALAL)).toBe(true);
+  expect(isAllowed(pisang, HALAL)).toBe(true);
+  expect(judgeFood(dodol, HALAL)).toMatchObject({ allowed: false, contains: [], toCheck: ["halal"] });
+  expect(judgeFood(pocari, { vegetarian: false, avoid: ["halal", "kacang"] })).toMatchObject({ allowed: false, toCheck: ["kacang"] });
+});
+
+test("koreksi pengguna: berlaku untuk pantangan yang dicek saja, dan bisa disembunyikan", () => {
+  const checked = { ...dodol, tags: [...dodol.tags, ...visibilityTags({ hidden: false, checkedFor: ["halal"] })] };
+  expect(isAllowed(checked, HALAL)).toBe(true);
+  expect(judgeFood(checked, { vegetarian: false, avoid: ["halal", "susu"] })).toMatchObject({ allowed: false, toCheck: ["susu"] });
+  const hidden = { ...pisang, tags: [...pisang.tags, ...visibilityTags({ hidden: true, checkedFor: [] })] };
+  expect(judgeFood(hidden, NO_NEEDS)).toMatchObject({ allowed: false, hiddenByUser: true });
+  expect(plan({ stock: [hidden], curated: [hidden, gula] }).carbs?.carry.map(({ name }) => name)).toEqual(["Gula aren"]);
+});
+
+test("alergen yang jelas ada tidak bisa dikalahkan pengecekan pengguna, kecuali item sendiri", () => {
+  const needs = { vegetarian: false, avoid: ["susu"] };
+  const checked = { ...fitbar, tags: [...fitbar.tags, ...checkedTags(["susu"])] };
+  expect(judgeFood(checked, needs)).toMatchObject({ allowed: false, contains: ["susu"] });
+  const own = { ...item("22", "Roti tanpa susu", 20, ["saat_ride", "aman:susu"]), own: true };
+  expect(isAllowed(own, needs)).toBe(true);
+  expect(judgeFood({ ...own, tags: ["saat_ride"] }, needs)).toMatchObject({ contains: [], toCheck: ["susu"] });
+});
+
+test("bahan hewani: vegetarian boleh memutuskan sendiri", () => {
+  const needs = { vegetarian: true, avoid: [] };
+  expect(judgeFood(madu, needs)).toMatchObject({ allowed: false, contains: [], toCheck: ["vegetarian"], isAnimal: true });
+  expect(isAllowed({ ...madu, tags: [...madu.tags, ...checkedTags(["vegetarian"])] }, needs)).toBe(true);
+});
+
+test("hanya isian di luar pilihan tetap yang tidak bisa dipastikan", () => {
+  expect(freeTextTerms({ vegetarian: true, avoid: ["halal", "kacang", "Ketela"] })).toEqual(["ketela"]);
+});
+
+test("cocok sebagian: tetap disembunyikan tetapi bisa dicek; tag teknis bukan nama bahan", () => {
+  const judge = (term: string) => judgeFood(pisang, { vegetarian: false, avoid: [term] });
+  expect(judge("buah naga")).toMatchObject({ allowed: false, contains: [], toCheck: ["buah naga"] });
+  expect(judge("pisang ambon")).toMatchObject({ allowed: false, contains: ["pisang ambon"] });
+  expect(judge("bahan pengawet").allowed).toBe(true);
+  expect(isAllowed(madu, { vegetarian: false, avoid: ["vegan"] })).toBe(false);
 });
