@@ -8,6 +8,7 @@ import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { readRideFueling } from "../fueling";
+import { readRating } from "../rating";
 import { OPEN_STATUSES } from "../session/status";
 import { RPE_VALUES, type Rpe } from "../rules/compliance";
 import { describeLimits, describeNotes, type InsightText, templateInsight } from "../rules/insight";
@@ -66,6 +67,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
       fueling: await readRideFueling(trx, facts.ride.minutes),
       programChange: await readProgramChange(trx, activityId),
       nextSession: await readNextSession(trx, ride.date, today),
+      rating: await readRating(trx, "insight", activityId),
     };
   });
 }
