@@ -14,7 +14,7 @@ Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Ope
 
 ## 2. Bentuk
 - Satu halaman di dalam `AppShell`. Tiap bagian = satu baris: nama + ringkasan nilai sekarang + "Ubah". "Ubah" membuka formulir **di tempat**, satu bagian pada satu waktu; formulirnya sama persis dengan onboarding.
-- Bagian: **Jadwal · Target · Profil · Perangkat · Koneksi intervals.icu · Bahasa · Nada coach**.
+- Bagian: **Jadwal · Jeda program · Target · Profil · Perangkat · Koneksi intervals.icu · Bahasa · Nada coach**.
 - Tombol "Simpan" oranye hanya di formulir yang terbuka; "Batal" mengembalikan nilai lama.
 
 ## 3. Perilaku

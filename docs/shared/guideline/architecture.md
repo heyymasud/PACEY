@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.10 |
+| Versi dokumen | 1.13 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.13 | 2026-12-23 | Sprint 6: keselamatan, cuaca, penyesuaian harian, dan jeda seperti dibangun (§ 3.3d, § 3.3f, § 4.2, § 5, § 6.2, § 6.3, § 8.2, § 8.3, § 8.5; migrasi 005l, 005m, 005n). `safety.reevaluate` berjalan langsung, bukan job. OQ-19 ditutup |
 | 1.12 | 2026-12-23 | Geser dan ganti sesi tidak lagi memeriksa jadwal (BR-PRG-07, § 8.2) |
 | 1.11 | 2026-12-23 | Sprint 5: satu penilaian per sesi dari semua ride di harinya (migrasi 005k), siapa menulis apa di insight, `insight.write` menggantikan `insight.retry`, `push.send`, kontrak nyata insight/notifikasi/laporan (§ 3.3b, § 3.4, § 4.3, § 5, § 6, § 8) |
 | 1.0 | 2026-12-21 | Versi awal. Menutup OQ-01, OQ-07, OQ-10, OQ-11, OQ-12 di PRD (PRD naik ke v1.1) |
@@ -252,7 +253,7 @@ app/                      Router Next.js — HANYA re-export (panduan resmi FSD 
 src/                      FRONTEND, layer FSD (dilint Steiger + ESLint)
   _app/                   providers, layouts, styles/tokens.css, api-routes/ (satu-satunya pintu ke server/)
   _pages/                 komposisi halaman (today, onboarding, session, insight, chat, settings, …)
-  widgets/                blok UI mandiri (insight-card, chat-thread, …)
+  widgets/                blok UI mandiri (app-shell, chat-thread, …)
   features/               aksi pengguna (move-session, rate-coach, …)
   entities/               session, activity, wellness, safety-alert, memory, … (tipe, UI dasar, api)
   shared/                 ui (komponen dasar), api (fetch ke /api), lib, config (routes, external-urls)
@@ -299,7 +300,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `features/rate-coach` + `_pages/metrics-summary` | 👍/👎 + alasan; ringkasan metrik sukses | FR-QLT-01, FR-QLT-02, G1–G4 |
 | `server/rules/safety.ts` + job `daily.morning` | Sinyal harian, 3 level, bendera merah, keluhan nyeri, sakit, abaikan Kuning/Oranye, disclaimer | FR-SAF-01, FR-SAF-02, FR-SAF-03, FR-SAF-04, FR-SAF-05, FR-SAF-06, FR-SAF-07, BR-SAF-01…08 |
 | `server/weather` + job `weather.evening`, `daily.morning` | BMKG, AQI, usulan cuaca, notifikasi malam & pagi, atribusi | FR-WEA-01, FR-WEA-02, FR-WEA-03, FR-WEA-04, FR-WEA-05, BR-WEA-01…03 |
-| `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…03 |
+| `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…04 |
 | `server/rules/xp.ts` + `_pages/progress` (R1) | XP, tier, misi, lencana, bukti progres, hitung mundur | FR-GAM-01, FR-GAM-02, FR-GAM-03, FR-GAM-04, FR-GAM-05, FR-GAM-06, BR-GAM-01…09 |
 | `_pages/event` (R1) | Event, kesiapan, taper, rencana hari H, GPX | FR-EVT-01, FR-EVT-02, FR-EVT-03, FR-EVT-04, FR-EVT-05, FR-EVT-06, FR-EVT-07, FR-EVT-08, BR-EVT-01…06 |
 | `_pages/admin` + job `retention.daily` (R1) | Undangan, isolasi, hapus akun, retensi | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, BR-ADM-01…04 |
@@ -326,7 +327,7 @@ Semua fungsi murni: input objek, output objek, tanpa akses DB/jaringan. Nilai am
 
 **c. Program (`program.ts`).** `buildConstraints(input)` → fase & minggu dalam siklus (BR-PRG-04, BR-PRG-11), hari tersedia & maks menit (BR-PRG-09), hari ride panjang (BR-PRG-10), jumlah sesi berat maksimum (BR-PRG-01), rentang beban mingguan dari ramp CTL (BR-PRG-03), status kunci/jeda (BR-PRG-12, BR-PRG-08). `validateWeek(draft, constraints)` → daftar pelanggaran ber-ID BR (kosong = lolos). `fallbackWeek(constraints)` → minggu valid dari template tetap (Endurance di hari tersedia, ride panjang di hari pilihan, sesi berat di slot terjauh dari ride panjang, istirahat sisanya). **`fallbackWeek` wajib lolos `validateWeek` untuk semua kombinasi input** (properti diuji).
 
-Pemetaan target beban mingguan: CTL adalah rata-rata eksponensial 42 hari, sehingga per minggu ΔCTL ≈ (beban harian rata-rata − CTL) × 7/42. Maka **beban mingguan maksimum = 7 × CTL + 42 × `prg.ramp_ctl_max_per_week`** (awal 4 → CTL + 4/minggu), dibatasi total menit tersedia minggu itu. Minggu pemulihan (minggu ke-4 siklus): beban = beban minggu sebelumnya × `prg.recovery_week_load_ratio` (0,6). Setelah mode jeda: beban minggu pertama = beban minggu terakhir sebelum jeda × rasio `prg.resume_after_pause` sesuai lama jeda (BR-PRG-08). Ini **perkiraan perencanaan**; nilai CTL aktual tetap dari intervals.icu (BR-DAT-04).
+Pemetaan target beban mingguan: CTL adalah rata-rata eksponensial 42 hari, sehingga per minggu ΔCTL ≈ (beban harian rata-rata − CTL) × 7/42. Maka **beban mingguan maksimum = 7 × CTL + 42 × `prg.ramp_ctl_max_per_week`** (awal 4 → CTL + 4/minggu), dibatasi total menit tersedia minggu itu. Minggu pemulihan (minggu ke-4 siklus): beban = beban minggu sebelumnya × `prg.recovery_week_load_ratio` (0,6). Setelah mode jeda: beban minggu pertama = beban minggu terakhir sebelum jeda × rasio `prg.resume_after_pause` sesuai lama jeda (BR-PRG-08); sisa minggu <4 hari → minggu penuh berikutnya memakai batas yang sama; jeda yang berulang sebelum satu minggu latihan utuh dijumlahkan (`findResume`). Ini **perkiraan perencanaan**; nilai CTL aktual tetap dari intervals.icu (BR-DAT-04).
 
 Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program_week` pengguna:
 1. Riwayat aktivitas sepeda < `prg.calibration_history_weeks` (4) minggu → fase `kalibrasi` selama `prg.calibration_weeks` (1; 2 bila tanpa riwayat sama sekali), `week_in_cycle` null, hanya sesi santai.
@@ -348,11 +349,11 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
    - `notes` memberi bahan penjelasan coach: `tanpa_hari` (EC-PRG-01), `ride_panjang_terbatas` (EC-PRG-02).
 8. Event (R1): fase `puncak`/`taper` dihitung mundur dari tanggal event utama (BR-EVT-03) dan menggantikan siklus berjalan. Minggu setelah event (FR-EVT-06) = minggu pemulihan: fase `bangun`, `week_in_cycle` = 4, lalu siklus `bangun` baru.
 
-**d. Keselamatan (`safety.ts`).** `evaluateDay(wellness30d, checkinToday, rpeSantaiYesterday, formToday, alerts14d)` → level sesuai BR-SAF-01/02. Sinyal yang datanya tidak ada tidak dievaluasi (EC-DAT-07, BR-DAT-03). Baseline resting HR = rata-rata `saf.rhr_baseline_days` (30) hari; "berturut" = `saf.consecutive_days` (2). Setiap hari dengan ≥1 sinyal menyimpan baris `safety_alert` (sinyal tercatat di `signals`); aturan "1 sinyal bertahan ≥3 hari" dan "Istirahat >7 hari → sarankan dokter" (AC-SAF-04) dihitung dari baris `safety_alert` 14 hari terakhir. `detectRedFlag(text)` → pencocokan kata/frasa bahasa Indonesia & Inggris (contoh: "nyeri dada", "pingsan", "berdebar", "sesak napas"; **daftar lengkap = seed 005** `saf.red_flag_terms`). Detektor ini **berjalan sebelum LLM** di setiap pesan chat (EC-CHT-02), sehingga tidak bergantung pada kualitas model gratis. Positif palsu diterima (lebih aman); pengguna dapat membuka kunci lewat konfirmasi izin dokter (EC-SAF-02).
+**d. Keselamatan (`safety.ts`).** `evaluateDay({ date, days, formPct, easyRideVeryHard, rideDates, alerts, config })` → `{ level, signals, unknown, action, seeDoctor }` sesuai BR-SAF-01/02 (`action`: istirahat, ringankan, hanya_santai). `unknown` = tanda yang datanya belum cukup; layar menyebutnya dan tidak pernah menulis "aman". Sinyal yang datanya tidak ada tidak dievaluasi (EC-DAT-07, BR-DAT-03). Baseline resting HR = rata-rata `saf.rhr_baseline_days` (30) hari; butuh minimal `saf.rhr_baseline_min_days` (14) hari data; "berturut" = `saf.consecutive_days` (2). Sesi pengganti dihitung `adjustForSafety` (`adjust.ts`) selalu dari sesi asli, jadi aman diulang. Sakit berat → istirahat sampai `saf.symptom_free_days` (2) hari tanpa gejala, lalu mulai ringan sampai satu ride selesai, paling lama `saf.easing_max_days` (7) hari; pilek → sesi santai (BR-SAF-05). Setiap hari dengan ≥1 sinyal menyimpan baris `safety_alert` (sinyal tercatat di `signals`); aturan "1 sinyal bertahan ≥3 hari" dan "Istirahat >7 hari → sarankan dokter" (AC-SAF-04) dihitung dari baris `safety_alert` 14 hari terakhir; karena itu barisnya tetap disimpan walau pengguna sudah gowes, hanya sesinya yang tidak diubah. Penempatan sesi berat ikut menghitung sesi asli yang sedang diringankan, karena bisa kembali kapan saja. `detectRedFlag(text)` → pencocokan kata/frasa bahasa Indonesia & Inggris (contoh: "nyeri dada", "pingsan", "berdebar", "sesak napas"; **daftar lengkap = seed 005** `saf.red_flag_terms`). Detektor ini **berjalan sebelum LLM** di setiap pesan chat (EC-CHT-02), sehingga tidak bergantung pada kualitas model gratis. Positif palsu diterima (lebih aman); pengguna dapat membuka kunci lewat konfirmasi izin dokter (EC-SAF-02).
 
-**e. Fueling (`fueling.ts`).** Deterministik penuh: level (BR-FUE-01/02) + durasi rencana → target g/jam & total. Batas level Standar inklusif: durasi < 60 menit → hanya minum; 60 ≤ durasi ≤ 120 → 30 g/jam; > 120 → maks 60 g/jam, dijaga di setiap jendela 60 menit → item dari stok pengguna (atau daftar default, EC-FUE-01) yang lolos filter pantangan (BR-FUE-05) → jadwal per menit → konversi km memakai median kecepatan rata-rata 5 ride terakhir dengan jenis sesi sama (EC-FUE-02: tanpa data → menit saja). Saran cairan & elektrolit memakai tabel `config_value` `fue.fluid_table` (jeda teguk, ml/jam, batas heat index; bila null, kartu tanpa angka ml). Heat index selalu null sampai S6-02. "Jenis sesi sama" = ride yang terpasang ke sesi sejenis (`activity.session_id`). Item tanpa tag `bahan_tunggal` tidak ditawarkan ke pengguna dengan alergi, vegetarian, atau pantangan; item sendiri diberi tag `aman:<pantangan>` saat pengguna mengecek label, jadi pantangan baru otomatis menggugurkannya. Kondisi medis: tanpa angka karbo maupun ml. Evaluasi setelah ride (FR-FUE-03) juga dari mesin aturan: patokan karbo untuk durasinya dan ide makan yang lolos pantangan. Filter pantangan (`judgeFood`) menilai tiap pantangan sendiri-sendiri: kecocokan nama/kandungan item terkurasi selalu menang, lalu tag `aman:<pantangan>` (kurasi atau pengecekan pengguna), lalu bahan tunggal; selain itu tidak dipakai.
+**e. Fueling (`fueling.ts`).** Deterministik penuh: level (BR-FUE-01/02) + durasi rencana → target g/jam & total. Batas level Standar inklusif: durasi < 60 menit → hanya minum; 60 ≤ durasi ≤ 120 → 30 g/jam; > 120 → maks 60 g/jam, dijaga di setiap jendela 60 menit → item dari stok pengguna (atau daftar default, EC-FUE-01) yang lolos filter pantangan (BR-FUE-05) → jadwal per menit → konversi km memakai median kecepatan rata-rata 5 ride terakhir dengan jenis sesi sama (EC-FUE-02: tanpa data → menit saja). Saran cairan & elektrolit memakai tabel `config_value` `fue.fluid_table` (jeda teguk, ml/jam, batas heat index; bila null, kartu tanpa angka ml). Heat index dari prakiraan jam gowes; null bila cuaca tidak tersedia. "Jenis sesi sama" = ride yang terpasang ke sesi sejenis (`activity.session_id`). Item tanpa tag `bahan_tunggal` tidak ditawarkan ke pengguna dengan alergi, vegetarian, atau pantangan; item sendiri diberi tag `aman:<pantangan>` saat pengguna mengecek label, jadi pantangan baru otomatis menggugurkannya. Kondisi medis: tanpa angka karbo maupun ml. Evaluasi setelah ride (FR-FUE-03) juga dari mesin aturan: patokan karbo untuk durasinya dan ide makan yang lolos pantangan. Filter pantangan (`judgeFood`) menilai tiap pantangan sendiri-sendiri: kecocokan nama/kandungan item terkurasi selalu menang, lalu tag `aman:<pantangan>` (kurasi atau pengecekan pengguna), lalu bahan tunggal; selain itu tidak dipakai.
 
-**f. Cuaca (`weather.ts`).** Heat index dihitung dengan regresi Rothfusz NWS dari suhu & kelembapan (dengan penyesuaian NWS untuk kelembapan rendah/tinggi), dalam °C. Band BR-WEA-01 & urutan alternatif BR-WEA-02. **Heat index aktivitas** (`activity.heat_index_c`, untuk BR-INS-04): saat `activity.process`, ambil slot prakiraan BMKG yang paling dekat dengan `start_at` dari `weather_snapshot.forecast` kelurahan pengguna (snapshot menyimpan slot hingga 24 jam ke belakang, § 4.2); tidak ada slot dalam ±3 jam → null, BR-INS-04 tidak berlaku.
+**f. Cuaca (`weather.ts`).** Heat index dihitung dengan regresi Rothfusz NWS dari suhu & kelembapan (dengan penyesuaian NWS untuk kelembapan rendah/tinggi), dalam °C. Band BR-WEA-01 (`wea.thresholds`) & urutan alternatif BR-WEA-02: `proposeForWeather` memberi satu usulan (jam lain → hari kosong yang prakiraannya aman → istirahat; hari berisi sesi tidak dipakai karena menukar menaruh sesi lain di cuaca buruk; panas/AQI sedang pada sesi berat → dipersingkat `wea.shorten_ratio`). Hujan dibaca dari `weather_desc`; "Hujan Sedang" diperlakukan seperti hujan lebat. **Heat index aktivitas** (`activity.heat_index_c`, untuk BR-INS-04): saat `activity.process`, ambil slot prakiraan BMKG yang paling dekat dengan `start_at` dari `weather_snapshot.forecast` kelurahan pengguna (snapshot menyimpan slot hingga 24 jam ke belakang, § 4.2); tidak ada slot dalam ±3 jam → null, BR-INS-04 tidak berlaku.
 
 **g. Usulan zona HR (`zones.ts`, FR-DAT-06, AC-DAT-04).** Setelah `activity.process`: bila HR maksimum aktivitas > HR maksimum di pengaturan intervals.icu + `hr.max_new_margin_bpm` (awal 3) **dan** `hr_quality = ok` **dan** bukan (mtb/gravel + sensor pergelangan) → buat `action_card` `zona` berisi zona lama & baru. Zona baru = batas zona lama diskalakan proporsional terhadap HR maksimum baru (dibulatkan ke bpm). Setuju → tulis ke intervals.icu (V-06) lalu simpan; Tolak → tidak ada perubahan. Maks 1 kartu `zona` pending per pengguna.
 
@@ -464,8 +465,8 @@ Semua pemanggilan dibungkus `server/intervals/client.ts` sehingga koreksi nama f
 
 | Sumber | Pemanggilan | Cache | PRD |
 |---|---|---|---|
-| BMKG prakiraan (JSON publik `https://www.bmkg.go.id/publik/cuaca/{adm4}`; 404 = kode tidak dikenal) | Per kode kelurahan unik yang dipakai pengguna, saat dibutuhkan job malam & pagi | 3 jam per kode (`weather_snapshot`); saat refresh, slot ≤24 jam ke belakang dari snapshot lama digabungkan (untuk heat index aktivitas, § 3.3f) | FR-WEA-01, FR-WEA-05, BR-INS-04 |
-| Open-Meteo Air Quality (`us_aqi` per jam) | Per koordinat kelurahan (dibulatkan 2 desimal) | 1 jam | FR-WEA-02 |
+| BMKG prakiraan (JSON publik `https://www.bmkg.go.id/publik/cuaca/{adm4}`; 404 = kode tidak dikenal) | Per kode kelurahan unik yang dipakai pengguna, saat dibutuhkan job malam & pagi atau saat Hari ini/Sesi dibuka (batas tunggu 1,5 detik; sumber yang gagal tidak ditanya lagi 5 menit) | 3 jam per kode (`weather_snapshot`); saat refresh, slot ≤24 jam ke belakang dari snapshot lama digabungkan (untuk heat index aktivitas, § 3.3f) | FR-WEA-01, FR-WEA-05, BR-INS-04 |
+| Open-Meteo Air Quality (`us_aqi` per jam) | Per koordinat kelurahan (dibulatkan 2 desimal); atribusi CAMS + Open-Meteo (CC BY 4.0) | 1 jam | FR-WEA-02 |
 
 Kode wilayah: tabel `wilayah` (migrasi 005c, 83.763 kelurahan) dari [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) `wilayah_2023.sql`, lisensi MIT (teksnya di berkas migrasi), isi mengikuti Kepmendagri 100.1.1-6117/2022 yang dirujuk BMKG. Dataset belum memuat Papua Barat Daya; enam kabupaten/kotanya dipindah dari kode 92 ke 96 seperti BMKG (dicek satu kode per kabupaten). Saat profil disimpan, kode dicek ke BMKG; tidak dikenal → kelurahan terdekat sekota yang dikenal (EC-ONB-02). Dataset tidak punya koordinat, jadi "terdekat" = kecamatan yang sama dulu, lalu kecamatan dengan kode berdekatan (maks 2 kelurahan per kecamatan, 6 calon). BMKG tidak menjawab → pilihan pengguna dipakai apa adanya. Koordinat diambil dari respons BMKG. Gagal → "cuaca tidak tersedia" (NFR-REL-03). Atribusi "Sumber: BMKG" di setiap tampilan prakiraan (FR-WEA-05); label "perkiraan" untuk AQI.
 
@@ -482,12 +483,12 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | Job | Slot (waktu lokal) | Isi | PRD |
 |---|---|---|---|
 | `wellness.fetch` | Jam gowes − 60 menit; ulang +2 jam bila tidur/resting HR belum ada | Ambil wellness 7 hari terakhir s.d. hari ini (1 request; tidur yang terlambat sinkron ikut terisi) | FR-DAT-02, OQ-07 |
-| `daily.morning` | Jam gowes − 45 menit | Tandai sesi kemarin tanpa penilaian → `terlewat` (§ 6.3) → BR-PRG-05 → evaluasi keselamatan → penyesuaian harian → cuaca → kartu Hari ini → push pengingat | S2, FR-PRG-08, FR-SAF-01, FR-WEA-04 |
-| `safety.reevaluate` | Event: `wellness.fetch` ulang membawa data baru, `POST /api/checkin`, `POST /api/sync` | Jalankan ulang `evaluateDay` + penyesuaian untuk hari itu, **hanya bila sesi hari itu belum dinilai**; check-in "sakit" langsung menghasilkan Istirahat (BR-SAF-02) | BR-SAF-01/02 |
-| `weather.evening` | `wea.evening_notify_time` (awal 19.30; OQ-19 PRD) | Cek cuaca besok di jam gowes → kartu usulan + push | FR-WEA-04 |
+| `daily.morning` | Jam gowes − 45 menit | Evaluasi keselamatan & penyesuaian harian → sesi kemarin tanpa penilaian menjadi `terlewat` (§ 6.3) → BR-PRG-05 → kartu cuaca → satu pesan gabungan (BR-NTF-04). Tidak berjalan saat terkunci atau dijeda; "terlewat" hanya bila koneksi intervals.icu hidup | S2, FR-PRG-08, FR-SAF-01, FR-WEA-04 |
+| `safety.reevaluate` (fungsi `reevaluateSafety`, dipanggil langsung, bukan antrean) | Setelah `wellness.fetch` selesai (juga dari `POST /api/sync`) dan di dalam `POST /api/checkin`, supaya layar langsung berubah | Juga setelah `weekly.plan`. Jalankan ulang `evaluateDay` untuk hari itu; sesinya disesuaikan **hanya bila belum ada ride hari itu**; check-in "sakit" langsung menghasilkan Istirahat (BR-SAF-02) | BR-SAF-01/02 |
+| `weather.evening` | `wea.evening_notify_time` (19.30) | Cek cuaca besok di jam gowes → kartu usulan bila perlu + push setiap kali besok ada sesi dan prakiraannya ada, kecuali pengguna sedang sakit | FR-WEA-04 |
 | `weekly.plan` | Minggu 19.00; juga bila minggu berjalan belum punya program (`tick` memeriksa keadaan, jadi slot yang terlewat dikejar) dan setelah izin dokter (`replan`) | § 2.3 + laporan mingguan | FR-PRG-01, BR-NTF-01 |
 | `reconcile` | 03.00 | NFR-REL-01 | NFR-REL-01 |
-| `inactivity.check` | 10.00 | Tidak ada aktivitas ≥ `ntf.inactive_days` (awal 5) & bukan mode jeda → pengingat, maks 1 per `ntf.inactive_repeat_days` (3) hari | BR-NTF-02 |
+| `inactivity.check` | 10.00 | Tidak ada aktivitas ≥ `ntf.inactive_days` (awal 5) & bukan mode jeda & tidak ada peringatan aktif & belum ada pesan pagi hari itu → pengingat, maks 1 per `ntf.inactive_repeat_days` (3) hari | BR-NTF-02 |
 | `poll.activities` | Tiap 15 menit, 05.00–21.00, koneksi `api_key` **atau** `poll_fallback = true` | BR-DAT-01 | BR-DAT-01 |
 | `import.history` | Event (koneksi pertama atau tersambung lagi); 03.00 bila belum berhasil | Impor riwayat § 4.1, lalu `reconcile` | FR-DAT-03 |
 | `activity.route` | Event webhook | Petakan `athlete_id` → pengguna (role sistem) → `activity.process` | FR-DAT-01 |
@@ -521,15 +522,15 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `screening` | `id`, `user_id`, `questionnaire_version`, `answers` jsonb, `result` (aman/berisiko), `has_medical_condition`, `doctor_cleared_at`, `created_at` | FR-ONB-06, BR-SAF-08, BR-FUE-06 |
 | `goal` | `user_id` PK, `primary_goal`, `secondary_goal`, `main_event_id` (R1) | FR-ONB-07 |
 | `program_week` | `id`, `user_id`, `week_start` (Senin), `phase` (kalibrasi/fondasi/bangun/puncak/taper), `cycle_no`, `week_in_cycle` (1–4; null saat kalibrasi; 4 = minggu pemulihan), `explanation`, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | FR-PRG-01, FR-PRG-03, BR-PRG-04, BR-PRG-11 |
-| `session` | `id`, `program_week_id`, `user_id`, `date`, `kind`, `category` (santai/berat/istirahat), `duration_min`, `zone_target`, `blocks` jsonb, `status` (§ 6.3), `original_date`, `replaces_session_id`, `explanation`, `changed_by` (sistem/pengguna/ai), `updated_at` | FR-PRG-02, FR-PRG-06, FR-SAF-07, FR-DAT-09 |
+| `session` | `id`, `program_week_id`, `user_id`, `date`, `kind`, `category` (santai/berat/istirahat), `duration_min`, `zone_target`, `blocks` jsonb, `status` (§ 6.3), `original_date`, `replaces_session_id`, `explanation`, `changed_by` (sistem/pengguna/ai), `ride_time` (jam khusus dari usulan cuaca), `cause` (terlewat/keselamatan/`ride:<id>`), `updated_at` | FR-PRG-02, FR-PRG-06, FR-SAF-07, FR-DAT-09 |
 | `weekly_report` | `id`, `user_id`, `week_start`, `content` jsonb, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | UF-05, BR-NTF-01 |
 | `activity` | `id`, `user_id`, `intervals_id` (unique per user), `source`, `device_name`, `start_at`, `date_local`, `type`, `is_cycling`, `ride_kind` (road/mtb/gravel/lainnya), `moving_time_s`, `elapsed_time_s`, `session_id` (null = ride bebas), `distance_m`, `elevation_m`, `load`, `avg_speed_ms`, `hr_summary` jsonb, `hr_quality` (ok/rusak/tidak_ada), `heat_index_c`, `rpe`, `processed_at` | NFR-MNT-01, FR-DAT-05, FR-INS-04, EC-DAT-04 |
 | `session_assessment` | `id`, `user_id`, `session_id` unique, `label`, `duration_ratio`, `zone_ratio`, `flags` text[], `computed` jsonb, `rules_version`, `created_at` | **FR-DAT-09** (disimpan sejak R0 untuk XP mundur FR-GAM-06) |
 | `insight` | `id`, `user_id`, `activity_id` unique, `sections` jsonb, `status` (pending/ai_ok/fallback), `model`, `created_at`, `updated_at` | FR-INS-02, NFR-REL-02 |
 | `rating` | `id`, `user_id`, `target_type` (insight/chat_message), `target_id`, `value` (up/down), `reason`, `note`, `created_at`; unique(`user_id`,`target_type`,`target_id`) | FR-QLT-01 |
-| `wellness` | PK(`user_id`,`date`), `sleep_s`, `resting_hr`, `weight_kg`, `ctl`, `atl`, `feeling` (segar/biasa/pegal/sakit), `fetched_at` | FR-DAT-02, FR-DAT-04, FR-DSB-05 |
+| `wellness` | PK(`user_id`,`date`), `sleep_s`, `resting_hr`, `weight_kg`, `ctl`, `atl`, `feeling` (segar/biasa/pegal/sakit), `illness` (berat/pilek), `fetched_at` | FR-DAT-02, FR-DAT-04, FR-DSB-05 |
 | `safety_alert` | `id`, `user_id`, `date`, `level` (kuning/oranye/merah), `signals` text[], `overridden`, `created_at`, `resolved_at` | FR-SAF-02, BR-SAF-04, EC-SAF-01 |
-| `pause` | `id`, `user_id`, `reason`, `started_at`, `ended_at` | FR-PRG-09 |
+| `pause` | `id`, `user_id`, `reason` (sakit/cedera/lainnya), `started_at`, `ended_at` | FR-PRG-09 |
 | `chat_message` | `id`, `user_id`, `role` (user/assistant), `content`, `context_activity_id`, `model`, `created_at`, `summarized_at` | FR-CHT-01, FR-INS-05, BR-ADM-04 |
 | `action_card` | `id`, `user_id`, `chat_message_id` null, `kind`, `payload` jsonb, `status` (pending/accepted/rejected/invalid/expired), `validation` jsonb, `created_at`, `decided_at` | FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-CHT-02 |
 | `memory` | `id`, `user_id`, `category` (cedera/preferensi/jadwal/event/sepeda_perangkat/ringkasan), `content`, `source` (chat/insight), `created_at`, `updated_at`, `deleted_at` | FR-CHT-04, FR-CHT-05, BR-CHT-05 |
@@ -568,15 +569,15 @@ Isolasi Admin (BR-ADM-02): halaman Admin hanya membaca `invite` dan kolom non-ke
 | Transisi | Pemicu | Catatan |
 |---|---|---|
 | (baru) → `terjadwal` | `weekly.plan`, program pertama onboarding | — |
-| `terjadwal`/`digeser` → `selesai` | `session_assessment` dibuat | BR-PRG-15 |
+| `terjadwal`/`digeser`/`terlewat` → `selesai` | `session_assessment` dibuat; ride yang terlambat masuk tetap dicocokkan ke sesi `terlewat` di minggu yang sama | BR-PRG-15. Sesi pindahannya (dan penggantinya) → `dibatalkan`, hari istirahat yang ditempatinya kembali |
 | `selesai` → `terjadwal`/`digeser` | Ride terakhir di sesi itu dihapus atau diubah menjadi bukan sepeda | Penilaiannya dihapus |
-| `terjadwal` → `digeser` | `POST /api/sessions/:id/move` atau kartu `geser`/`cuaca` disetujui | `date` diubah, `original_date` diisi (hanya pada geser pertama) |
+| `terjadwal` → `digeser` | `POST /api/sessions/:id/move` atau kartu `geser`/`cuaca` (ganti hari) disetujui | `date` diubah, `original_date` diisi (hanya pada geser pertama). Kartu cuaca ganti jam hanya mengisi `ride_time`, status tetap |
 | `terjadwal`/`digeser` → `diganti` | Ganti sesi (kartu `ganti`), penyesuaian keselamatan/cuaca/ride bebas berat | Baris lama tetap; **baris baru** dibuat dengan `replaces_session_id` = id lama |
 | `terjadwal`/`digeser` → `terlewat` | `daily.morning`: tanggal sesi < hari ini dan belum dinilai | Lalu BR-PRG-05 (sesi berat dapat dibuat ulang di slot lain sebagai baris baru) |
-| `terjadwal`/`digeser` → `dibatalkan` | Mode jeda dimulai atau program terkunci: semua sesi dengan tanggal ≥ hari ini | Saat jeda selesai/kunci dibuka, sisa minggu berjalan disusun ulang (BR-PRG-08) |
-| Pengganti → `dibatalkan` dan baris lama `diganti` → `terjadwal` | Pengguna memilih "tetap jalankan sesi asli" (Kuning/Oranye, FR-SAF-07) | `safety_alert.overridden = true` |
+| `terjadwal`/`digeser` → `dibatalkan` | Mode jeda dimulai atau program terkunci: semua sesi dengan tanggal ≥ hari ini | Sesi terbuka sebelum hari ini → `terlewat`, tidak dikejar. Saat jeda selesai/kunci dibuka, sisa minggu berjalan disusun ulang (BR-PRG-08) |
+| Pengganti → `dibatalkan` dan baris lama `diganti` → `terjadwal` | Pengguna memilih "tetap jalankan sesi asli" (Kuning/Oranye, FR-SAF-07), atau peringatannya hilang di hari yang sama | Pilihan pengguna: `safety_alert.overridden = true`; gugur bila levelnya naik atau pengguna lalu check-in sakit. Jam yang sudah dipilih karena cuaca ikut terbawa |
 
-Sesi `diganti`, `terlewat`, `dibatalkan` tidak dicocokkan ke aktivitas. Aktivitas yang tanggalnya berada di minggu program yang sudah lewat dan sesinya sudah final → ride bebas (EC-DAT-05).
+Sesi `diganti` dan `dibatalkan` tidak dicocokkan ke aktivitas. Aktivitas yang tanggalnya berada di minggu program yang sudah lewat dan sesinya sudah final → ride bebas (EC-DAT-05).
 
 **Kartu aksi (`action_card.status`)**: `pending` → `accepted`/`rejected` oleh pengguna; → `invalid` bila validasi ulang saat diputuskan gagal; → `expired` oleh `tick` bila tanggal sesi terkait sudah lewat **atau** umur kartu > `cht.card_ttl_h` (48) jam.
 
@@ -1126,7 +1127,7 @@ insert into config_value (key, value, description) values
  ('prg.long_ride',     '{"start_min":90,"growth_ratio":1.1}', 'PRD § 8.3 ride panjang naik bertahap: maks start_min, atau ride terpanjang 4 minggu terakhir x growth_ratio');
 ```
 
-### 005e_onboarding_program.sql … 005k_day_assessment.sql
+### 005e_onboarding_program.sql … 005n_weather_cause.sql
 
 - `005e`: onboarding menjadi 9 langkah; akun yang sudah selesai digeser dari `onboarding_step` 9 ke 10. FORCE RLS `athlete` dilonggarkan hanya di dalam transaksi migrasi.
 - `005f`: `hr.estimate`, rumus zona HR sementara dari usia (BR-PRG-16, T3).
@@ -1135,6 +1136,9 @@ insert into config_value (key, value, description) values
 - `005i`: `fuel_item.kind` menjadi `makanan`/`minuman`/`gel_bar`; produk lama dibagi, item pengguna yang sudah ada menjadi `gel_bar`; EJ Sport ditambahkan (20 item).
 - `005j`: `fuel_visibility` (RLS), tag `aman:halal`/`aman:kafein` untuk produk yang terbukti, nama lain bahan tunggal, pantangan "babi" menjadi "halal".
 - `005k`: `activity.session_id` + `elapsed_time_s`, `session_assessment.activity_id` dihapus (satu penilaian per sesi dari banyak ride), `ins.overload_ratio`, `ins.notify_max_age_days`; ride di tanggal yang punya sesi ditandai belum diproses supaya dinilai rekonsiliasi.
+- `005l`: `session.ride_time` + `session.cause`, `wellness.illness`, indeks unik satu peringatan kelelahan per hari, `saf.rhr_baseline_min_days`, `saf.lighten_ratio`, `saf.symptom_free_days`, `wea.thresholds`, `wea.shorten_ratio`.
+- `005m`: `saf.easing_max_days` (BR-SAF-05).
+- `005n`: `session.cause` menerima `cuaca` (sesi yang diubah karena cuaca tidak dipersingkat lagi).
 
 ### 006_r1.sql (dijalankan saat R1)
 
@@ -1279,7 +1283,7 @@ Format error seragam: `{ "error": { "code": "RULE_VIOLATION", "message": "Dua se
 | `POST /api/connection/check` | Uji koneksi → `{ "status": "terhubung", "lastActivityAt": "2026-12-20T06:12:00+07:00", "deviceName": "…" }` | FR-ONB-03 |
 | `POST /api/connection/disconnect` (R1) | Cabut izin di intervals.icu (`DELETE /api/v1/disconnect-app`, menurut forum), hapus token; data tetap tersimpan sampai diminta dihapus | FR-DAT-08, BR-ADM-03 |
 | `POST /api/webhooks/intervals` | Verifikasi (V-02) → enqueue `activity.route` dengan `athleteId` mentah → **balas 200 segera**. Web tidak memakai role sistem; pemetaan ke pengguna dilakukan worker | FR-DAT-01 |
-| `POST /api/sync` | Sync sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` (+ `safety.reevaluate` mulai S6-03) untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
+| `POST /api/sync` | Sync sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` + `safety.reevaluate` untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
 | `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 | FR-DAT-07 |
 
 Contoh payload internal job:
@@ -1294,27 +1298,30 @@ Contoh payload internal job:
 ```json
 {
   "date": "2026-12-22",
-  "body": { "sleepH": 6.8, "restingHr": 56, "form": { "pct": -12, "label": "sedikit_lelah" }, "feeling": "biasa" },
+  "body": { "sleepH": 6.8, "restingHr": 56, "form": { "pct": -12, "label": "sedikit_lelah" }, "feeling": "biasa", "illness": null },
   "trend": [ { "date": "2026-12-22", "ctl": 20.4, "formPct": -12 } ],
   "locked": null,
   "hrEstimated": false,
   "week": {
     "phase": "fondasi", "recovery": false, "explanation": "…",
-    "sessions": [ { "id": "812", "date": "2026-12-22", "kind": "endurance", "durationMin": 60, "blocks": [], "zoneTarget": 2, "hrRange": { "min": 141, "max": 156 }, "status": "terjadwal", "explanation": "…" } ],
+    "sessions": [ { "id": "812", "date": "2026-12-22", "kind": "endurance", "durationMin": 60, "blocks": [], "zoneTarget": 2, "hrRange": { "min": 141, "max": 156 }, "status": "terjadwal", "rideTime": null, "explanation": "…" } ],
     "load": { "done": 140, "planned": 210 }
   },
-  "weather": { "available": false },
-  "alert": null,
+  "weather": { "available": true, "rideTime": "05:30", "tempC": 27, "heatIndexC": 30, "windKmh": 6, "desc": "Hujan Ringan", "aqi": 92, "tip": "…" },
+  "weatherCard": { "id": "95", "title": "Petir di jam gowes besok", "reason": "…", "from": { "kind": "tempo", "durationMin": 60, "date": "2026-12-23", "rideTime": "05:30" }, "to": { "type": "jam", "rideTime": "07:00" } },
+  "alert": { "id": "31", "level": "kuning", "signals": ["hr_istirahat"], "overridden": false, "canOverride": true, "seeDoctor": false, "overrides": 0, "change": { "from": { "kind": "tempo", "durationMin": 60 }, "to": { "kind": "endurance", "durationMin": 60 } } },
+  "uncheckedSignals": [],
+  "pause": null,
   "rides": [ { "intervalsId": "i123", "date": "2026-12-21", "minutes": 58, "km": 21.3, "load": 42 } ],
   "connection": "terhubung",
   "lastSyncAt": "2026-12-21T22:10:00.000Z"
 }
 ```
-`trend` = 42 hari yang punya CTL. `week` null = terkunci atau belum disusun. `hrEstimated` = rentang HR dari usia (BR-PRG-16). Isi cuaca (S6), kartu aksi (S5), dan label kepatuhan ride (S5) ditambahkan di sprint-nya.
+`trend` = 42 hari yang punya CTL. `week` null = terkunci atau belum disusun. `hrEstimated` = rentang HR dari usia (BR-PRG-16). `weather` gagal → `{ "available": false, "rideTime": "05:30", "missing": "prakiraan" | "kelurahan" }`. `weatherCard.to.type`: `jam`, `hari`, `singkat`, `istirahat`. `alert`, `weatherCard`, dan `pause` (`{ "reason": "sakit", "since": "2026-12-23" }`) null bila tidak ada; `session.rideTime` terisi hanya bila jamnya dipindah; `week.sessions` juga memuat sesi `terlewat`.
 
 Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye` = "Istirahat", `merah` = "Bendera merah"; `form.label` dari Kesegaran % yang sudah dibulatkan: > 5 "Segar", −10…5 "Seimbang", −30…−10 "Sedikit lelah", < −30 "Lelah" (batas bawah inklusif; teks final mengikuti PRD § 12 bila berbeda).
 
-`GET /api/reports/weekly/:weekStart` → `{ "weekStart": "2026-12-14", "content": {…}, "source": "ai" }` dari `weekly_report` — UF-05, BR-NTF-01
+`GET /api/reports/weekly/:weekStart` → `{ "weekStart": "2026-12-14", "content": {…}, "source": "ai" }` dari `weekly_report`; `content.overrides` = jumlah peringatan yang diabaikan minggu itu (EC-SAF-01) — UF-05, BR-NTF-01
 
 `GET /api/sessions/:id` — kartu Sebelum ride, FR-PRG-05, FR-FUE-01, FR-FUE-02
 ```json
@@ -1334,15 +1341,15 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
   "card": null
 }
 ```
-`fueling` null = hari istirahat; `carbs` null = hanya minum (<60 menit) atau kondisi medis; `km` null bila kecepatan belum diketahui. Sesi orang lain atau tidak ada → 404 `NOT_FOUND`. Cuaca ditambahkan di S6-02.
+`fueling` null = hari istirahat; `carbs` null = hanya minum (<60 menit) atau kondisi medis; `km` null bila kecepatan belum diketahui. Sesi orang lain atau tidak ada → 404 `NOT_FOUND`. Jawabannya juga memuat `weather` (null = hari istirahat) dan `weatherCard`, bentuknya sama dengan `GET /api/today`.
 
-`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": {…} }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "…dua sesi berat berurutan…" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05. Hari tujuan yang sudah berisi sesi **bertukar** hari dengannya. Yang dicek: minggu yang sama, belum lewat, belum ada ride di hari itu, dan jeda antar sesi berat termasuk hari di minggu tetangga (BR-PRG-02). Jadwal (BR-PRG-09) tidak dicek: hari yang dipilih pengguna dianggap bisa (BR-PRG-07). Sesi yang sudah final → 409 `SESSION_STATE`.
+`POST /api/sessions/:id/move` `{ "date": "2026-12-24" }` → 200 `{ "session": { "id", "date" } }` atau 422 `{ "error": { "code": "RULE_VIOLATION", "rules": ["BR-PRG-02"], "message": "…dua sesi berat berurutan…" } }` — FR-PRG-06, BR-PRG-07, AC-PRG-05. Hari tujuan yang sudah berisi sesi **bertukar** hari dengannya. Yang dicek: minggu yang sama, belum lewat, belum ada ride di hari itu, jeda antar sesi berat termasuk hari di minggu tetangga (BR-PRG-02), dan hari ini tidak menerima sesi lain selama ada peringatan yang tidak diabaikan (BR-SAF-01). Jadwal (BR-PRG-09) tidak dicek: hari yang dipilih pengguna dianggap bisa (BR-PRG-07). Sesi yang sudah final → 409 `SESSION_STATE`.
 
 `POST /api/sessions/:id/replace` `{ "reason": "capek" | "waktu" | "nyeri" }` → 200 `{ "card": { "id": "91", "payload": { "from": {…}, "to": {…} } } }` — FR-PRG-07. Usulan dihitung `server/rules/session-change.ts`, selalu lebih ringan dari sesi asal. Usulan baru membuat usulan lama sesi itu `expired`. AI menyusul di S7-03 dengan validasi yang sama.
 
 `POST /api/action-cards/:id/decide` `{ "decision": "accept" | "reject" }` → 200 `{ "status": "accepted", "sessionId": "830" }` / `{ "status": "rejected" }` / 409 bila bukan `pending` / 200 `{ "status": "invalid", "rules": ["BR-PRG-14"] }` bila sesinya sudah berubah atau tidak lagi lolos validasi — FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-PRG-14
 
-`POST /api/pause` `{ "reason": "demam" }`, `POST /api/pause/resume` — FR-PRG-09, BR-PRG-08
+`POST /api/pause` `{ "reason": "sakit" | "cedera" | "lainnya" }` (409 bila program terkunci; tap ulang tidak membuat jeda kedua), `POST /api/pause/resume` → sisa minggu disusun ulang dengan beban BR-PRG-08. Minggu yang dijeda ≥4 hari tidak dihitung sebagai minggu program — FR-PRG-09, BR-PRG-08
 
 ### 8.3 Insight, rating, check-in
 
@@ -1357,15 +1364,16 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
   "ride": { "minutes": 30, "km": 10.4, "load": 28, "zoneMin": [2, 6, 17, 5, 0], "rpe": null },
   "dayRides": 2,
   "fueling": { "medical": false, "carbs": null, "recoveryIdeas": ["Nasi putih"] },
-  "nextSession": { "id": "91", "date": "2026-12-26", "kind": "ride_panjang", "durationMin": 90 }
+  "nextSession": { "id": "91", "date": "2026-12-26", "kind": "ride_panjang", "durationMin": 90 },
+  "programChange": null
 }
 ```
-`assessment` null = ride bebas; `status` null = ride sebelum akun terhubung (tidak diulas AI). XP dan rating menyusul (R1, S7-06).
+`programChange` = sesi berikutnya yang dibuat santai karena ride ini berat (BR-PRG-06), `{ date, from, to }`. `assessment` null = ride bebas; `status` null = ride sebelum akun terhubung (tidak diulas AI). XP dan rating menyusul (R1, S7-06).
 `POST /api/insights/:activityId/rpe` `{ "rpe": "pas" }` → label dihitung ulang bila aturan bergantung rasa ride (BR-INS-04/05); jawabannya isi insight yang baru — FR-INS-04
 
 `POST /api/ratings` `{ "targetType": "insight", "targetId": 455, "value": "down", "reason": "tidak_aman", "note": "…" }` — FR-QLT-01, AC-QLT-01
 
-`POST /api/checkin` `{ "feeling": "pegal" }` → simpan; enqueue `safety.reevaluate` ditambahkan di S6 — FR-DSB-05, BR-SAF-02
+`POST /api/checkin` `{ "feeling": "sakit", "illness": "pilek" | "berat" | null }` → simpan, lalu nilai ulang keselamatan hari itu sebelum menjawab — FR-DSB-05, BR-SAF-02
 
 `GET /api/metrics/summary?from=2026-12-01` — FR-QLT-02
 ```json
@@ -1390,7 +1398,7 @@ event: red_flag     data: {"emergency":["112","119"]}            (menggantikan s
 ### 8.5 Keselamatan
 
 `POST /api/safety/red-flag` `{ "symptoms": ["nyeri_dada"] }` → kunci program, `safety_alert` merah — FR-SAF-03
-`POST /api/safety/alerts/:id/override` → hanya kuning/oranye (422 untuk merah) — FR-SAF-07, BR-SAF-04
+`POST /api/safety/alerts/:id/override` → hanya kuning/oranye hari ini (422 untuk merah; 409 bila bukan hari ini, sudah gowes, terkunci, atau dijeda) — FR-SAF-07, BR-SAF-04
 `POST /api/safety/doctor-clearance` `{ "confirm": true }` → buka kunci sesuai § 6.3 (skrining + bendera merah sekaligus) — BR-PRG-12, EC-SAF-02
 
 ### 8.6 Pengaturan, fueling, notifikasi
@@ -1498,7 +1506,6 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 | OQ PRD | Dampak ke arsitektur | Penanganan sementara |
 |---|---|---|
 | OQ-09 | `questionnaire_version` & teks skrining | R0 boleh memakai draf pemilik; teks final + dokter sebelum R1 |
-| OQ-19 | `wea.evening_notify_time` = 19.30 sementara | Ubah di config |
 | Penyimpanan backup di luar VPS | § 9.3 | Ditentukan saat setup server |
 
 ## 13. Lampiran keterlacakan
@@ -1521,10 +1528,10 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 | § 4.1 intervals.icu | C1, C2, C3, FR-DAT-*, BR-DAT-*, NFR-API-01, NFR-REL-01 |
 | § 4.2 Cuaca | FR-WEA-*, C7, EC-ONB-02, NFR-REL-03 |
 | § 4.3 Push | FR-NTF-*, EC-NTF-01 |
-| § 5 Penjadwalan | S2, S3, BR-NTF-01…03, OQ-07, FR-WEA-04 |
+| § 5 Penjadwalan | S2, S3, BR-NTF-01…04, OQ-07, FR-WEA-04 |
 | § 6–7 Skema & migrasi | § 13.2 Entitas, BR yang dikutip di komentar SQL |
 | § 8 API | § 7 FR, § 14 UF, § 15 AC |
 | § 9 Infrastruktur | NFR-REL-*, OQ-11, OQ-12 |
 | § 10 Keamanan | NFR-SEC-*, NFR-PRV-*, BR-ADM-*, C8 |
 | § 11 Skalabilitas | C2, NFR-PRF-*, NFR-CST-01, § 20 Roadmap |
-| § 12 Belum ditetapkan | § 21 OQ-09, OQ-19 |
+| § 12 Belum ditetapkan | § 21 OQ-09 |

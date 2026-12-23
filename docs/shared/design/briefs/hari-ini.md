@@ -18,7 +18,7 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 2. **Peringatan** (hanya bila ada): bendera merah / terkunci (+ centang izin dokter) / istirahat / koneksi terputus. Paling banyak dua, yang paling gawat di atas.
 3. **Sesi hari ini**, bidang terbesar di layar: nama awam sesi (Barlow Condensed besar) → durasi + rentang HR target → satu kalimat kenapa. Sesi berat menampilkan bloknya ("2 × 10 menit di Zona 3").
 4. **Check-in** "Badanmu hari ini?": 4 tombol sebaris (2×2 di 320 px atau teks besar): Segar, Biasa, Pegal, Sakit. Satu tap langsung tersimpan, bisa diganti, boleh dilewati.
-5. **Kondisi tubuh**: Tidur · HR istirahat · Kesegaran (label + %). Cuaca: "Prakiraan menyusul" sampai S6.
+5. **Kondisi tubuh**: Tidur · HR istirahat · Kesegaran (label + %). Cuaca: lihat [adaptif harian](adaptif-harian.md).
 6. **Minggu ini**: penjelasan coach, lalu 7 baris hari (hari, sesi, durasi); hari ini ditandai blok terbalik. Beban minggu: "140 dari 210" + batang datar bergaris.
 7. **Tren 6 minggu**: garis Kebugaran, angka sekarang, dan perubahannya; Kesegaran di bawahnya. Grafik SVG sederhana, punya ringkasan teks.
 8. **Ride terakhir** (5): tanggal, durasi, jarak, beban; label kepatuhan (S5; kosong untuk ride bebas dan hari yang belum selesai); tiap baris membuka Insight-nya.
@@ -51,7 +51,7 @@ Nama sesi: Istirahat, Pemulihan, Endurance santai, Ride panjang, Tempo, Interval
 | Hari istirahat | "Istirahat" sebagai sesi utama, tanpa durasi dan HR |
 | Terkunci | Tidak ada sesi sama sekali (BR-PRG-12); banner izin dokter |
 | Program sedang disusun | "Programmu sedang disusun. Buka lagi beberapa menit lagi." |
-| Check-in Sakit | Banner istirahat: "Istirahat dulu. Sesi hari ini tidak perlu dikejar." + nyeri dada, pingsan, atau sesak: hubungi 112/119. Penyesuaian program otomatis baru di S6 |
+| Check-in Sakit | Banner istirahat: "Istirahat dulu. Sesi hari ini tidak perlu dikejar." + nyeri dada, pingsan, atau sesak: hubungi 112/119. Sesi hari itu langsung menjadi istirahat; lihat [adaptif harian](adaptif-harian.md) |
 | Setelah OAuth | "intervals.icu terhubung" / "Belum terhubung" di atas |
 
 ## 5. Layar hasil program (onboarding langkah 8 dari 9)

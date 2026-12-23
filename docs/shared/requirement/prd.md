@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.7 |
+| Versi dokumen | 1.10 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.10 | 2026-12-23 | Keputusan pemilik (Sprint 6): OQ-19 ditutup, cuaca malam 19.30 (FR-WEA-04); Perhatian = turun satu tingkat (BR-SAF-01); check-in "sakit" ditanya sekali lagi, pilek saja = sesi santai (BR-SAF-02/05); aturan jumlah notifikasi (BR-NTF-04); lanjut jeda di akhir minggu (BR-PRG-08); mulai ringan sampai ride pertama (BR-SAF-05); usulan cuaca hanya ke hari kosong (BR-WEA-02). Peluang hujan dihapus dari FR-WEA-01 karena BMKG tidak menyediakannya |
 | 1.9 | 2026-12-23 | Keputusan pemilik: geser sesi tidak lagi ditolak oleh jadwal (BR-PRG-07, BR-PRG-09). Hari yang dipilih pengguna lebih baru daripada jadwal umumnya, dan sesi yang terlaksana di hari lain lebih baik daripada sesi yang hilang |
 | 1.8 | 2026-12-23 | Keputusan pemilik: label kepatuhan menilai seluruh gowes di hari sesi, bukan satu ride (BR-PRG-15, EC-PRG-03); laporan mingguan punya halaman sendiri (UF-05) |
 | 1.7 | 2026-12-23 | Keputusan pemilik: pantangan umum menjadi pilihan tetap (halal, tanpa kafein), isian lain satu per satu (FR-ONB-05); bukti dicatat per produk dan pengguna bisa menyembunyikan atau menampilkan item (BR-FUE-05) |
@@ -253,7 +254,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-DSB-02 | Tren Kebugaran & Kesegaran ringkas, beban minggu ini, daftar ride | Must | R0 |
 | FR-DSB-03 | Nama metrik awam (Glosarium) + tombol "?" berisi istilah teknis & penjelasan | Must | R0 |
 | FR-DSB-04 | Link ke halaman terkait di intervals.icu untuk analisa detail | Must | R0 |
-| FR-DSB-05 | Check-in pagi 1 tap opsional: segar / biasa / pegal / sakit | Must | R0 |
+| FR-DSB-05 | Check-in pagi 1 tap opsional: segar / biasa / pegal / sakit; "sakit" membuka satu pertanyaan lanjutan opsional (BR-SAF-05) | Must | R0 |
 
 ### 7.4 PRG — Program adaptif
 
@@ -357,7 +358,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 
 | ID | Deskripsi | Prioritas | Rilis |
 |---|---|---|---|
-| FR-WEA-01 | Prakiraan BMKG per kelurahan untuk rentang jam gowes: suhu, kelembapan, heat index (dihitung dari suhu & kelembapan), peluang hujan, petir, angin | Must | R0 |
+| FR-WEA-01 | Prakiraan BMKG per kelurahan untuk rentang jam gowes: suhu, kelembapan, heat index (dihitung dari suhu & kelembapan), hujan & petir (dari keterangan cuaca; BMKG tidak memberi peluang %), angin | Must | R0 |
 | FR-WEA-02 | Kualitas udara (US AQI) dari Open-Meteo, berlabel "perkiraan" | Must | R0 |
 | FR-WEA-03 | Respon cuaca berupa usulan + tombol konfirmasi (BR-WEA-01/02) | Must | R0 |
 | FR-WEA-04 | Cek & notifikasi cuaca malam sebelumnya + pagi (template tanpa AI) | Must | R0 |
@@ -475,7 +476,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-PRG-05 | Sesi terlewat **tidak digandakan**. Sesi berat yang terlewat digeser ke slot tersisa minggu itu bila tidak melanggar BR-PRG-02/09; jika tidak ada slot, dilewati. Sesi santai yang terlewat dilewati |
 | BR-PRG-06 | Ride bebas dianggap **berat** bila beban ride ≥ beban sesi berat terencana terkecil minggu itu — definisi awal (T3). Ride bebas berat → sesi berat berikutnya diganti sesi santai |
 | BR-PRG-07 | Pengguna hanya dapat **menggeser sesi ke hari lain dalam minggu yang sama** atau meminta coach mengganti sesi. Geser ditolak bila melanggar BR-PRG-02, dengan alasan yang ditampilkan. Jadwal (BR-PRG-09) tidak menahan geser: hari yang dipilih pengguna sendiri dianggap bisa. Pengguna **tidak** dapat mengubah durasi/zona sesi secara bebas |
-| BR-PRG-08 | Mode jeda menghentikan semua sesi. Saat dilanjutkan, beban minggu pertama = beban minggu terakhir sebelum jeda × **80%** (jeda ≤7 hari), **60%** (8–14 hari), atau **50%** (>14 hari), lalu naik normal mengikuti BR-PRG-03. Angka awal (T3); OQ-04 selesai |
+| BR-PRG-08 | Mode jeda menghentikan semua sesi. Saat dilanjutkan, beban minggu pertama = beban minggu terakhir sebelum jeda × **80%** (jeda ≤7 hari), **60%** (8–14 hari), atau **50%** (>14 hari), lalu naik normal mengikuti BR-PRG-03. Bila sisa minggu saat lanjut kurang dari 4 hari, minggu penuh berikutnya ikut diringankan. Jeda yang berulang sebelum satu minggu latihan utuh dihitung sebagai satu jeda. Angka awal (T3); OQ-04 selesai |
 | BR-PRG-09 | Saat program disusun, sesi tidak dijadwalkan di hari "tidak bisa" dan durasinya ≤ maksimal menit hari itu. Tidak berlaku untuk geser dan ganti sesi oleh pengguna (BR-PRG-07) |
 | BR-PRG-10 | Ride panjang dijadwalkan di hari ride panjang pilihan pengguna |
 | BR-PRG-11 | Fondasi **4 minggu** lalu bangun **4 minggu** (masing-masing satu siklus BR-PRG-04), kemudian siklus bangun berulang dengan review tiap akhir siklus. Angka awal (T3); OQ-05 selesai |
@@ -551,11 +552,11 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 
 | ID | Aturan |
 |---|---|
-| BR-SAF-01 | 🟡 **Perhatian** bila tepat **satu** sinyal: (a) Kesegaran % < −30%; (b) resting HR ≥5 bpm di atas rata-rata 30 hari selama 2 hari berturut; (c) tidur <6 jam 2 malam berturut; (d) rasa ride "sangat berat" pada sesi santai. Tindakan: sesi hari itu diringankan + penjelasan. Angka awal (T3) |
-| BR-SAF-02 | 🟠 **Istirahat** bila ≥2 sinyal sekaligus, **atau** 1 sinyal bertahan ≥3 hari, **atau** check-in "sakit". Tindakan: sesi diganti istirahat/pemulihan; bila berlanjut >7 hari → sarankan periksa dokter |
+| BR-SAF-01 | 🟡 **Perhatian** bila tepat **satu** sinyal: (a) Kesegaran % < −30%; (b) resting HR ≥5 bpm di atas rata-rata 30 hari selama 2 hari berturut; (c) tidur <6 jam 2 malam berturut; (d) rasa ride "sangat berat" pada sesi santai. Tindakan: sesi hari itu turun satu tingkat + penjelasan (sesi berat → Endurance santai berdurasi sama; sesi santai → ±70% durasi; Pemulihan tidak diubah). Selama peringatan (🟡/🟠) belum diabaikan, sesi lain tidak bisa digeser ke hari itu. Sinyal (b) butuh minimal 14 hari data dalam 30 hari; sinyal yang datanya kurang tidak dinilai dan disebut di Hari ini. Angka awal (T3) |
+| BR-SAF-02 | 🟠 **Istirahat** bila ≥2 sinyal sekaligus, **atau** 1 sinyal bertahan ≥3 hari, **atau** check-in "sakit" (kecuali pengguna menjawab "pilek saja", BR-SAF-05). Tindakan: sesi diganti istirahat/pemulihan; bila berlanjut >7 hari → sarankan periksa dokter |
 | BR-SAF-03 | 🔴 **Bendera merah** bila pengguna melaporkan (chat atau tap) nyeri dada, pingsan/hampir pingsan, jantung berdebar tidak teratur, atau sesak tidak sebanding usaha. Tindakan: hentikan latihan, tampilkan **112** (darurat terpadu) & **119** (gawat darurat medis), kunci program (BR-PRG-12) |
 | BR-SAF-04 | Kuning & Oranye boleh diabaikan ("tetap jalankan sesi asli"); coach mencatat & mengingatkan; XP normal. Merah tidak dapat diabaikan |
-| BR-SAF-05 | Sakit: demam, nyeri badan, atau gejala dada → tidak latihan sampai ±24–48 jam bebas gejala, lalu mulai ringan; gejala ringan di atas leher (pilek) → hanya sesi santai. Heuristik coaching, bukan aturan medis |
+| BR-SAF-05 | Sakit: demam, nyeri badan, atau gejala dada → tidak latihan sampai ±24–48 jam bebas gejala, lalu mulai ringan sampai satu ride selesai, paling lama 7 hari (T3); gejala ringan di atas leher (pilek) → hanya sesi santai. Setelah tap "sakit", app bertanya sekali: "Demam, nyeri badan, atau batuk dada" atau "Pilek saja"; tidak dijawab = dianggap yang pertama. Heuristik coaching, bukan aturan medis |
 | BR-SAF-06 | Keluhan nyeri/cedera: coach menanyakan letak, tajam vs pegal, lama → modifikasi sesi atau mode jeda. Nyeri tajam, bengkak, atau >7 hari → sarankan dokter/fisioterapis |
 | BR-SAF-07 | Disclaimer medis di onboarding dan pada setiap jawaban yang menyentuh kesehatan; app tidak diposisikan sebagai layanan medis (API Terms intervals.icu §10.4) |
 | BR-SAF-08 | Skrining: jawaban "ya" pada pertanyaan risiko mana pun → program terkunci sampai pengguna mencentang "sudah diizinkan dokter"; mengisi ulang kuesioner tidak membuka kunci. Kondisi medis (BR-FUE-06) = "ya" pada jantung/tekanan darah atau penyakit kronis/obat (draf). Teks kuesioner final + reviewer dokter: OQ-09 (sebelum R1) |
@@ -566,7 +567,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | ID | Aturan |
 |---|---|
 | BR-WEA-01 | Heat index 32–39°C → usul gowes lebih pagi, tambah cairan & elektrolit, persingkat sesi berat. Heat index ≥39°C → usul pindah jam lebih sejuk atau ganti hari/istirahat. Hujan ringan → tetap + tips keselamatan. Hujan lebat/petir → pindahkan sesi (BR-WEA-02). US AQI 151–200 → persingkat/turunkan intensitas. US AQI >200 → usul tidak gowes outdoor |
-| BR-WEA-02 | Urutan alternatif (tanpa indoor): jam lain hari yang sama → tukar dengan hari lain dalam minggu itu (tunduk BR-PRG-02/09) → istirahat |
+| BR-WEA-02 | Urutan alternatif (tanpa indoor): jam lain hari yang sama → pindah ke hari kosong lain dalam minggu itu (tunduk BR-PRG-02/09; hari yang berisi sesi tidak dipakai, karena menukar akan menaruh sesi lain di cuaca buruk) → istirahat |
 | BR-WEA-03 | Respon cuaca selalu berupa usulan dengan konfirmasi pengguna |
 
 ### 9.9 DAT, NTF, ADM
@@ -579,6 +580,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-DAT-04 | Angka CTL, ATL, TSB, beban ride, zona diambil dari intervals.icu dan tidak dihitung ulang |
 | BR-NTF-01 | Laporan mingguan + program minggu depan dikirim **Minggu ±19.00 waktu lokal pengguna** |
 | BR-NTF-02 | Pengingat tidak aktif bila tidak ada aktivitas ≥5 hari (angka awal, T3) dan pengguna tidak dalam mode jeda |
+| BR-NTF-04 | Supaya tidak menumpuk: pagi satu pesan gabungan (perubahan/peringatan → sesi → cuaca), tidak dikirim di hari istirahat tanpa perubahan; malam satu pesan cuaca setiap kali besok ada sesi, juga bila cuacanya aman, tetapi tidak dikirim bila prakiraannya tidak ada atau pengguna sedang sakit (besok pasti istirahat); pengingat tidak aktif menunggu hari tanpa pesan pagi dan tidak dikirim saat ada peringatan aktif; peringatan keselamatan susulan paling banyak satu per hari |
 | BR-NTF-03 | Semua waktu terjadwal memakai zona waktu lokal pengguna (dari kota di profil) |
 | BR-ADM-01 | Hanya Admin yang membuat undangan; tanpa batas jumlah. Bila pengguna OAuth mendekati 500, Admin harus menghubungi intervals.icu (C2) |
 | BR-ADM-02 | Data setiap pengguna terpisah total; tidak ada peran yang melihat data kesehatan pengguna lain |
@@ -696,7 +698,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | UF-07 | Chat dengan aksi | Tulis pesan → jawaban → kartu aksi → Setuju → program diperbarui |
 | UF-08 | Cedera → jeda | Chat "lutut sakit" → coach bertanya → usul modifikasi/mode jeda → konfirmasi → (kemudian) "Lanjutkan program" |
 | UF-09 | Bendera merah | Laporan gejala → layar hentikan latihan + 112/119 → program terkunci → (kemudian) centang "sudah diizinkan dokter" → program terbuka |
-| UF-10 | Cuaca buruk | Notifikasi malam/pagi → kartu usulan (jam lain/tukar hari/istirahat) → konfirmasi |
+| UF-10 | Cuaca buruk | Notifikasi malam/pagi → kartu usulan (jam lain/hari kosong lain/istirahat) → konfirmasi |
 | UF-11 | Admin mengundang (R1) | Admin → Undangan → buat link → kirim manual → teman membuka link → UF-01 versi R1 (dengan persetujuan privasi) |
 | UF-12 | Tambah event (R1) | Event → isi data (+GPX) → cek kesiapan → (bila tidak realistis) pilih opsi → program menyesuaikan |
 | UF-13 | Hapus akun (R1) | Pengaturan → Hapus akun → konfirmasi (teks peringatan tidak dapat dibatalkan) → akun nonaktif segera, data dihapus ≤30 hari |
@@ -740,7 +742,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | AC-SAF-02 | Tidur <6 jam 2 malam **dan** Kesegaran % −35% | Pagi | Peringatan Istirahat; sesi diganti istirahat/pemulihan |
 | AC-SAF-03 | Pengguna menulis "dada sakit saat nanjak tadi" | Pesan diproses | Layar bendera merah + 112 & 119; program terkunci; tidak ada opsi abaikan |
 | AC-SAF-04 | Status Istirahat bertahan 8 hari | Pagi | Coach menyarankan periksa ke dokter |
-| AC-WEA-01 | Prakiraan petir pada jam gowes | Notifikasi malam | Usulan pindah jam → tukar hari → istirahat, dengan konfirmasi |
+| AC-WEA-01 | Prakiraan petir pada jam gowes | Notifikasi malam | Usulan pindah jam → pindah ke hari kosong → istirahat, dengan konfirmasi |
 | AC-WEA-02 | US AQI 210 | Kartu Hari ini | Usulan tidak gowes outdoor + label AQI "perkiraan" |
 | AC-NTF-01 | Push gagal terkirim | Pengguna membuka app | Notifikasi yang sama ada di kotak notifikasi app |
 | AC-GAM-01 | (R1) Pengguna R0 dengan riwayat 8 minggu | Gamifikasi diaktifkan | XP & tier dihitung dari penilaian tersimpan; tidak dimulai dari nol |
@@ -854,5 +856,5 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | OQ-16 | Izin komersial BMKG / paket Open-Meteo (T8) | WEA di R2 | Sebelum R2 |
 | OQ-17 | Ilustrasi avatar: ilustrator vs AI-generated (T9) | FR-GAM-02 | Desain R1 |
 | OQ-18 | Apakah Admin perlu menonaktifkan/mengeluarkan pengguna yang diundang? | ADM | Sebelum R1 |
-| OQ-19 | Jam notifikasi cuaca "malam sebelumnya" | FR-WEA-04 | Desain R0 |
+| ~~OQ-19~~ | ~~Jam notifikasi cuaca "malam sebelumnya"~~ — **Selesai 2026-12-23:** 19.30 waktu lokal | FR-WEA-04 | — |
 

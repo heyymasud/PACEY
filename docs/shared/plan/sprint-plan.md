@@ -347,7 +347,7 @@ Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan
 |---|---|---|
 | (b) Backlog sengaja (§ 6) | FR-ONB-15, FR-ADM-05, BR-SAF-09, OQ-14, OQ-15, OQ-16 | R2 |
 | (c) OQ selesai di PRD (tidak ada pekerjaan) | OQ-01, OQ-03, OQ-04, OQ-05, OQ-07, OQ-10, OQ-11, OQ-12 | Keputusan sudah tertanam di task terkait (S8-01, S2-04, S6-05, S1-06, S3-01, S0-03) |
-| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02, OQ-19 → S6-04, OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15, OQ-18 → R1-06 | Task keputusan |
+| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02, OQ-19 → S6-04 (selesai: 19.30), OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15, OQ-18 → R1-06 | Task keputusan |
 | (c) NFR lintas task | Lihat § 3.3 | Diterapkan per task, diverifikasi final di S8-02…S8-04 |
 
 ## 8. Risiko & jalur kritis

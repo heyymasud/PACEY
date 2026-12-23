@@ -24,7 +24,7 @@ Task: S4-05 (FR-PRG-05, FR-FUE-02, UF-03), S4-06 (FR-PRG-06/07, AC-PRG-05, UF-06
    - Minum: satu kalimat. Sesi <60 menit hanya berisi kalimat ini, tanpa target karbo (AC-FUE-04).
    - Tautan **Atur stok fueling**.
 4. **Sebelum berangkat**: saran makan sesuai jam gowes (subuh: camilan ringan; siang/sore: makan 2–3 jam sebelumnya).
-5. **Cuaca**: "Prakiraan menyusul" sampai S6.
+5. **Cuaca**: lihat [adaptif harian](adaptif-harian.md).
 6. **Ubah sesi**: dua tombol, **Geser** dan **Ganti sesi**. Terbuka di tempat, bukan dialog.
    - Geser: daftar hari tersisa di minggu ini. Hari yang sudah berisi sesi bertukar tempat, dan ini tertulis di barisnya ("Kamis · tukar dengan Endurance santai"). Ditolak → alasan tepat di atas pilihan, pilihan tidak hilang.
    - Ganti: pilih alasan (Badan capek, Waktunya sempit, Ada yang nyeri) → kartu usulan.

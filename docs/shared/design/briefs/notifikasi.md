@@ -34,7 +34,7 @@ Task: S5-05 (FR-NTF-01/02, FR-ONB-13, AC-NTF-01, EC-NTF-01). Mode: **Operate**. 
 | Baru dinyalakan | Notifikasi uji "Notifikasi PACEY aktif" dikirim ke perangkat, supaya terbukti sampai |
 
 ## 4. Yang dikirim di Sprint 5
-Analisa ride siap, program & laporan mingguan, dan koneksi intervals.icu terputus. Cuaca, pengingat pagi, keselamatan, dan tidak aktif menyusul di Sprint 6. Antara 21.00 dan 05.00 push dikirim tanpa suara (Android; iPhone mengikuti mode Fokus).
+Analisa ride siap, program & laporan mingguan, dan koneksi intervals.icu terputus. Sejak Sprint 6 juga pesan pagi, cuaca malam, keselamatan, dan tidak aktif (BR-NTF-04). Antara 21.00 dan 05.00 push dikirim tanpa suara (Android; iPhone mengikuti mode Fokus).
 
 ## 5. Batasan
 - Isi push tidak memuat angka kesehatan (bisa terbaca di layar kunci).
