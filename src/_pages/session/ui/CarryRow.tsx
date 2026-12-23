@@ -11,7 +11,7 @@ export const CARRY_HEADING_ID = "bawa";
 type CarryItem = NonNullable<SessionFueling["plan"]["carbs"]>["carry"][number];
 
 /** Satu item bawaan; "Ganti" menawarkan item sejenis berkarbo setara dan memperbarui stok (FR-FUE-05). */
-export function CarryRow({ item: { itemId, name, portionDesc, portions, alternatives }, onSwapped }: { item: CarryItem; onSwapped: () => Promise<unknown> }) {
+export function CarryRow({ item: { itemId, name, portionDesc, portions, alternatives }, onSwapped }: { item: CarryItem; onSwapped: () => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const [picked, setPicked] = useState<string[]>([]);
@@ -19,7 +19,7 @@ export function CarryRow({ item: { itemId, name, portionDesc, portions, alternat
     const [toId] = picked;
     if (!toId) throw new Error("Pilih penggantinya dulu.");
     await swapFuelItem(itemId, toId);
-    await onSwapped();
+    if (!(await onSwapped())) return; // terganti; StaleNotice mengambil fokus
     document.getElementById(CARRY_HEADING_ID)?.focus();
   });
   return (

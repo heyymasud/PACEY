@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { formatLongDate, SESSION_LABELS, SessionFacts } from "@/entities/training-day";
 import { ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
-import { LINK_CLASS, LoadFailure, Panel, TITLE_CLASS } from "@/shared/ui";
+import { LINK_CLASS, LoadFailure, Panel, StaleNotice, TITLE_CLASS } from "@/shared/ui";
 import { fetchSession } from "../api/session-api";
 import { ChangeSession } from "./ChangeSession";
 import { FuelingPlan } from "./FuelingPlan";
@@ -26,14 +26,15 @@ export function SessionView({ initialId }: { initialId: string }) {
   const [notice, setNotice] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   // useCallback: useLoad memuat ulang setiap kali fungsinya berganti, jadi harus stabil per sesi.
-  const { data: loaded, error, reload, retry } = useLoad(useCallback(() => fetchSession(sessionId), [sessionId]));
+  const { data: loaded, error, stale, refresh, retry } = useLoad(useCallback(() => fetchSession(sessionId), [sessionId]));
   const data = loaded?.session.id === sessionId ? loaded : null; // setelah diganti, sesi lama tidak boleh tampil di alamat baru
 
   /** Sesi pengganti punya alamat sendiri; halaman tetap di tempat supaya hasilnya terbaca. */
   async function showChange(message: string, nextId = sessionId) {
     setNotice(message);
-    if (nextId === sessionId) await reload().catch(() => setNotice(`${message} Layar belum diperbarui, muat ulang halaman.`));
-    else {
+    if (nextId === sessionId) {
+      if (!(await refresh())) return; // tersimpan; StaleNotice yang memberi tahu dan mengambil fokus
+    } else {
       window.history.replaceState(null, "", sessionPath(nextId));
       setSessionId(nextId);
     }
@@ -46,12 +47,13 @@ export function SessionView({ initialId }: { initialId: string }) {
       <h1 ref={titleRef} tabIndex={-1} className={`mt-2 wrap-anywhere outline-none ${TITLE_CLASS}`}>{data ? SESSION_LABELS[data.session.kind] : "Sesi"}</h1>
       {data && <p className="mt-2 text-lg text-muted">{formatLongDate(data.session.date)}</p>}
       <p role="status" className={notice ? "mt-4 border-2 border-ink bg-field px-4 py-3 text-lg font-semibold" : "sr-only"}>{notice}</p>
+      {data && stale > 0 && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div className="mt-6 flex flex-col gap-6">
         {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle="Sesi tidak ditemukan" missingText="Programmu mungkin sudah berubah." /> : <Skeleton />)}
         {data && (
           <>
             <Panel><SessionFacts session={data.session} hrEstimated={data.hrEstimated} /></Panel>
-            {data.fueling && <FuelingPlan fueling={data.fueling} onSwapped={() => reload().catch(() => setNotice("Item diganti. Layar belum diperbarui, muat ulang halaman."))} />}
+            {data.fueling && <FuelingPlan fueling={data.fueling} onSwapped={refresh} />}
             {data.canChange && <ChangeSession key={`${data.session.id}-${data.session.date}`} detail={data} onChanged={showChange} />}
           </>
         )}

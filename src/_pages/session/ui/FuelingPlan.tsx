@@ -25,7 +25,7 @@ function Stops({ stops }: { stops: Carbs["stops"] }) {
   );
 }
 
-function CarbPlan({ carbs, onSwapped }: { carbs: Carbs; onSwapped: () => Promise<unknown> }) {
+function CarbPlan({ carbs, onSwapped }: { carbs: Carbs; onSwapped: () => Promise<boolean> }) {
   const { gPerHour, isMaximum, totalG, plannedG, stops, carry, usesDefaults } = carbs;
   const hasItems = stops.length > 0;
   return (
@@ -46,7 +46,7 @@ function CarbPlan({ carbs, onSwapped }: { carbs: Carbs; onSwapped: () => Promise
 }
 
 /** Kartu Sebelum ride: makan & minum saat ride, lalu sebelum berangkat (FR-PRG-05, FR-FUE-01/02). Semua angka dari server. */
-export function FuelingPlan({ fueling: { plan, preRide }, onSwapped }: { fueling: SessionFueling; onSwapped: () => Promise<unknown> }) {
+export function FuelingPlan({ fueling: { plan, preRide }, onSwapped }: { fueling: SessionFueling; onSwapped: () => Promise<boolean> }) {
   return (
     <div>
       <Panel title="Makan & minum saat ride">

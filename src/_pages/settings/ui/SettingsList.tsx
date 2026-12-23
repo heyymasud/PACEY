@@ -70,7 +70,7 @@ export function SettingsList() {
 
   return (
     <div className="flex flex-col gap-6">
-      {stale && <StaleNotice onRefresh={refresh} />}
+      {stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
       {settings.locked && <DoctorClearance onCleared={async () => { if (await refresh()) rowsRef.current?.focus(); }} />}
       <div ref={rowsRef} tabIndex={-1} className="outline-none">
         <SettingsRow title="Jadwal" summary={scheduleSummary(settings.schedule)} {...row("schedule")}><ScheduleForm initial={settings.schedule} {...form("schedule", NEXT_WEEK)} /></SettingsRow>

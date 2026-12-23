@@ -28,7 +28,7 @@ const STEPS = [
   { title: "Pasang di layar utama", intro: "PACEY terbuka seperti aplikasi biasa, tanpa mengetik alamat." },
 ] as const;
 
-type FlowProps = { settings: Settings; stale: boolean; refresh: () => Promise<boolean> };
+type FlowProps = { settings: Settings; stale: number; refresh: () => Promise<boolean> };
 
 function Flow({ settings, stale, refresh }: FlowProps) {
   const router = useRouter();
@@ -69,7 +69,7 @@ function Flow({ settings, stale, refresh }: FlowProps) {
           <StatusBanner tone="info" title={`Cuaca memakai ${replaced.used}`}>Prakiraan cuaca belum ada untuk {replaced.chosen}. Kami pakai {replaced.used}, kelurahan terdekat di kota yang sama.</StatusBanner>
         </div>
       )}
-      {stale && <div className="mt-6"><StaleNotice onRefresh={refresh} /></div>}
+      {stale > 0 && <div className="mt-6"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div className="mt-8">{screens[step - 1]}</div>
     </>
   );
