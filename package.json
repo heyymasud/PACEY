@@ -13,6 +13,7 @@
     "worker": "node --env-file-if-exists=.env --import tsx worker/index.ts",
     "create-owner": "node --env-file-if-exists=.env --import tsx scripts/create-owner.ts",
     "connect-intervals": "node --env-file-if-exists=.env --import tsx scripts/connect-intervals.ts",
+    "ai-smoke": "node --env-file-if-exists=.env --import tsx scripts/ai-smoke.ts",
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
     "db:types": "kysely-codegen --url \"$DATABASE_OWNER_URL\" --out-file server/db/types.ts --include-pattern \"public.*\" --exclude-pattern schema_migration"
   },
@@ -21,6 +22,7 @@
     "kysely": "^0.29.10",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "openai": "^7.80.0",
     "pg": "^8.23.1",
     "pg-boss": "^12.43.0",
     "pino": "^10.4.0",

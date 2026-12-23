@@ -19,7 +19,7 @@ services:
       interval: 2s
   9router:
     image: decolua/9router:0.6.3
-    environment: { DATA_DIR: /app/data }
+    environment: { DATA_DIR: /app/data, INITIAL_PASSWORD: "${NINEROUTER_PASSWORD:-}" } # sandi dashboard; bawaan ditolak dari luar kontainer
     ports: ["127.0.0.1:20128:20128"]
     volumes: [9router-data:/app/data]
 volumes:

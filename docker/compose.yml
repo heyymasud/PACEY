@@ -15,6 +15,9 @@ services:
       INTERVALS_CLIENT_SECRET: ${INTERVALS_CLIENT_SECRET:-}
       INTERVALS_WEBHOOK_SECRET: ${INTERVALS_WEBHOOK_SECRET:-}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      # Opsional: kosong = program memakai cadangan tanpa AI. Key dibuat di dashboard 9Router.
+      AI_ROUTER_URL: http://9router:20128/v1
+      AI_ROUTER_API_KEY: ${AI_ROUTER_API_KEY:-}
     ports: ["127.0.0.1:3100:3000"]
     depends_on: { db: { condition: service_healthy } }
     # Sehat = server menjawab (status apa pun): migrasi di start sudah selesai. Bukan /api/health ok,
@@ -30,6 +33,9 @@ services:
       DATABASE_RLS_URL: ${DATABASE_RLS_URL:?}
       DATABASE_SYSTEM_URL: ${DATABASE_SYSTEM_URL:?} # BYPASSRLS: hanya worker (arsitektur § 7)
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?}
+      # Opsional: kosong = program memakai cadangan tanpa AI. Key dibuat di dashboard 9Router.
+      AI_ROUTER_URL: http://9router:20128/v1
+      AI_ROUTER_API_KEY: ${AI_ROUTER_API_KEY:-}
     command: ["node", "--import", "tsx", "worker/index.ts"]
     depends_on: { web: { condition: service_healthy } }
   db:
@@ -52,7 +58,7 @@ services:
   9router:
     image: decolua/9router:0.6.3
     restart: unless-stopped
-    environment: { DATA_DIR: /app/data }
+    environment: { DATA_DIR: /app/data, INITIAL_PASSWORD: "${NINEROUTER_PASSWORD:-}" } # sandi dashboard; bawaan ditolak dari luar kontainer
     volumes: [9router-data:/app/data]
     # Tanpa port publik; dashboard: ssh -L 20128:<ip-container>:20128 (arsitektur § 9.2)
 volumes:

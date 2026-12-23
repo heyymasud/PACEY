@@ -54,12 +54,12 @@ PACEY adalah aplikasi pelatih sepeda yang dikelola {nama pengelola}. Akun hanya 
 Kami tidak meminta atau menyimpan jalur GPS.
 
 **3. Untuk apa**
-Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya. Data yang kami baca tidak kami pakai untuk melatih model AI.
+Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya. Kami sendiri tidak memakai data untuk melatih model AI; penyedia AI mungkin melakukannya.
 
 **4. Pihak lain**
 - *intervals.icu:* sumber data, terhubung hanya atas izinmu.
 - *Penyedia server:* aplikasi dan database berjalan di server sewaan Hostinger di {lokasi server}.
-- *AI:* saat ini belum ada data yang dikirim ke layanan AI. Kami berencana memakai AI eksternal untuk menulis penjelasan latihan. Sebelum aktif, halaman ini akan menyebut penyedia, negaranya, dan data yang dikirim.
+- *AI* (diperbarui S3-01): Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan program. Yang dikirim: target, menit yang bisa dipakai per hari, dan ringkasan mingguan latihan (jumlah ride, menit, beban, dan batas beban). Tidak dikirim: nama, email, umur, berat, lokasi, tidur, detak jantung, atau jawaban cek kesehatan. OpenRouter meneruskan permintaan ke penyedia model yang bisa berada di negara lain. Kami memakai paket gratis, jadi penyedia dapat menyimpan isi permintaan dan memakainya untuk mengembangkan produk atau melatih model mereka; di Google, isinya dapat dibaca peninjau manusia.
 
 **5. Berapa lama disimpan**
 Selama akunmu aktif. Bila koneksi intervals.icu dicabut, pengambilan data berhenti, tetapi data yang sudah tersimpan tetap ada sampai kamu memintanya dihapus. Permintaan penghapusan diselesaikan paling lama 30 hari.

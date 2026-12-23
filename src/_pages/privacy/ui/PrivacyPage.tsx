@@ -53,11 +53,11 @@ export function PrivacyPage() {
           <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
           <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, dan nama perangkat.</li>
           <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
-          <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, dan kelelahan.</li>
+          <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, dan rasa badan yang kamu pilih saat check-in.</li>
           <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
           <li><strong>Makanan:</strong> alergi, vegetarian atau tidak, dan pantangan yang kamu tulis.</li>
           <li><strong>Cek kesehatan:</strong> jawabanmu atas enam pertanyaan kesehatan, hasilnya, dan tanggal kamu menyatakan sudah diizinkan dokter.</li>
-          <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes.</li>
+          <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes, program mingguan, dan laporannya.</li>
           <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
           <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
           <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
@@ -67,7 +67,7 @@ export function PrivacyPage() {
 
       <Section title="Untuk apa">
         <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Jawaban cek kesehatan dipakai untuk mengunci program sampai kamu diizinkan dokter. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya.</p>
-        <p>Kami tidak memakai datamu untuk melatih model AI.</p>
+        <p>Kami sendiri tidak memakai datamu untuk melatih model AI. Penyedia AI yang kami pakai mungkin melakukannya; lihat “Pihak lain”.</p>
       </Section>
 
       <Section title="Pihak lain">
@@ -75,7 +75,14 @@ export function PrivacyPage() {
           <li><strong>intervals.icu:</strong> sumber data, terhubung hanya atas izinmu.</li>
           <li><strong>BMKG:</strong> menerima kode kelurahanmu untuk prakiraan cuaca, tanpa nama atau identitas lain.</li>
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
-          <li><strong>AI:</strong> saat ini belum ada data yang dikirim ke layanan AI. Kami berencana memakai AI eksternal untuk menulis penjelasan latihan. Sebelum aktif, halaman ini akan menyebut penyedia, negaranya, dan data yang dikirim.</li>
+          <li>
+            <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu. Yang dikirim: target, menit yang bisa dipakai per hari, dan ringkasan
+            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Tidak dikirim: nama, email, umur, berat, lokasi, tidur, detak jantung, atau jawaban cek kesehatan.
+          </li>
+          <li>
+            <strong>Pemakaian oleh penyedia AI:</strong> kami memakai paket gratis, jadi penyedia dapat menyimpan isi permintaan dan memakainya untuk mengembangkan produk atau melatih model
+            mereka. Di Google, isinya dapat dibaca peninjau manusia. OpenRouter meneruskan permintaan ke penyedia model yang bisa berada di negara lain.
+          </li>
         </Items>
       </Section>
 
@@ -109,8 +116,9 @@ export function PrivacyPage() {
             you confirm a doctor has cleared you. Only your village code is sent to BMKG, the Indonesian weather agency. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
           </p>
           <p>
-            Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models. No data is sent to external AI services today; this page will name
-            the provider, its country and the data sent before that changes.
+            Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, available minutes per day and weekly
+            training totals to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). We never send your name, email, age, weight,
+            location, sleep, heart rate or health answers. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
           </p>
           <p>
             If you revoke access, we stop fetching data and keep what is stored until you ask us to delete it, which we complete within 30 days. PACEY is not a medical or emergency service
