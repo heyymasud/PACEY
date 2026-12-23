@@ -15,7 +15,7 @@ Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06,
 
 ## 2. Bentuk
 - **Satu pertanyaan besar per layar**, satu tombol oranye "Lanjut" di bawah, "Kembali" di atas. Tanpa bilah navigasi aplikasi.
-- Penunjuk "Langkah 3 dari 8" berupa teks + baris 8 segmen tinta (terisi/kosong). Bukan ring, bukan persentase.
+- Penunjuk "Langkah 3 dari 9" berupa teks + baris 9 segmen tinta (terisi/kosong). Bukan ring, bukan persentase.
 - "Lanjut" selalu menyimpan ke server dulu, baru pindah layar. Kembali tidak menghapus isian.
 
 ## 3. Layar
@@ -28,9 +28,10 @@ Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06,
 | 5 | Cek kesehatan | Disclaimer medis (§ 4) → 6 pertanyaan ya/tidak → hasil |
 | 6 | Mau ke mana? | Target utama (wajib) + sekunder (opsional): Naik performa, Bugar, Turun berat badan. Persiapan event belum ditampilkan (R1) |
 | 7 | Kapan bisa gowes? | 7 hari: bisa/tidak + maksimal menit (awal 60, langkah 15, min 30); hari ride panjang (dari hari yang bisa); jam gowes langkah 30 menit, awal 05.30 |
-| 8 | Pasang di layar utama | Langkah iPhone (Safari) atau Android (Chrome) sesuai perangkat, yang lain bisa dibuka. Izin notifikasi **belum** diminta (S5-05) |
+| 8 | Program pertamamu | Ringkasan hari gowes + tombol "Susun programku" → penjelasan & daftar sesi. Rincian: brief `hari-ini.md` § 5 |
+| 9 | Pasang di layar utama | Langkah iPhone (Safari) atau Android (Chrome) sesuai perangkat, yang lain bisa dibuka. Izin notifikasi **belum** diminta (S5-05) |
 
-Layar "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8) dibangun di S3-03 dan disisipkan sebelum layar 8. Sampai itu ada, layar 8 berakhir dengan "Datamu tersimpan. Program pertamamu disusun setelah fitur program aktif." lalu ke Pengaturan.
+Layar 8 menggabungkan "titik awal" dan "hasil program" (PRD § 8.1 no. 7–8), dibangun di S3-03. Setelah layar 9, pengguna masuk ke Hari ini.
 
 ## 4. Skrining (draf versi "1", belum ditinjau dokter)
 **Disclaimer:** "PACEY bukan layanan medis. Saran di sini tidak menggantikan dokter. Kalau ragu dengan kondisimu, tanya dokter sebelum mulai latihan."

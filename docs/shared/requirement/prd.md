@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.3 |
+| Versi dokumen | 1.5 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.5 | 2026-12-22 | Keputusan pemilik (Sprint 3): minggu pemulihan tanpa sesi berat (BR-PRG-04); zona HR sementara dari usia = 208 − 0,7 × usia dengan batas 60/70/80/90/100% (BR-PRG-16, angka awal T3); program pertama disusun setelah tombol ditekan, bukan otomatis (FR-ONB-10); AI R0 memakai tiga penyedia gratis berurutan: Groq, Google Gemini, OpenRouter |
 | 1.4 | 2026-12-22 | Brief onboarding disetujui pemilik: usia <18 ditolak sampai R2 (FR-ONB-05); mengisi ulang skrining tidak membuka kunci, dan penanda kondisi medis = pertanyaan jantung/tekanan darah atau penyakit kronis/obat, draf sampai ditinjau dokter (BR-SAF-08, OQ-09) |
 | 1.3 | 2026-12-22 | Keputusan pemilik: putus koneksi intervals.icu tidak lagi menghapus data otomatis (BR-ADM-03). Kebijakan privasi `/privasi` dimajukan ke R0 untuk pengajuan OAuth (S0-02); persetujuan eksplisit tetap R1 (FR-ONB-14). EC-DAT-08/09 ditambahkan; C2 dikoreksi |
 
@@ -466,7 +467,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-PRG-01 | Mayoritas sesi Zona 2. Selama minggu kalibrasi dan 2 minggu pertama fondasi: **0 sesi berat**. Mulai minggu ke-3 program (setelah kalibrasi + 2 minggu fondasi): **maks 1 sesi berat/minggu**. Fase bangun: **maks 2 sesi berat/minggu** |
 | BR-PRG-02 | Tidak boleh ada 2 sesi berat di hari berurutan |
 | BR-PRG-03 | Kenaikan Kebugaran (CTL) yang direncanakan **maks 4 poin/minggu** — angka awal (T3), rentang riset 3–4 untuk pemula |
-| BR-PRG-04 | Tanpa event: siklus 4 minggu = 3 minggu beban naik + 1 minggu pemulihan dengan beban **60%** dari minggu sebelumnya (angka awal T3; OQ-03 selesai). Minggu pemulihan = minggu ke-4 siklus, bukan fase tersendiri. Review progres tiap akhir siklus; penekanan disesuaikan target utama |
+| BR-PRG-04 | Tanpa event: siklus 4 minggu = 3 minggu beban naik + 1 minggu pemulihan dengan beban **60%** dari minggu sebelumnya (angka awal T3; OQ-03 selesai) **tanpa sesi berat** (keputusan pemilik 2026-12-22). Minggu pemulihan = minggu ke-4 siklus, bukan fase tersendiri. Review progres tiap akhir siklus; penekanan disesuaikan target utama |
 | BR-PRG-05 | Sesi terlewat **tidak digandakan**. Sesi berat yang terlewat digeser ke slot tersisa minggu itu bila tidak melanggar BR-PRG-02/09; jika tidak ada slot, dilewati. Sesi santai yang terlewat dilewati |
 | BR-PRG-06 | Ride bebas dianggap **berat** bila beban ride ≥ beban sesi berat terencana terkecil minggu itu — definisi awal (T3). Ride bebas berat → sesi berat berikutnya diganti sesi santai |
 | BR-PRG-07 | Pengguna hanya dapat **menggeser sesi ke hari lain dalam minggu yang sama** atau meminta coach mengganti sesi. Geser ditolak bila melanggar BR-PRG-02 atau BR-PRG-09, dengan alasan yang ditampilkan. Pengguna **tidak** dapat mengubah durasi/zona sesi secara bebas |
@@ -478,7 +479,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-PRG-13 | Perubahan profil/jadwal/target berlaku mulai program minggu berikutnya; perubahan yang menyangkut keselamatan (sakit, cedera) berlaku segera |
 | BR-PRG-14 | Setiap perubahan program dari AI (penyusunan, ganti sesi, aksi chat) wajib divalidasi mesin aturan sebelum diterapkan |
 | BR-PRG-15 | Aktivitas sepeda dicocokkan ke sesi program bila terjadi pada tanggal sesi tersebut (waktu lokal) dan sesi belum dinilai; jika ada >1 aktivitas di hari itu, yang paling mendekati durasi rencana dicocokkan, sisanya ride bebas |
-| BR-PRG-16 | Minggu kalibrasi berlaku bila riwayat aktivitas sepeda < 4 minggu — definisi awal (T3). Lama **1 minggu**, atau **2 minggu** bila tidak ada riwayat aktivitas sepeda sama sekali (angka awal T3); hanya sesi santai; zona sementara dari usia sampai data cukup. Program pertama dimulai dari hari onboarding selesai sampai Minggu minggu itu |
+| BR-PRG-16 | Minggu kalibrasi berlaku bila riwayat aktivitas sepeda < 4 minggu — definisi awal (T3). Lama **1 minggu**, atau **2 minggu** bila tidak ada riwayat aktivitas sepeda sama sekali (angka awal T3); hanya sesi santai; zona sementara dari usia (HR maks = 208 − 0,7 × usia; batas atas Zona 1–5 = 60/70/80/90/100%, angka awal T3, ditandai "perkiraan dari usia") sampai intervals.icu punya zona. Program pertama dimulai dari hari onboarding selesai sampai Minggu minggu itu |
 | BR-PRG-17 | Target utama/sekunder **Turun berat badan**: program menekankan volume Zona 2 yang konsisten; tren berat badan tampil di bukti progres; coach memberi saran umum pola makan **tanpa hitung kalori** dan **tidak menyarankan ride dalam kondisi sangat lapar** (sumber: discovery § 6 Keputusan penutup) |
 
 ### 9.2 INS — Insight & kepatuhan
