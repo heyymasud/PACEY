@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { LINK_CLASS } from "@/shared/ui";
+import { LINK_CLASS, TITLE_CLASS } from "@/shared/ui";
 
 type StepHeaderProps = { step: number; total: number; title: string; intro: string; onBack?: () => void };
 
@@ -28,7 +28,7 @@ export function StepHeader({ step, total, title, intro, onBack }: StepHeaderProp
       <div aria-hidden className="mt-2 flex gap-1">
         {Array.from({ length: total }, (_, i) => <span key={i} className={`h-2 flex-1 border border-ink ${i < step ? "bg-ink" : ""}`} />)}
       </div>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-8 font-data text-[min(3rem,13vw)] leading-none font-bold tracking-tight text-balance wrap-anywhere outline-none">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className={`mt-8 text-balance wrap-anywhere outline-none ${TITLE_CLASS}`}>{title}</h1>
       <p className="mt-3 max-w-prose text-lg text-muted">{intro}</p>
     </header>
   );

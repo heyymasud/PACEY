@@ -7,7 +7,7 @@ import { DoctorClearance } from "@/features/doctor-clearance";
 import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, StatusBanner } from "@/shared/ui";
+import { LoadError, StatusBanner } from "@/shared/ui";
 import { ConnectStep } from "./ConnectStep";
 import { InstallStep } from "./InstallStep";
 import { ProgramStep } from "./ProgramStep";
@@ -77,7 +77,7 @@ function Flow({ settings, reload }: FlowProps) {
 export function OnboardingFlow() {
   const { settings, error, reload, retry } = useSettings();
   if (settings) return <Flow settings={settings} reload={reload} />;
-  if (error) return <StatusBanner tone="galat" title="Belum bisa dibuka" action={<Button onClick={retry}>Coba lagi</Button>}>{error}</StatusBanner>;
+  if (error) return <LoadError message={error} onRetry={retry} />;
   return (
     <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
       <div className="h-2 bg-rule" />

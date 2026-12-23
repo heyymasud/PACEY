@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
-import { LINK_CLASS, Panel } from "@/shared/ui";
+import { LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
 
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
@@ -32,7 +32,7 @@ export function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
       <Link href={ROUTES.login} className={`${PROSE_LINK} font-data text-2xl font-bold`}>PACEY</Link>
-      <h1 className="mt-6 font-data text-[min(3rem,13vw)] leading-none font-bold tracking-tight">Kebijakan privasi</h1>
+      <h1 className={`mt-6 ${TITLE_CLASS}`}>Kebijakan privasi</h1>
       <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
 
       <Panel title="Ringkasnya">

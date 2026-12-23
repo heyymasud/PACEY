@@ -1,3 +1,4 @@
+import { TITLE_CLASS } from "@/shared/ui";
 import { SettingsList } from "./SettingsList";
 
 export const settingsMetadata = { title: "Pengaturan — PACEY" };
@@ -5,7 +6,7 @@ export const settingsMetadata = { title: "Pengaturan — PACEY" };
 export function SettingsPage() {
   return (
     <>
-      <h1 className="mb-6 font-data text-[min(3rem,13vw)] leading-none font-bold tracking-tight">Pengaturan</h1>
+      <h1 className={`mb-6 ${TITLE_CLASS}`}>Pengaturan</h1>
       <SettingsList />
     </>
   );

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { type Schedule, WEEKDAYS } from "@/entities/athlete";
 import { useToday, WeekPlan } from "@/entities/training-day";
 import { useSubmit } from "@/shared/lib";
-import { Button, Panel, StatusBanner } from "@/shared/ui";
+import { Button, LoadError, Panel, StatusBanner } from "@/shared/ui";
 import { completeOnboarding } from "../api/complete-onboarding";
 
 function ScheduleRecap({ schedule }: { schedule: Schedule }) {
@@ -25,7 +25,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
   const compose = useSubmit(() => completeOnboarding().then(reload).then(() => document.querySelector("h1")?.focus())); // tombolnya hilang: fokus ke judul
   const skip = useSubmit(() => completeOnboarding().then(onNext)); // terkunci: server mencatat langkah ini tanpa menyusun program
 
-  if (error) return <StatusBanner tone="galat" title="Belum bisa dibuka" action={<Button onClick={retry}>Coba lagi</Button>}>{error}</StatusBanner>;
+  if (error) return <LoadError message={error} onRetry={retry} />;
   if (!today) return <div role="status" aria-label="Memuat" className="h-40 border border-rule bg-field" />;
   if (clearance) {
     return (
