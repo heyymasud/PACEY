@@ -12,6 +12,7 @@ export const JOBS = {
   wellness: "wellness.fetch",
   process: "activity.process",
   weeklyPlan: "weekly.plan",
+  push: "push.send",
 } as const;
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
 

@@ -7,6 +7,7 @@ import { type SaveResult, saveSection, type SectionData, useSettings } from "@/e
 import { ConnectIntervals } from "@/features/connect-intervals";
 import { DoctorClearance } from "@/features/doctor-clearance";
 import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
+import { disablePush } from "@/features/push-subscribe";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
@@ -24,6 +25,7 @@ type RowId = keyof SectionData | "connection" | "language" | "tone";
 function SignOut() {
   const router = useRouter();
   const { pending, submit, message } = useSubmit(async () => {
+    await disablePush().catch(() => { /* tidak boleh menahan keluar */ });
     const { error } = await authClient.signOut();
     if (error) throw new Error("Belum bisa keluar. Periksa koneksi lalu coba lagi.");
     router.replace(ROUTES.login);

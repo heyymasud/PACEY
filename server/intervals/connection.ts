@@ -45,6 +45,7 @@ async function markDisconnected(userId: string, rejectedToken: Buffer): Promise<
       kind: "koneksi",
       title: "Koneksi intervals.icu terputus",
       body: "PACEY tidak bisa mengambil ride baru. Hubungkan lagi intervals.icu; data lamamu tetap ada.",
+      url: "/pengaturan",
     }).execute();
   });
 }

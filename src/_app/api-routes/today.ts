@@ -1,22 +1,15 @@
 import { getWebBoss } from "@server/jobs/web";
-import { logger } from "@server/logger";
 import { loadToday } from "@server/today";
 import { refreshWellnessOnOpen } from "@server/wellness";
 import { checkinSchema, saveCheckin } from "@server/wellness/checkin";
-import { after } from "next/server";
+import { runAfterResponse } from "./after-response";
 import { withSession } from "./handler";
 
 export const todayGET = withSession(async (userId) => {
   const today = await loadToday(userId);
   // Setelah jawaban terkirim: antrean yang lambat atau mati tidak menahan layar (NFR-PRF-02).
   if (today.connection === "terhubung") {
-    after(async () => {
-      try {
-        await refreshWellnessOnOpen(await getWebBoss(), userId);
-      } catch (err) {
-        logger.error({ err }, "wellness saat app dibuka gagal diantrekan");
-      }
-    });
+    runAfterResponse("wellness saat app dibuka gagal diantrekan", async () => refreshWellnessOnOpen(await getWebBoss(), userId));
   }
   return Response.json(today, { headers: { "cache-control": "no-store" } });
 });

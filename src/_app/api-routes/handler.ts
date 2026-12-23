@@ -6,6 +6,7 @@ import { UnknownFuelItemError } from "@server/fueling";
 import { logger } from "@server/logger";
 import { UnknownWilayahError } from "@server/profile";
 import { OnboardingOrderError } from "@server/profile/onboarding";
+import { SubscriptionTakenError } from "@server/push";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "@server/session/errors";
 import { z } from "zod";
 
@@ -19,6 +20,7 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof UnknownWilayahError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: { wilayahCode: ["Pilih kelurahanmu."] } });
   if (error instanceof UnknownFuelItemError) return apiError(400, "VALIDATION", "Item itu tidak ada. Muat ulang halaman.");
   if (error instanceof SessionNotFoundError) return apiError(404, "NOT_FOUND", "Tidak ditemukan. Programmu mungkin sudah berubah.");
+  if (error instanceof SubscriptionTakenError) return apiError(409, "SUBSCRIPTION_TAKEN", "Browser ini terdaftar untuk akun lain. Nyalakan notifikasi lagi.");
   if (error instanceof SessionStateError) return apiError(409, "SESSION_STATE", error.message);
   if (error instanceof RuleViolationError) return apiError(422, "RULE_VIOLATION", error.message, { rules: error.rules });
   if (error instanceof OnboardingOrderError) return apiError(409, "ONBOARDING_ORDER", "Selesaikan layar sebelumnya dulu.");

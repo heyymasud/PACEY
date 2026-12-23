@@ -5,6 +5,7 @@ import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from ".
 import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
 import { logger } from "../logger";
 import { runWeeklyPlan } from "../program";
+import { sendPending } from "../push";
 import { fetchWellness, type WellnessReason } from "../wellness";
 import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
 
@@ -19,6 +20,7 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
     if (!intervalsId) throw new Error("activity.process tanpa intervalsId");
     return processActivity(userId, intervalsId);
   },
+  [JOBS.push]: async () => {}, // pengirimannya di runUserJob, sama seperti setelah job lain
   [JOBS.weeklyPlan]: async (_boss, { userId, replan }) => {
     logger.info({ userId, outcome: await runWeeklyPlan(userId, { replan }) }, "weekly.plan");
   },
@@ -26,6 +28,15 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
 
 /** Job yang tidak boleh hilang saat ditunda. Polling & wellness punya slot berikutnya sendiri. */
 const DEFERRABLE: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.importHistory, JOBS.reconcile]);
+
+/** Job apa pun bisa menulis notifikasi. Gagal kirim tidak mengulang job-nya. */
+async function pushNotifications(userId: string): Promise<void> {
+  try {
+    await sendPending(userId);
+  } catch (err) {
+    logger.error({ err, userId }, "push gagal diproses");
+  }
+}
 
 export async function runUserJob(boss: PgBoss, job: JobName, data: UserJobData, handler = HANDLERS[job]): Promise<void> {
   const { userId, slot } = data;
@@ -44,6 +55,8 @@ export async function runUserJob(boss: PgBoss, job: JobName, data: UserJobData, 
       return; // mengulang tidak membantu sampai pengguna menghubungkan lagi
     }
     throw error;
+  } finally {
+    await pushNotifications(userId);
   }
 }
 
