@@ -25,7 +25,7 @@ export function DataField({ label, value, unit, emptyText = "Belum ada data", in
       ) : (
         <p className="mt-1 font-data text-4xl font-semibold wrap-anywhere">
           {value}
-          {unit && <span className="ml-1 text-lg text-muted">{unit}</span>}
+          {unit && <> <span className="inline-block text-lg text-muted">{unit}</span></>}
         </p>
       )}
     </div>

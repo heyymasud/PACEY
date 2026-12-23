@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes } from "react";
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /** `biasa` dan `teks` mewarisi warna sekitarnya, jadi tetap terbaca di blok tinta terbalik. */
 const VARIANTS = {
@@ -25,4 +26,9 @@ export function Button({ variant = "biasa", pendingLabel, disabled, type = "butt
       {pendingLabel || children}
     </button>
   );
+}
+
+/** Tautan yang tampil seperti tombol: untuk aksi yang berpindah halaman. */
+export function ButtonLink({ href, variant = "biasa", children }: { href: string; variant?: keyof typeof VARIANTS; children: ReactNode }) {
+  return <Link href={href} className={`inline-flex max-w-full items-center justify-center text-center wrap-anywhere transition-transform active:translate-y-px ${VARIANTS[variant]}`}>{children}</Link>;
 }

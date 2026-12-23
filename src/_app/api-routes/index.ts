@@ -3,6 +3,8 @@ export { GET as healthGET } from "./health";
 export { checkConnectionPOST, connectApiKeyPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
+export { onboardingCompletePOST, weeklyReportGET } from "./program";
 export { syncPOST } from "./sync";
+export { checkinPOST, todayGET } from "./today";
 export { wilayahGET } from "./wilayah";
 export { doctorClearancePOST, onboardingStepPUT, screeningPOST, settingsGET, settingsPUT } from "./settings";

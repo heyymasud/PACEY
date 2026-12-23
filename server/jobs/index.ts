@@ -11,6 +11,7 @@ export const JOBS = {
   importHistory: "import.history",
   wellness: "wellness.fetch",
   process: "activity.process",
+  weeklyPlan: "weekly.plan",
 } as const;
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
 

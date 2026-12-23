@@ -4,10 +4,11 @@ import { processActivity } from "../activities";
 import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
 import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
 import { logger } from "../logger";
+import { runWeeklyPlan } from "../program";
 import { fetchWellness, type WellnessReason } from "../wellness";
 import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
 
-export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason };
+export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean };
 
 const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<void>> = {
   [JOBS.poll]: (boss, { userId }) => pollActivities(boss, userId),
@@ -17,6 +18,9 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
   [JOBS.process]: (_boss, { userId, intervalsId }) => {
     if (!intervalsId) throw new Error("activity.process tanpa intervalsId");
     return processActivity(userId, intervalsId);
+  },
+  [JOBS.weeklyPlan]: async (_boss, { userId, replan }) => {
+    logger.info({ userId, outcome: await runWeeklyPlan(userId, { replan }) }, "weekly.plan");
   },
 };
 

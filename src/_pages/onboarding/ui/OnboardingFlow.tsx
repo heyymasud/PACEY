@@ -10,6 +10,7 @@ import { useSubmit } from "@/shared/lib";
 import { Button, StatusBanner } from "@/shared/ui";
 import { ConnectStep } from "./ConnectStep";
 import { InstallStep } from "./InstallStep";
+import { ProgramStep } from "./ProgramStep";
 import { ScreeningStep } from "./ScreeningStep";
 import { StepHeader } from "./StepHeader";
 import { WelcomeStep } from "./WelcomeStep";
@@ -23,6 +24,7 @@ const STEPS = [
   { title: "Cek kesehatan", intro: "Jawab jujur. Jawabanmu hanya dipakai untuk menjaga latihanmu aman." },
   { title: "Mau ke mana?", intro: "Program disusun untuk target utamamu." },
   { title: "Kapan bisa gowes?", intro: "Sesi hanya dijadwalkan di hari yang kamu centang." },
+  { title: "Program pertamamu", intro: "Disusun dari data dan jadwalmu, mulai hari ini sampai Minggu." },
   { title: "Pasang di layar utama", intro: "PACEY terbuka seperti aplikasi biasa, tanpa mengetik alamat." },
 ] as const;
 
@@ -55,7 +57,8 @@ function Flow({ settings, reload }: FlowProps) {
     <ScreeningStep key={5} settings={settings} clearance={clearance} reload={reload} onNext={() => goTo(step + 1)} />,
     <GoalsForm key={6} {...form} initial={settings.goals} />,
     <ScheduleForm key={7} {...form} initial={settings.schedule} />,
-    <InstallStep key={8} {...plain} clearance={clearance} />,
+    <ProgramStep key={8} schedule={settings.schedule} clearance={clearance} onNext={() => goTo(step + 1)} />,
+    <InstallStep key={9} {...plain} />,
   ];
   const current = STEPS[step - 1] ?? STEPS[0];
   return (

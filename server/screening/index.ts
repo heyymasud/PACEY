@@ -23,7 +23,7 @@ export async function submitScreening(userId: string, answers: ScreeningAnswers,
   return result;
 }
 
-/** Satu konfirmasi membuka kunci skrining dan bendera merah sekaligus. Sisa minggu berjalan disusun ulang mulai S3-02. */
+/** Satu konfirmasi membuka kunci skrining dan bendera merah sekaligus. Sisa minggu berjalan disusun ulang oleh job weekly.plan. */
 export async function confirmDoctorClearance(userId: string, now = new Date()): Promise<void> {
   await withUser(userId, async (trx) => {
     // Urutan kunci baris sama dengan submitScreening: skrining baru yang bersamaan tidak ikut terbuka tanpa tercatat.

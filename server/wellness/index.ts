@@ -66,7 +66,7 @@ export async function fetchWellness(userId: string, reason: WellnessReason, now 
   });
 }
 
-/** Dipanggil saat app dibuka (GET /api/today, S3-04). */
+/** Dipanggil saat app dibuka (GET /api/today). */
 export async function refreshWellnessOnOpen(boss: PgBoss, userId: string, now = new Date()): Promise<boolean> {
   const { date, row } = await readToday(userId, now);
   if (row?.fetched_at && now.getTime() - row.fetched_at.getTime() < OPEN_REFRESH_MS) return false;

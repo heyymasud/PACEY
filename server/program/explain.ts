@@ -1,0 +1,38 @@
+// Penjelasan tanpa AI (FR-PRG-04, NFR-REL-02): kalimat tetap dari fase, catatan pagar, dan jenis sesi.
+import type { ProgramFacts, WeekDraft } from "../ai/program";
+import { type Constraints, fallbackWeek, type Phase, type SessionKind } from "../rules/program";
+
+const PHASES: Record<Phase, string> = {
+  kalibrasi: "Minggu ini untuk kenalan dulu dengan kemampuanmu. Semua sesi santai, supaya program berikutnya pas dengan datamu.",
+  fondasi: "Minggu ini membangun fondasi: lebih banyak gowes santai supaya badan terbiasa dan tahan lama.",
+  bangun: "Minggu ini fase bangun: gowes santai tetap jadi inti, ditambah sesi berat pendek supaya kamu makin kuat.",
+};
+const RECOVERY = "Minggu ini minggu pemulihan. Beban sengaja diturunkan dan semua sesi santai, supaya hasil latihan tiga minggu terakhir menempel.";
+const NOTES: Record<Constraints["notes"][number], string> = {
+  tanpa_hari: "Tidak ada hari yang bisa dipakai gowes, jadi minggu ini kosong. Ubah jadwal di Pengaturan untuk minggu berikutnya.",
+  sisa_minggu_kosong: "Tidak ada hari gowes tersisa minggu ini. Program minggu depan disusun Minggu malam.",
+  ride_panjang_terbatas: "Ride panjang dipotong mengikuti waktumu di hari itu, jadi daya tahan naik lebih pelan.",
+};
+const ZONE2_FOCUS = "Gowes santai diperbanyak karena paling cocok untuk target turun berat badan.";
+const SESSIONS: Record<SessionKind, string> = {
+  istirahat: "Hari istirahat supaya badan menyerap latihan.",
+  pemulihan: "Gowes sangat ringan untuk melancarkan pemulihan.",
+  endurance: "Gowes santai yang stabil untuk membangun daya tahan.",
+  ride_panjang: "Gowes santai lebih lama dari biasanya untuk melatih ketahanan.",
+  tempo: "Blok agak berat supaya kamu kuat menahan kecepatan lebih lama.",
+  interval: "Blok pendek yang berat untuk menaikkan kemampuan puncakmu.",
+};
+
+function reviewWeek({ rides, minutes, plannedSessions }: NonNullable<ProgramFacts["lastWeek"]>): string {
+  if (rides === 0) return "Minggu lalu belum ada gowes yang tercatat. Tidak apa-apa, minggu ini mulai lagi pelan-pelan.";
+  return `Minggu lalu kamu gowes ${rides} kali, total ${minutes} menit, dari ${plannedSessions} sesi yang direncanakan.`;
+}
+
+export function templateWeek(c: Constraints, lastWeek: ProgramFacts["lastWeek"]): WeekDraft {
+  const sessions = fallbackWeek(c).map((session) => ({ ...session, explanation: SESSIONS[session.kind] }));
+  const empty = c.notes.find((note) => note === "tanpa_hari" || note === "sisa_minggu_kosong");
+  const explanation = empty
+    ? NOTES[empty]
+    : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter(Boolean).join(" ");
+  return { explanation, review: lastWeek && reviewWeek(lastWeek), sessions };
+}

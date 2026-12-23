@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { FormActions, StatusBanner } from "@/shared/ui";
+import { FormActions } from "@/shared/ui";
 import type { SubmitState } from "./submit-state";
 
 function Guide({ title, open, children }: { title: string; open: boolean; children: ReactNode }) {
@@ -13,7 +13,7 @@ function Guide({ title, open, children }: { title: string; open: boolean; childr
 }
 
 /** Panduan Add to Home Screen (FR-ONB-13). Izin notifikasi diminta di S5-05. */
-export function InstallStep({ clearance, pending, submit, message }: SubmitState & { clearance: ReactNode }) {
+export function InstallStep({ pending, submit, message }: SubmitState) {
   const isIos = /iPhone|iPad/.test(navigator.userAgent);
   const isAndroid = /Android/.test(navigator.userAgent);
   return (
@@ -30,9 +30,6 @@ export function InstallStep({ clearance, pending, submit, message }: SubmitState
           <li>Buka PACEY dari ikonnya.</li>
         </Guide>
       </div>
-      {clearance ?? (
-        <StatusBanner tone="info" title="Datamu tersimpan">Program pertamamu disusun setelah fitur program aktif. Semua isian tadi bisa diubah di Pengaturan.</StatusBanner>
-      )}
       <form onSubmit={submit}><FormActions submitLabel="Selesai" pending={pending} message={message} /></form>
     </div>
   );

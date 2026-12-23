@@ -1,3 +1,5 @@
+import { enqueueForUser, JOBS } from "@server/jobs";
+import { getWebBoss } from "@server/jobs/web";
 import { loadSettings, saveSection, SECTIONS } from "@server/profile";
 import { saveOnboardingStep } from "@server/profile/onboarding";
 import { SCREENING_QUESTIONS, SCREENING_VERSION } from "@server/rules/screening";
@@ -35,5 +37,6 @@ const clearanceSchema = z.object({ confirm: z.literal(true) });
 export const doctorClearancePOST = withSession(async (userId, request) => {
   clearanceSchema.parse(await request.json());
   await confirmDoctorClearance(userId);
+  await enqueueForUser(await getWebBoss(), JOBS.weeklyPlan, userId, `izin-dokter:${Date.now()}`, { replan: true }); // sisa minggu disusun ulang (arsitektur § 6.3)
   return Response.json({ locked: null });
 });

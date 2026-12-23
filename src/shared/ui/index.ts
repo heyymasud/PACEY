@@ -1,9 +1,10 @@
 export { Badge } from "./Badge";
-export { Button } from "./Button";
+export { Button, ButtonLink } from "./Button";
 export { ChoiceField } from "./ChoiceField";
 export { DataField } from "./DataField";
 export { FormActions } from "./FormActions";
 export { InfoTip } from "./InfoTip";
+export { LABEL_CLASS } from "./label-class";
 export { LINK_CLASS } from "./link-class";
 export { Panel } from "./Panel";
 export { SelectField } from "./SelectField";

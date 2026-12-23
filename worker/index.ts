@@ -2,6 +2,7 @@
 import { requireEnv } from "@server/db";
 import { createBoss, TICK, TICK_CRON } from "@server/jobs";
 import { logger } from "@server/logger";
+import { enqueueDuePrograms } from "@server/program/schedule";
 import { enqueueDueJobs } from "@server/sync/schedule";
 import { registerSyncJobs } from "@server/sync/worker";
 
@@ -14,6 +15,7 @@ await registerSyncJobs(boss);
 await boss.schedule(TICK, TICK_CRON, null, { tz: "UTC" });
 await boss.work(TICK, async () => {
   await enqueueDueJobs(boss);
+  await enqueueDuePrograms(boss);
   logger.info("tick");
 });
 logger.info("worker siap");

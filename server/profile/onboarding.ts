@@ -4,12 +4,13 @@ import { withUser } from "../db";
 import type { DB } from "../db/types";
 import { prepareSection, type SaveResult, type Section } from "./index";
 
-/** Isi tiap layar (brief onboarding § 3); null = tidak ada data. Layar hasil program disisipkan di S3-03. */
-const STEP_SECTIONS = ["language", null, "device", "profile", "screening", "goals", "schedule", null] as const satisfies (Section | "screening" | null)[];
+/** Isi tiap layar (brief onboarding § 3); null = tidak ada data. Skrining dan program punya endpoint sendiri. */
+const STEP_SECTIONS = ["language", null, "device", "profile", "screening", "goals", "schedule", "program", null] as const satisfies (Section | "screening" | "program" | null)[];
 export const SCREENING_STEP = STEP_SECTIONS.indexOf("screening") + 1;
+export const PROGRAM_STEP = STEP_SECTIONS.indexOf("program") + 1;
 export const ONBOARDING_DONE = STEP_SECTIONS.length + 1;
 
-/** Layar dilompati, atau skrining dikirim lewat jalur yang salah. */
+/** Layar dilompati, atau skrining/program dikirim lewat jalur yang salah. */
 export class OnboardingOrderError extends Error {}
 
 /** Majukan penunjuk layar; layar yang belum dicapai ditolak. Mengisi ulang layar lama tidak memundurkan. */
@@ -21,7 +22,7 @@ export async function advanceOnboarding(trx: Transaction<DB>, step: number): Pro
 
 export async function saveOnboardingStep(userId: string, step: number, data: unknown): Promise<SaveResult> {
   const section = STEP_SECTIONS[step - 1];
-  if (section === undefined || section === "screening") throw new OnboardingOrderError();
+  if (section === undefined || section === "screening" || section === "program") throw new OnboardingOrderError();
   const prepared = section && (await prepareSection(section, data));
   await withUser(userId, async (trx) => {
     await advanceOnboarding(trx, step);
