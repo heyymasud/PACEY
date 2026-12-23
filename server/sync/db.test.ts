@@ -77,7 +77,7 @@ test("EC-DAT-03: ride tanpa stream HR → tidak_ada", async () => {
 });
 
 test("polling hanya meng-enqueue aktivitas baru yang sudah dianalisis", async () => {
-  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1"), fakeActivity("a2", { analyzed: null })], "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1"), fakeActivity("a2", { analyzed: null, start_date_local: `${TODAY}T06:00:00` })], "/activity/a1": fakeActivity("a1"), "/activity/a1/streams.json": streams });
   await pollActivities(boss, userId, NOW);
   expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["a1"]);
   await processActivity(userId, "a1");
@@ -176,7 +176,7 @@ test("zona ditolak 403: impor tetap selesai dan koneksi tidak terputus; 401 teta
 });
 
 test("rekonsiliasi: yang terlewat diproses; polling cadangan hanya untuk OAuth tanpa webhook >24 jam", async () => {
-  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1")] });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [fakeActivity("a1", { start_date_local: `${TODAY}T06:00:00` })] });
   const old = new Date(NOW.getTime() - 25 * 3600_000);
   await setConnection({ connected_at: old });
   await reconcileActivities(boss, userId, NOW);
