@@ -53,17 +53,16 @@ export function StockView() {
   const { data, error, reload, retry } = useLoad(fetchFuelItems);
   // Di sini, bukan di StockList: tidak ikut tertutup saat daftar dimuat ulang setelah menambah item.
   const [opened, setOpened] = useState<Kind[]>([]);
-  if (!data) {
-    if (error) return <LoadError message={error.message} onRetry={retry} />;
-    return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
-  }
+  // Juga saat muat ulang gagal: daftar lama tidak memuat item baru, dan centang berikutnya akan mengeluarkannya dari stok.
+  if (error) return <LoadError message={error.message} onRetry={retry} />;
+  if (!data) return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
   return (
     <div className="flex flex-col gap-8">
       {data.medical && <StatusBanner tone="perhatian" title="Rencana karbo dimatikan">Kamu mencatat kondisi medis di skrining. Ikuti saran dokter atau ahli gizi untuk makan saat ride.</StatusBanner>}
       {/* Item baru = daftar baru: urutan dan centang dibaca ulang dari server. */}
       <StockList key={data.items.map(({ id }) => id).join()} data={data} opened={opened} onOpened={setOpened} />
       {data.hiddenCount > 0 && <p className="max-w-prose text-base text-muted">{data.hiddenCount} item disembunyikan karena alergi atau pantanganmu, atau karena bahannya tidak bisa dipastikan.</p>}
-      <AddItemForm needs={data.needs} onAdded={reload} />
+      <AddItemForm needs={data.needs} onAdded={() => reload().catch(retry)} />
       <p className="text-base text-muted">Sumber angka: <a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={LINK_CLASS}>TKPI Kementerian Kesehatan</a> dan label produk.</p>
     </div>
   );
