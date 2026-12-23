@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getConfig } from "../config";
 import { withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
-import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestPreRide, visibilityTags } from "../rules/fueling";
+import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling";
 import { parseTimeOfDay } from "../time";
 
 const SPEED_RIDES = 5;
@@ -121,6 +121,18 @@ async function readSpeedKmh(trx: Transaction<DB>, kind: string): Promise<number 
   const middle = (speeds.length - 1) / 2;
   const [low, high] = [speeds[Math.floor(middle)], speeds[Math.ceil(middle)]];
   return low === undefined || high === undefined ? null : ((low + high) / 2) * MS_TO_KMH;
+}
+
+/** Evaluasi umum setelah ride (FR-FUE-03): patokan karbo dari durasinya, dan ide makan setelahnya yang lolos pantangan. Tanpa angka bila ada kondisi medis (BR-FUE-06). */
+export async function readRideFueling(trx: Transaction<DB>, durationMin: number) {
+  const needs = await readNeeds(trx);
+  const curated = (await readItems(trx)).items.filter(({ own }) => !own);
+  const plan = planFueling({ durationMin, needs, fluid: await readFluidTable(), curated, stock: [], medical: await readMedical(trx), avgSpeedKmh: null, heatIndexC: null });
+  return {
+    medical: plan.medical,
+    carbs: plan.carbs && { gPerHour: plan.carbs.gPerHour, isMaximum: plan.carbs.isMaximum, totalG: plan.carbs.totalG },
+    recoveryIdeas: suggestMeals(curated, needs),
+  };
 }
 
 export async function readFluidTable(): Promise<FluidTable> {

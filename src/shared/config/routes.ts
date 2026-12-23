@@ -9,9 +9,12 @@ export const ROUTES = {
   fuelStock: "/stok-fueling",
   chat: "/coach",
   notifications: "/notifikasi",
+  /** Halaman satu ride: pakai insightPath(). */
+  insight: "/insight",
   settings: "/pengaturan",
   /** Galeri komponen, hanya mode pengembangan. */
   componentGallery: "/komponen",
 } as const;
 
 export const sessionPath = (sessionId: string) => `${ROUTES.session}/${encodeURIComponent(sessionId)}`;
+export const insightPath = (rideId: string) => `${ROUTES.insight}/${encodeURIComponent(rideId)}`;

@@ -3,6 +3,7 @@ import { auth } from "@server/auth";
 import { requireEnv } from "@server/db";
 import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
 import { UnknownFuelItemError } from "@server/fueling";
+import { RideNotFoundError } from "@server/insight";
 import { logger } from "@server/logger";
 import { UnknownWilayahError } from "@server/profile";
 import { OnboardingOrderError } from "@server/profile/onboarding";
@@ -20,6 +21,7 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof UnknownWilayahError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: { wilayahCode: ["Pilih kelurahanmu."] } });
   if (error instanceof UnknownFuelItemError) return apiError(400, "VALIDATION", "Item itu tidak ada. Muat ulang halaman.");
   if (error instanceof SessionNotFoundError) return apiError(404, "NOT_FOUND", "Tidak ditemukan. Programmu mungkin sudah berubah.");
+  if (error instanceof RideNotFoundError) return apiError(404, "NOT_FOUND", "Ride tidak ditemukan.");
   if (error instanceof SubscriptionTakenError) return apiError(409, "SUBSCRIPTION_TAKEN", "Browser ini terdaftar untuk akun lain. Nyalakan notifikasi lagi.");
   if (error instanceof SessionStateError) return apiError(409, "SESSION_STATE", error.message);
   if (error instanceof RuleViolationError) return apiError(422, "RULE_VIOLATION", error.message, { rules: error.rules });

@@ -1,0 +1,75 @@
+// Halaman insight dan rasa ride (arsitektur § 8.3; FR-INS-02, FR-INS-04).
+import type { Transaction } from "kysely";
+import { z } from "zod";
+import type { InsightDraft } from "../ai/insight-check";
+import { assessDay, isSoFar, markInsightPending } from "../assessment";
+import { withUser } from "../db";
+import { asDate, dateText } from "../db/dates";
+import { readLocalClock } from "../db/local-clock";
+import type { DB } from "../db/types";
+import { readRideFueling } from "../fueling";
+import { RPE_VALUES, type Rpe } from "../rules/compliance";
+import { describeLimits, describeNotes, type InsightText, templateInsight } from "../rules/insight";
+import { readInsightFacts } from "./facts";
+
+export class RideNotFoundError extends Error {}
+
+export const rpeSchema = z.object({ rpe: z.enum(RPE_VALUES) });
+
+/** Sesi berikutnya setelah hari ride itu dan mulai hari ini; null = tidak ada, atau program terkunci. */
+async function readNextSession(trx: Transaction<DB>, rideDate: string, today: string) {
+  const from = rideDate >= today ? rideDate : today;
+  const row = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min"]).where("status", "in", ["terjadwal", "digeser"]).where("category", "!=", "istirahat")
+    .where("date", ">=", asDate(from)).where("date", ">", asDate(rideDate)).orderBy("date").orderBy("id").limit(1).executeTakeFirst();
+  return row ? { id: row.id, date: row.date, kind: row.kind, durationMin: row.duration_min } : null;
+}
+
+/** Tulisan AI hanya dipakai bila dibuat untuk label yang sama dengan label sekarang. */
+function pickText(stored: { status: string; sections: unknown } | undefined, label: string | null, fallback: InsightText): InsightText {
+  if (stored?.status !== "ai_ok") return fallback;
+  const draft = stored.sections as InsightDraft;
+  return draft.label === label ? { assessment: draft.assessment, good: draft.good, improve: draft.improve, comparison: draft.comparison } : fallback;
+}
+
+export async function loadInsight(userId: string, activityId: string, now = new Date()) {
+  return withUser(userId, async (trx) => {
+    const found = await readInsightFacts(trx, activityId);
+    if (!found) throw new RideNotFoundError();
+    const { ride, facts } = found;
+    const stored = await trx.selectFrom("insight").select(["status", "sections"]).where("activity_id", "=", activityId).executeTakeFirst();
+    const { date: today } = await readLocalClock(trx, now);
+    const { session } = facts;
+    /** Harinya belum selesai dan waktunya belum terpenuhi: hasil sementara. */
+    const soFar = session !== null && isSoFar({ date: ride.date, today, isDurationOk: session.durationOk });
+    const text = pickText(stored, session?.label ?? null, templateInsight(facts));
+    return {
+      id: ride.id, intervalsId: ride.intervals_id, date: ride.date,
+      /** null = ride sebelum akun terhubung: tidak menunggu ulasan coach. */
+      status: (stored?.status ?? null) as "pending" | "ai_ok" | "fallback" | null,
+      assessment: session && {
+        label: session.label, kind: session.kind, planMin: session.planMin, riddenMin: session.riddenMin, zonePct: session.zonePct, hard: session.hard, soFar,
+      },
+      // Selama harinya belum selesai, sarannya tidak boleh soal waktu yang kurang.
+      text: soFar ? { ...text, improve: templateInsight({ ...facts, session: { ...session, durationOk: true } }).improve } : text,
+      limitations: describeLimits(facts),
+      notes: describeNotes(facts),
+      ride: facts.ride,
+      dayRides: facts.day.length,
+      fueling: await readRideFueling(trx, facts.ride.minutes),
+      nextSession: await readNextSession(trx, ride.date, today),
+    };
+  });
+}
+
+/** Rasa ride 1 tap; label sesinya dihitung ulang dan ulasannya ditulis ulang. */
+export async function saveRpe(userId: string, activityId: string, rpe: Rpe): Promise<void> {
+  await withUser(userId, async (trx) => {
+    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    const ride = await trx.selectFrom("activity").select(["session_id", "rpe"]).where("id", "=", activityId).where("is_cycling", "=", true).executeTakeFirst();
+    if (!ride) throw new RideNotFoundError();
+    if (ride.rpe === rpe) return; // tap ulang: ulasan yang sudah jadi tidak dibuang
+    await trx.updateTable("activity").set({ rpe }).where("id", "=", activityId).execute();
+    if (ride.session_id) await assessDay(trx, userId, ride.session_id);
+    await markInsightPending(trx, activityId);
+  });
+}

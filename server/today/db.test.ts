@@ -53,7 +53,7 @@ test("program minggu: rentang HR dari zona intervals.icu, beban rencana & terjal
   expect(week?.sessions.find((s) => s.zoneTarget === 2)?.hrRange).toEqual({ min: 141, max: 156 });
   expect(week?.load.done).toBe(42);
   expect(week?.load.planned).toBeGreaterThan(0);
-  expect(rides).toEqual([{ intervalsId: "r1", date: TODAY, minutes: 60, km: 21.3, load: 42 }]);
+  expect(rides).toEqual([{ id: expect.any(String), label: null, date: TODAY, minutes: 60, km: 21.3, load: 42 }]);
 });
 
 test("BR-PRG-16: tanpa zona intervals.icu → perkiraan dari usia, ditandai", async () => {

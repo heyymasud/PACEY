@@ -3,22 +3,28 @@ import type { PgBoss } from "pg-boss";
 import { processActivity } from "../activities";
 import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
 import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
+import { enqueuePendingInsights, writeInsight } from "../insight/write";
 import { logger } from "../logger";
 import { runWeeklyPlan } from "../program";
 import { sendPending } from "../push";
 import { fetchWellness, type WellnessReason } from "../wellness";
 import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
 
-export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean };
+export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean; activityId?: string; attempt?: number };
 
 const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<void>> = {
   [JOBS.poll]: (boss, { userId }) => pollActivities(boss, userId),
   [JOBS.reconcile]: (boss, { userId }) => reconcileActivities(boss, userId),
   [JOBS.importHistory]: (boss, { userId }) => importHistory(boss, userId),
   [JOBS.wellness]: (_boss, { userId, reason }) => fetchWellness(userId, reason ?? "langsung"),
-  [JOBS.process]: (_boss, { userId, intervalsId }) => {
+  [JOBS.process]: async (boss, { userId, intervalsId }) => {
     if (!intervalsId) throw new Error("activity.process tanpa intervalsId");
-    return processActivity(userId, intervalsId);
+    await processActivity(userId, intervalsId);
+    await enqueuePendingInsights(boss, userId);
+  },
+  [JOBS.insight]: (boss, { userId, activityId, attempt }) => {
+    if (!activityId) throw new Error("insight.write tanpa activityId");
+    return writeInsight(boss, userId, { activityId, attempt: attempt ?? 0 });
   },
   [JOBS.push]: async () => {}, // pengirimannya di runUserJob, sama seperti setelah job lain
   [JOBS.weeklyPlan]: async (_boss, { userId, replan }) => {

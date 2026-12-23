@@ -6,7 +6,7 @@ import { LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
 /** Perbarui tiap kali isi berubah. Hanya menyebut yang benar-benar berjalan di kode (brief kebijakan-privasi § 2). */
-const EFFECTIVE_DATE = "22 Desember 2026";
+const EFFECTIVE_DATE = "23 Desember 2026";
 const OPERATOR = "PT Hanasta Digital Indonesia";
 const CONTACT_EMAIL = "hanastadigital@gmail.com";
 const PROSE_LINK = `${LINK_CLASS} max-w-full font-medium wrap-anywhere`;
@@ -51,7 +51,7 @@ export function PrivacyPage() {
       <Section title="Data yang kami simpan">
         <Items>
           <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
-          <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, dan nama perangkat.</li>
+          <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride yang kamu pilih, serta penilaian dan ulasannya.</li>
           <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, dan rasa badan yang kamu pilih saat check-in.</li>
           <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
@@ -59,6 +59,7 @@ export function PrivacyPage() {
           <li><strong>Cek kesehatan:</strong> jawabanmu atas enam pertanyaan kesehatan, hasilnya, dan tanggal kamu menyatakan sudah diizinkan dokter.</li>
           <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes, program mingguan, dan laporannya.</li>
           <li><strong>Pengaturan:</strong> batas zona dan detak jantung maksimum.</li>
+          <li><strong>Notifikasi:</strong> isi notifikasi, dan alamat push perangkatmu bila kamu menyalakannya.</li>
           <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
           <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
         </Items>
@@ -74,10 +75,13 @@ export function PrivacyPage() {
         <Items>
           <li><strong>intervals.icu:</strong> sumber data, terhubung hanya atas izinmu.</li>
           <li><strong>BMKG:</strong> menerima kode kelurahanmu untuk prakiraan cuaca, tanpa nama atau identitas lain.</li>
+          <li><strong>Layanan push browsermu</strong> (Google, Apple, Mozilla, atau Microsoft): meneruskan notifikasi ke perangkatmu, hanya bila kamu menyalakannya. Isinya terenkripsi dan tanpa angka kesehatan.</li>
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
           <li>
-            <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu. Yang dikirim: target, menit yang bisa dipakai per hari, dan ringkasan
-            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Tidak dikirim: nama, email, umur, berat, lokasi, tidur, detak jantung, atau jawaban cek kesehatan.
+            <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu, serta menulis ulasan ride. Untuk program, yang dikirim: target, menit yang bisa dipakai per hari, dan ringkasan
+            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Untuk ulasan ride: durasi, jarak, beban, menit per zona detak jantung, rasa ride, rencana sesi dan hasilnya, catatan
+            tentang datanya (misalnya rekaman terputus, sensor pergelangan di MTB atau gravel, atau cuaca panas), serta ride lain di hari itu (pagi, siang, sore, atau malam, durasi, dan lama jedanya) dan satu ride serupa sebelumnya (berapa hari lalu, durasi, jarak, beban). Tidak dikirim: nama, email, umur, berat, lokasi,
+            tanggal dan jam persis, tidur, angka detak jantung, makanan, atau jawaban cek kesehatan.
           </li>
           <li>
             <strong>Pemakaian oleh penyedia AI:</strong> kami memakai paket gratis, jadi penyedia dapat menyimpan isi permintaan dan memakainya untuk mengembangkan produk atau melatih model
@@ -117,8 +121,9 @@ export function PrivacyPage() {
           </p>
           <p>
             Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, available minutes per day and weekly
-            training totals to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). We never send your name, email, age, weight,
-            location, sleep, heart rate or health answers. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
+            training totals, and to review a ride we send its duration, distance, load, minutes per heart rate zone, how it felt, the planned session and result, notes about data quality and heat, other rides that day (part of day, duration) with the
+            breaks between them, and one similar earlier ride (how many days ago, duration, distance, load), to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). We never send your name, email, age, weight,
+            location, exact dates or times, sleep, heart rate values, food or health answers. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
           </p>
           <p>
             If you revoke access, we stop fetching data and keep what is stored until you ask us to delete it, which we complete within 30 days. PACEY is not a medical or emergency service

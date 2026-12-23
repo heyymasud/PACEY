@@ -3,6 +3,7 @@ export { fuelItemsGET, fuelItemsPOST, fuelStockPUT, fuelSwapPOST, fuelVisibility
 export { GET as healthGET } from "./health";
 export { checkConnectionPOST, connectApiKeyPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";
+export { insightGET, insightRpePOST } from "./insight";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
 export { notificationsGET, notificationsReadPOST, pushKeyGET, pushSubscribePOST } from "./notification";
 export { onboardingCompletePOST, weeklyReportGET } from "./program";

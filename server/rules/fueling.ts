@@ -166,9 +166,14 @@ export function planFueling(input: FuelInput): FuelPlan {
   };
 }
 
+const pickIdeas = (curated: FuelItem[], needs: FoodNeeds, duringRide: boolean) =>
+  curated.filter((item) => item.tags.includes(BEFORE_RIDE) && item.tags.includes(DURING_RIDE) === duringRide && isAllowed(item, needs)).slice(0, MAX_MEAL_IDEAS).map(({ name }) => name);
+
+/** Sumber karbo untuk makan besar: jauh sebelum atau setelah ride. */
+export const suggestMeals = (curated: FuelItem[], needs: FoodNeeds): string[] => pickIdeas(curated, needs, false);
+
 /** Makan sebelum ride sesuai jam gowes (FR-FUE-02); tanpa angka. */
 export function suggestPreRide(rideMinutes: number, curated: FuelItem[], needs: FoodNeeds): { kind: "camilan" | "makan"; ideas: string[] } {
   const isEarly = rideMinutes < EARLY_RIDE_BEFORE_MIN;
-  const ideas = curated.filter((item) => item.tags.includes(BEFORE_RIDE) && item.tags.includes(DURING_RIDE) === isEarly && isAllowed(item, needs)).slice(0, MAX_MEAL_IDEAS);
-  return { kind: isEarly ? "camilan" : "makan", ideas: ideas.map(({ name }) => name) };
+  return { kind: isEarly ? "camilan" : "makan", ideas: pickIdeas(curated, needs, isEarly) };
 }

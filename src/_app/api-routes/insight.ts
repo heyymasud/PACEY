@@ -1,0 +1,17 @@
+import { loadInsight, rpeSchema, saveRpe } from "@server/insight";
+import { enqueuePendingInsights } from "@server/insight/write";
+import { getWebBoss } from "@server/jobs/web";
+import { runAfterResponse } from "./after-response";
+import { withSession } from "./handler";
+import { pathId } from "./path-id";
+
+export const insightGET = withSession(async (userId, request) => Response.json(await loadInsight(userId, pathId(request)), { headers: { "cache-control": "no-store" } }));
+
+/** Jawabannya isi halaman yang baru, jadi labelnya langsung berubah tanpa memuat ulang. */
+export const insightRpePOST = withSession(async (userId, request) => {
+  const { rpe } = rpeSchema.parse(await request.json());
+  const activityId = pathId(request);
+  await saveRpe(userId, activityId, rpe);
+  runAfterResponse("ulasan ride gagal diantrekan", async () => enqueuePendingInsights(await getWebBoss(), userId));
+  return Response.json(await loadInsight(userId, activityId));
+});

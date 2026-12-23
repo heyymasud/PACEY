@@ -1,5 +1,7 @@
 // Data halaman Hari ini (FR-DSB-01…04; arsitektur § 8.2). Satu transaksi baca; UI hanya menampilkan.
 import type { Transaction } from "kysely";
+import { isSoFar } from "../assessment";
+import { getNumberConfig } from "../config";
 import { loadProgramConfig } from "../config/program";
 import { withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
@@ -52,10 +54,12 @@ async function readWeek(trx: Transaction<DB>, userId: string, date: string, zone
   };
 }
 
-async function readRides(trx: Transaction<DB>) {
-  const rows = await trx.selectFrom("activity").select(["intervals_id", dateText("date_local").as("date"), "moving_time_s", "distance_m", "load"])
-    .where("is_cycling", "=", true).orderBy("start_at", "desc").limit(RECENT_RIDES).execute();
-  return rows.map((row) => ({ intervalsId: row.intervals_id, date: row.date, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
+async function readRides(trx: Transaction<DB>, today: string) {
+  const okRatio = await getNumberConfig("ins.duration_ok_ratio");
+  const rows = await trx.selectFrom("activity as a").leftJoin("session_assessment as s", "s.session_id", "a.session_id")
+    .select(["a.id", dateText("a.date_local").as("date"), "a.moving_time_s", "a.distance_m", "a.load", "s.label", "s.duration_ratio"])
+    .where("a.is_cycling", "=", true).orderBy("a.start_at", "desc").limit(RECENT_RIDES).execute();
+  return rows.map((row) => ({ id: row.id, date: row.date, label: isSoFar({ date: row.date, today, isDurationOk: Number(row.duration_ratio) >= okRatio }) ? null : row.label, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
 }
 
 /** Bendera merah berlaku sampai ditutup izin dokter; level lain hanya untuk harinya. Evaluasi sinyal: S6. */
@@ -81,7 +85,7 @@ export async function loadToday(userId: string, now = new Date()) {
       week: locked ? null : await readWeek(trx, userId, date, zones, loadPerHour),
       weather: { available: false }, // S6-02
       alert: await readAlert(trx, date, body.feeling),
-      rides: await readRides(trx),
+      rides: await readRides(trx, date),
       connection: connection?.status ?? "belum",
       lastSyncAt: connection?.last_sync_at ?? null,
     };

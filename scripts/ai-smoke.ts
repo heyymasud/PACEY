@@ -2,10 +2,12 @@
 // Pakai: npm run ai-smoke [-- nama-model]. Tanpa nama: model ai.model.program. Datanya karangan, bukan data pengguna.
 import { z } from "zod";
 import { createAiClient, getModel, type JsonRequest, parseJson, REASONING_EFFORT, toAiError } from "../server/ai/client";
+import { draftInsight } from "../server/ai/insight";
 import { draftWeek } from "../server/ai/program";
 import { loadProgramConfig } from "../server/config/program";
 import { closeDb } from "../server/db";
 import { logger } from "../server/logger";
+import type { InsightFacts } from "../server/rules/insight";
 import { buildConstraints } from "../server/rules/program";
 
 const TIMEOUT_MS = 60_000;
@@ -35,16 +37,17 @@ async function checkProgram(): Promise<string> {
   return JSON.stringify(draft);
 }
 
-const section = z.string().trim().min(1);
-const insightSchema = z.object({ assessment: section, good: section, improve: section, data: section, fueling: section, programImpact: section });
+/** Berangkat dan pulang kerja: jeda panjang, ride sore terlalu berat. */
+const TWO_RIDES: InsightFacts = {
+  session: { label: "sebagian", kind: "endurance", hard: false, planMin: 60, riddenMin: 60, durationOk: true, zonePct: 63, zoneOk: false, zoneTarget: 2 },
+  flags: ["lonjakan_ditoleransi"], ride: { minutes: 30, km: 10.4, load: 28, zoneMin: [2, 6, 17, 5, 0], rpe: "berat" },
+  day: [{ isThis: false, part: "pagi", minutes: 30, gapMin: null, aboveZoneMin: 0 }, { isThis: true, part: "sore", minutes: 30, gapMin: 570, aboveZoneMin: 22 }], similar: { daysAgo: 6, minutes: 28, km: 9.9, load: 20 },
+};
 
 async function checkInsight(): Promise<string> {
-  const result = await generate({
-    task: "insight", userId: null, schema: insightSchema, signal: AbortSignal.timeout(TIMEOUT_MS),
-    system: "Kamu pelatih sepeda untuk pemula. Tulis insight pasca-ride dalam Bahasa Indonesia santai, hanya dari fakta. Jawab JSON dengan kunci assessment, good, improve (tepat satu saran), data, fueling, programImpact; semuanya string.",
-    user: JSON.stringify({ label: "sebagian", rencana_menit: 60, bergerak_menit: 55, menit_per_zona: [8, 35, 12, 0, 0], fueling: "minum sedikit-sedikit tiap 15 menit" }),
-  });
-  return JSON.stringify(result);
+  const draft = await draftInsight(TWO_RIDES, { userId: null, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
+  if (!draft) throw new Error("ulasan ditolak pemeriksa dua kali");
+  return JSON.stringify(draft);
 }
 
 async function checkToolCall(): Promise<string> {

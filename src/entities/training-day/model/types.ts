@@ -25,7 +25,8 @@ export type Week = {
 };
 
 export type TrendPoint = { date: string; ctl: number; formPct: number | null };
-export type Ride = { intervalsId: string; date: string; minutes: number; km: number | null; load: number | null };
+/** label null = ride bebas, atau harinya belum selesai dan waktunya belum terpenuhi. */
+export type Ride = { id: string; label: "sesuai" | "sebagian" | "belum_sesuai" | null; date: string; minutes: number; km: number | null; load: number | null };
 
 /** Jawaban GET /api/today; data yang belum ada = null. */
 export type Today = {
