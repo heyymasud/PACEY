@@ -5,6 +5,8 @@ type Option<T extends string> = { value: T; label: string; help?: string; disabl
 
 type ChoiceFieldProps<T extends string> = {
   legend: string;
+  /** Legenda hanya untuk pembaca layar, bila judulnya sudah terlihat di luar. */
+  hideLegend?: boolean;
   help?: string;
   error?: string;
   options: readonly Option<T>[];
@@ -15,12 +17,12 @@ type ChoiceFieldProps<T extends string> = {
 };
 
 /** Pilihan radio/checkbox asli browser sebagai baris bergaris grid; terpilih = tinta terbalik + tanda di kontrolnya. */
-export function ChoiceField<T extends string>({ legend, help, error, options, multiple = false, value, onChange }: ChoiceFieldProps<T>) {
+export function ChoiceField<T extends string>({ legend, hideLegend = false, help, error, options, multiple = false, value, onChange }: ChoiceFieldProps<T>) {
   const id = useId();
   const describedBy = [error && `${id}-galat`, help && `${id}-bantuan`].filter(Boolean).join(" ") || undefined;
   return (
     <fieldset className="min-w-0" aria-describedby={describedBy}>
-      <legend className={`mb-2 ${LABEL_CLASS}`}>{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : `mb-2 ${LABEL_CLASS}`}>{legend}</legend>
       {help && <p id={`${id}-bantuan`} className="mb-2 text-sm text-muted">{help}</p>}
       <div className="border border-rule bg-field">
         {options.map((option) => {
