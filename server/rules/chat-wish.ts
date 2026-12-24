@@ -56,6 +56,23 @@ const NAMED_SESSION = new RegExp(`\\b(?:(?:tempo|endurance|interval|pemulihan|re
 /** Pesan menunjuk sesinya selain lewat harinya ("ride panjangnya", "sesi terberat"), jadi pilihan AI tidak perlu dikoreksi. */
 export const describesSession = (message: string): boolean => NAMED_SESSION.test(tidy(message));
 
+const THE_SESSION = "(?:sesi|latihan|jadwal|yang|yg) (?:hari )?";
+const TO_NAMED_DAY = `ke (?:hari )?${ANY_DAY}`;
+/**
+ * "Geser sesi Minggu", "geser Minggu ke Sabtu", "sesi Minggu mau digeser ke Sabtu". Sengaja sempit, karena salah baca menimpa pilihan AI yang benar:
+ * "geser sesinya Sabtu aja" menyebut tujuan, "dinas dari Jumat ke Minggu" bukan sesi, dan hari yang ditolak atau dikoreksi sesudahnya tidak dipakai.
+ */
+const ORIGIN = new RegExp(`${UNLESS_REFUSED}(?:${[
+  `${MOVE.source} ${THE_SESSION}${ANY_DAY}(?! (?:aja|saja|deh)\\b)`,
+  `${MOVE.source} (?:dari )?(?:hari )?${ANY_DAY}(?= ${TO_NAMED_DAY})`,
+  `\\b${THE_SESSION}${ANY_DAY}(?= (?:(?:tolong|minta|mau|bisa|dong) )?(?:(?:di)?(?:geser|pindah|tuk[ae]r)\\w* )?${TO_NAMED_DAY})`,
+].join("|")})${NOT_REFUSED_AFTER}(?!.*\\b(?:eh|maksud\\w*|sori|sorry|salah)\\b)`, "g");
+/** Hari sesi yang diminta digeser; kosong bila tidak disebut. */
+export function readOrigins(message: string, week: string[], today: string): string[] {
+  const named = find(tidy(message), ORIGIN);
+  return week.filter((date) => mentions(named, date, today));
+}
+
 /** Jawaban atas "mau ke hari apa?": praktis hanya nama hari. */
 const ONLY_DAYS = new RegExp(`${DAY}|\\b(?:hari|yang|yg|ya|iya|oke|ok|aja|deh|dong|kalau|mungkin|atau|itu|maksudku|di|bisa|gimana|pagi|siang|sore|malam|kak|coach)\\b`, "g");
 /** "Bisa Jumat nggak?" bertanya, bukan menolak; "Kamis bisa Jumat nggak" menolak Jumat. */

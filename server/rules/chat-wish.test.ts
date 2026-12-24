@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { canRemember, describesSession, readDayWishes, readQuestion } from "./chat-wish";
+import { canRemember, describesSession, readDayWishes, readOrigins, readQuestion } from "./chat-wish";
 
 describe("readQuestion", () => {
   test.each(["besok waktuku tinggal 30 menit, enaknya apa?", "apa ada versi lebih pendek buat besok?", "apa sebaiknya besok libur aja?", "kurang tidur, hari ini sebaiknya apa?", "besok waktuku mepet latihan apa ya", "apa hari ini istirahat aja?", "apa besok diganti aja?", "besok hujan latihan apa", "habis begadang latihan apa hari ini?", "programnya dihentikan dulu sampai kapan ya", "kenapa sesinya lama, waktuku 30 menit", "kenapa berat, kasih yang ringan", "apa besok santai aja ya?", "kenapa besok berat banget, santai aja ya", "kenapa besok berat, ringan aja", "kenapa sesi besok panjang banget, pendek aja ya"])("campur: %s", (text) => expect(readQuestion(text)).toBe("campur"));
@@ -62,12 +62,21 @@ test("describesSession", () => {
   for (const text of ["geser ke Sabtu aja", "geser sesinya ke Sabtu", "sesi itu geser ke Sabtu", "yang Rabu aja"]) expect(describesSession(text), text).toBe(false);
 });
 
+test.each<[string, string[]]>([
+  ["Geser sesi Minggu ke Sabtu ya", ["27"]], ["geser Minggu ke Sabtu", ["27"]], ["sesi Minggu digeser ke Sabtu dong", ["27"]], ["pindahin sesi hari Minggu ke Sabtu", ["27"]], ["sesi Minggu pindah ke Sabtu", ["27"]], ["sesi Minggu mau digeser ke Sabtu", ["27"]], ["sesi Minggu tolong geser ke Sabtu", ["27"]], ["yang Minggu ke Sabtu aja", ["27"]], ["pindah dari Jumat ke Sabtu", ["25"]],
+  ["tukar sesi besok sama Sabtu", ["23"]], ["geser sesi Jumat dong", ["25"]], ["geser sesi besok ke Jumat, ride Sabtu tetap", ["23"]],
+  ["geser ke Sabtu aja", []], ["geser Sabtu aja", []], ["besok lembur, geser ke Sabtu", []], ["jangan geser sesi Minggu, geser yang Jumat dong", ["25"]], ["ride Sabtu tetap, geser sesinya", []], ["geser sesi minggu ini ke Sabtu", []], ["Jumat", []],
+  ["besok lembur, geser sesinya Sabtu aja", []], ["geser latihannya hari Jumat aja ya", []], ["pindahin jadwalnya Jumat dong", []], ["geser sesi Sabtu aja", []],
+  ["ride Sabtu ke Puncak bareng teman, geser yang besok ke Jumat", ["23"]], ["aku dinas dari Jumat ke Minggu, geser sesinya ke Kamis", []], ["dari Jumat ke luar kota, geser sesinya ke Kamis", []],
+  ["geser sesi Sabtu nggak usah, yang besok aja geser ke Jumat", []], ["geser sesi Jumat eh maksudku Kamis ke Sabtu", []],
+])("hari asal: %s → %j", (text, days) => expect(readOrigins(text, WEEK, "2026-12-22").map((date) => date.slice(8))).toEqual(days));
+
 test("waktu baca tetap singkat untuk pesan 1000 huruf yang berulang", () => {
   const words = ["hari ini ", "weekend ", "akhir pekan ", "11 jan11 jan", "11 jan ", "tanggal 11 ", "minggu ", "minggu ini ", "besok ", "sesi besok ", "latihan apa ", "latihannya ", "iya ", "geser ", "geser ke Jumat ", "nggak bisa ", "jangan geser ke ", "tapi ", "bisa Jumat nggak ", "kenapa ", "santai aja ", "eh Sabtu, ", " ", ",", "a", "1"];
   for (const word of words) for (const end of ["", "x", " zzz", "?"]) {
     const text = word.repeat(Math.ceil(1000 / word.length)).slice(0, 1000 - end.length) + end;
     const startedAt = performance.now();
-    readQuestion(text); canRemember(text); describesSession(text); readDayWishes([text, text, text], WEEK, "2026-12-23", "2026-12-22");
+    readQuestion(text); canRemember(text); describesSession(text); readOrigins(text, WEEK, "2026-12-22"); readDayWishes([text, text, text], WEEK, "2026-12-23", "2026-12-22");
     expect(performance.now() - startedAt, JSON.stringify(word + end)).toBeLessThan(1000);
   }
 }, 60_000);

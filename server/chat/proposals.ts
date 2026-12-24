@@ -9,7 +9,7 @@ import { asDate } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { saveMemory } from "../memory";
-import { describesSession, mentions, readDayWishes } from "../rules/chat-wish";
+import { describesSession, mentions, readDayWishes, readOrigins } from "../rules/chat-wish";
 import { assessPain } from "../rules/pain";
 import { SESSION_LIBRARY } from "../rules/program";
 import { nameDate, nameDay, nameSession } from "../rules/session-names";
@@ -52,11 +52,17 @@ const listDays = (dates: string[]) => (dates.length > 0 ? ` Yang masih bisa: ${d
 
 const weekOf = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
-/** "Besok aku lembur", lalu "geser ke Sabtu aja": bila sesi pilihan AI tidak pernah disebut harinya atau jenisnya, yang dimaksud sesi di hari berhalangan. */
+/** Sesi yang harinya disebut sebagai asal ("geser sesi Minggu ke Sabtu") menang atas pilihan AI. "Besok aku lembur", lalu "geser ke Sabtu aja": bila sesi pilihan AI tidak pernah disebut harinya atau jenisnya, yang dimaksud sesi di hari berhalangan. */
 async function readMeantSession(trx: Transaction<DB>, pickedId: string, said: string[], now: Date) {
   const picked = await readContext(trx, pickedId, now);
   const { session, sessions, today, monday } = picked;
-  if (describesSession(said.at(-1) ?? "") || said.some((text) => mentions(text, session.date, today))) return picked;
+  const message = said.at(-1) ?? "";
+  if (describesSession(message)) return picked;
+  const origins = readOrigins(message, weekOf(monday), today);
+  if (origins.includes(session.date)) return picked;
+  const named = origins.length === 1 ? sessions.find(({ date }) => date === origins[0]) : undefined;
+  if (named) return readContext(trx, named.id, now);
+  if (said.some((text) => mentions(text, session.date, today))) return picked;
   const { busy } = readDayWishes(said, weekOf(monday), session.date, today);
   const meant = sessions.filter((other) => busy.includes(other.date) && other.date !== session.date && isChangeable({ session: other, today }));
   return meant.length === 1 && meant[0] ? readContext(trx, meant[0].id, now) : picked;

@@ -229,6 +229,18 @@ describe("S7-03 kartu usulan", () => {
     expect((await pick("geser sesi besok ke Jumat")).card).toMatchObject({ payload: { to: { date: "2026-12-25" } } });
   });
 
+  test("AI memilih sesi lain → sesi di hari asal yang disebut yang dipakai", async () => {
+    const { card } = await send("Geser sesi Sabtu ke Minggu ya", fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: "2026-12-27" }]] }));
+    expect(card).toMatchObject({ kind: "geser", payload: { sessionId: idOf("26"), from: { date: "2026-12-26" }, to: { date: "2026-12-27" } } });
+  });
+
+  test("pilihan AI yang benar tidak ditimpa: jenis sesi disebut, atau harinya tujuan", async () => {
+    const pick = (message: string, new_date: string) => send(message, fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date }]] }));
+    for (const [message, date] of [["kemarin kamu geser sesi Sabtu ke Minggu, sekarang geser endurance besok ke Jumat", "2026-12-25"], ["besok lembur, geser sesinya Jumat aja", "2026-12-25"]] as const) {
+      expect((await pick(message, date)).card, message).toMatchObject({ payload: { sessionId: idOf("23") } });
+    }
+  });
+
   test("dua hari diminta dan AI tidak memilih → ditanya", async () => {
     const { card, text } = await send("geser sesi besok ke Jumat, eh Sabtu deh", fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: null }]] }));
     expect(card).toBeUndefined();
