@@ -8,16 +8,17 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.14 |
+| Versi dokumen | 1.15 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
-| Referensi PRD | [PRD v1.2](../requirement/prd.md) (2026-12-21) |
+| Referensi PRD | [PRD](../requirement/prd.md) |
 | Cakupan desain | Detail penuh untuk **R0**; komponen **R1** dirancang (skema & kontrak) dan ditandai `R1`; **R2** hanya pemicu & catatan |
 
 **Changelog**
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.15 | 2026-12-24 | Sprint 8: usulan zona HR seperti dibangun (§ 3.3g, § 8.2 `zoneCard`), V-06 diuji pada akun nyata; koreksi ingatan menolak gejala darurat (§ 8.4) |
 | 1.14 | 2026-12-24 | Sprint 7: chat, bendera merah, ingatan, penilaian, dan ringkasan seperti dibangun (§ 2.4, § 3.4, § 8.4, § 8.5; migrasi 005o–005r). `get_activity_detail` tidak dibuat: ride yang ditanyakan ikut di konteks |
 | 1.13 | 2026-12-23 | Sprint 6: keselamatan, cuaca, penyesuaian harian, dan jeda seperti dibangun (§ 3.3d, § 3.3f, § 4.2, § 5, § 6.2, § 6.3, § 8.2, § 8.3, § 8.5; migrasi 005l, 005m, 005n). `safety.reevaluate` berjalan langsung, bukan job. OQ-19 ditutup |
 | 1.12 | 2026-12-23 | Geser dan ganti sesi tidak lagi memeriksa jadwal (BR-PRG-07, § 8.2) |
@@ -261,7 +262,7 @@ src/                      FRONTEND, layer FSD (dilint Steiger + ESLint)
   entities/               training-day, assessment, weather, … (tipe, UI dasar, api)
   shared/                 ui (komponen dasar), api (fetch ke /api), lib, config (routes, external-urls)
 server/                   BACKEND, di luar FSD; tidak boleh mengimpor src/
-  db/                     koneksi Kysely (pool rls & pool sistem), withUser()
+  db/                     koneksi Kysely (pool rls, pool transaksi pengguna, pool sistem), withUser(), lockAthlete()
   rules/                  MESIN ATURAN — TypeScript murni, tanpa I/O, diuji Vitest
     compliance.ts         BR-INS-01…06 (label, lonjakan, panas, MTB, HR rusak)
     hr-summary.ts         ringkasan stream: detik per zona, lonjakan, kualitas
@@ -358,7 +359,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 
 **f. Cuaca (`weather.ts`).** Heat index dihitung dengan regresi Rothfusz NWS dari suhu & kelembapan (dengan penyesuaian NWS untuk kelembapan rendah/tinggi), dalam °C. Band BR-WEA-01 (`wea.thresholds`) & urutan alternatif BR-WEA-02: `proposeForWeather` memberi satu usulan (jam lain → hari kosong yang prakiraannya aman → istirahat; hari berisi sesi tidak dipakai karena menukar menaruh sesi lain di cuaca buruk; panas/AQI sedang pada sesi berat → dipersingkat `wea.shorten_ratio`). Hujan dibaca dari `weather_desc`; "Hujan Sedang" diperlakukan seperti hujan lebat. **Heat index aktivitas** (`activity.heat_index_c`, untuk BR-INS-04): saat `activity.process`, ambil slot prakiraan BMKG yang paling dekat dengan `start_at` dari `weather_snapshot.forecast` kelurahan pengguna (snapshot menyimpan slot hingga 24 jam ke belakang, § 4.2); tidak ada slot dalam ±3 jam → null, BR-INS-04 tidak berlaku.
 
-**g. Usulan zona HR (`zones.ts`, FR-DAT-06, AC-DAT-04).** Setelah `activity.process`: bila HR maksimum aktivitas > HR maksimum di pengaturan intervals.icu + `hr.max_new_margin_bpm` (awal 3) **dan** `hr_quality = ok` **dan** bukan (mtb/gravel + sensor pergelangan) → buat `action_card` `zona` berisi zona lama & baru. Zona baru = batas zona lama diskalakan proporsional terhadap HR maksimum baru (dibulatkan ke bpm). Setuju → tulis ke intervals.icu (V-06) lalu simpan; Tolak → tidak ada perubahan. Maks 1 kartu `zona` pending per pengguna.
+**g. Usulan zona HR (`zones.ts`, FR-DAT-06, AC-DAT-04).** Setelah `activity.process`: bila HR maksimum aktivitas > HR maksimum di pengaturan intervals.icu + `hr.max_new_margin_bpm` (awal 3) **dan** `hr_quality = ok` **dan** bukan (mtb/gravel + sensor pergelangan) → buat `action_card` `zona` berisi zona lama & baru. Zona baru = batas zona lama diskalakan proporsional terhadap HR maksimum baru (dibulatkan ke bpm). HR maksimum = nilai yang bertahan di dua titik rekaman berurutan, supaya satu titik yang melonjak sendirian tidak dihitung; pembandingnya `connection.max_hr` (disegarkan tiap pagi). Setuju → pengaturan dibaca ulang: masih sama dengan zona lama di kartu → ditulis ke intervals.icu (V-06, `recalcHrZones=false`) lalu disimpan; sudah diubah pengguna → `invalid`, tidak ada yang ditulis; sudah berisi zona baru (penulisan sebelumnya terputus) → hanya disimpan. Permintaan ke intervals.icu berjalan di antara dua transaksi, tanpa menahan kunci atlet; yang sudah tertulis selalu dicatat. Ditolak intervals.icu (401/403) → 422 `INTERVALS_DENIED`, kartu tetap menunggu; 403 saat menulis tidak memutus koneksi. Zona lama tetap tersimpan di `payload.from`. Tolak → tidak ada perubahan. Maks 1 kartu `zona` pending per pengguna: HR yang lebih tinggi menggantikannya, sedangkan HR yang sama atau lebih rendah dari kartu yang menunggu atau ditolak tidak diusulkan lagi. Kartu tampil di Hari ini setelah usulan cuaca diputuskan; tidak tampil saat program terkunci atau koneksi terputus.
 
 ### 3.4 Lapisan AI
 
@@ -461,7 +462,7 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | V-03 | Nama field aktivitas: beban (training load), moving time, jarak, elevasi, jenis (Ride / MountainBikeRide / GravelRide / VirtualRide), nama perangkat, sumber | Skema `Activity` (spec OpenAPI `/api/v1/docs`): `icu_training_load`, `moving_time`, `distance`, `total_elevation_gain`, `average_speed`, `type` (string; nilai sepeda: Ride, MountainBikeRide, GravelRide, TrackRide, Cyclocross, VirtualRide, EBikeRide, EMountainBikeRide), `device_name`, `source` (enum mis. STRAVA, HUAWEI, GARMIN_CONNECT, UPLOAD, MANUAL). Detail `GET /api/v1/activity/{id}`; daftar `GET /api/v1/athlete/{id}/activities?oldest&newest` | ✅ |
 | V-04 | Endpoint & nama stream (`time`, `heartrate`, `velocity_smooth`) | `GET /api/v1/activity/{id}/streams{ext}` (`?types=` larik string, tanpa enum). `heartrate` muncul di spec; `time` & `velocity_smooth` tidak terdokumentasi → dipastikan dengan 5 ride nyata pemilik (2026-12-22): ketiga nama stream benar; `velocity_smooth` berisi null saat GPS hilang dan HR putus berupa 0 | ✅ |
 | V-05 | Field wellness: CTL, ATL, resting HR, durasi tidur, berat | Skema `Wellness`: `ctl`, `atl`, `restingHR`, `sleepSecs`, `weight`. `GET /api/v1/athlete/{id}/wellness/{date}`; daftar `…/wellness?oldest&newest` | ✅ |
-| V-06 | Endpoint baca & tulis zona HR di sport settings | `GET /api/v1/athlete/{id}/sport-settings/{type}` (mis. `Ride`); `PUT …/sport-settings/{type}?recalcHrZones=true\|false` (parameter wajib). Field `hr_zones` (int[]), `lthr`, `max_hr` | ✅ |
+| V-06 | Endpoint baca & tulis zona HR di sport settings | `GET /api/v1/athlete/{id}/sport-settings/{type}` (mis. `Ride`); `PUT …/sport-settings/{type}?recalcHrZones=true\|false` (parameter wajib). Field `hr_zones` (int[]), `lthr`, `max_hr`. Diuji pada akun pemilik (2026-12-24, nilai yang sama ditulis ulang): PUT hanya dengan `max_hr` dan `hr_zones` → 200, 72 kolom lain tidak berubah | ✅ |
 | V-07 | Endpoint upload file (FIT/GPX) dan respons ID aktivitas (R1) | Diverifikasi di R1 | — |
 
 **Batas resmi** (forum "API access"): API key 5000/hari & 2500/15 menit; OAuth app default 100 request **per pengguna per hari**; tambahan 10 request/detik per IP; 429 + `Retry-After`; header `X-RateLimit-Remaining`. Batas lunak `intervals.daily_soft_limit` = 90 dan token bucket 8/detik tetap di bawah batas ini. Cloudflare dapat memblok user-agent generik → klien mengirim `User-Agent` yang jelas.
@@ -594,7 +595,7 @@ Sesi `diganti` dan `dibatalkan` tidak dicocokkan ke aktivitas. Aktivitas yang ta
 
 **Urutan setup database:** (1) superuser menjalankan `000_roles.sql`; (2) `scripts/migrate.ts` (sebagai `app_owner`, di bawah kunci advisory) menjalankan migrasi better-auth yang membuat `user`, `auth_session`, `account`, `verification`, (3) lalu menjalankan 001 dst. sebagai `app_owner` (mencatat di tabel `schema_migration`); (4) pg-boss membuat skemanya sendiri (`pgboss`) saat worker pertama start, sebagai `app_owner`.
 
-Tiga role: `app_owner` (pemilik tabel, migrasi, better-auth), `app_rls` (dipakai web & worker untuk pekerjaan per pengguna; **tunduk RLS**), `app_system` (`BYPASSRLS`, dipakai **hanya oleh worker** untuk job lintas pengguna: `tick`, `activity.route`, `reconcile` penjadwalan, `retention.daily`, serta pemilik `admin_list_users()`). Koneksi better-auth (dan penerimaan undangan R1) memakai pool `app_owner` terpisah di web; `app_rls` tidak punya akses ke tabel better-auth.
+Tiga role: `app_owner` (pemilik tabel, migrasi, better-auth), `app_rls` (dipakai web & worker untuk pekerjaan per pengguna; **tunduk RLS**), `app_system` (`BYPASSRLS`, dipakai **hanya oleh worker** untuk job lintas pengguna: `tick`, `activity.route`, `reconcile` penjadwalan, `retention.daily`, serta pemilik `admin_list_users()`). Koneksi better-auth (dan penerimaan undangan R1) memakai pool `app_owner` terpisah di web; `app_rls` tidak punya akses ke tabel better-auth. `withUser()` memakai pool sendiri, terpisah dari pembacaan `config_value` dan cuaca: transaksi yang membaca konfigurasi tidak saling menunggu koneksi. Menunggu koneksi dibatasi 10 detik. Jaringan tidak dipanggil selama baris atlet terkunci.
 
 ### 000_roles.sql (superuser, sekali)
 
@@ -1320,6 +1321,7 @@ Contoh payload internal job:
   },
   "weather": { "available": true, "rideTime": "05:30", "tempC": 27, "heatIndexC": 30, "windKmh": 6, "desc": "Hujan Ringan", "aqi": 92, "tip": "…" },
   "weatherCard": { "id": "95", "title": "Petir di jam gowes besok", "reason": "…", "from": { "kind": "tempo", "durationMin": 60, "date": "2026-12-23", "rideTime": "05:30" }, "to": { "type": "jam", "rideTime": "07:00" } },
+  "zoneCard": { "id": "96", "date": "2026-12-21", "from": { "maxHr": 183, "zone2Max": 140 }, "to": { "maxHr": 188, "zone2Max": 144 } },
   "alert": { "id": "31", "level": "kuning", "signals": ["hr_istirahat"], "overridden": false, "canOverride": true, "seeDoctor": false, "overrides": 0, "change": { "from": { "kind": "tempo", "durationMin": 60 }, "to": { "kind": "endurance", "durationMin": 60 } } },
   "uncheckedSignals": [],
   "pause": null,
@@ -1328,7 +1330,7 @@ Contoh payload internal job:
   "lastSyncAt": "2026-12-21T22:10:00.000Z"
 }
 ```
-`trend` = 42 hari yang punya CTL. `week` null = terkunci atau belum disusun. `hrEstimated` = rentang HR dari usia (BR-PRG-16). `weather` gagal → `{ "available": false, "rideTime": "05:30", "missing": "prakiraan" | "kelurahan" }`. `weatherCard.to.type`: `jam`, `hari`, `singkat`, `istirahat`. `alert`, `weatherCard`, dan `pause` (`{ "reason": "sakit", "since": "2026-12-23" }`) null bila tidak ada; `session.rideTime` terisi hanya bila jamnya dipindah; `week.sessions` juga memuat sesi `terlewat`.
+`trend` = 42 hari yang punya CTL. `week` null = terkunci atau belum disusun. `hrEstimated` = rentang HR dari usia (BR-PRG-16). `weather` gagal → `{ "available": false, "rideTime": "05:30", "missing": "prakiraan" | "kelurahan" }`. `weatherCard.to.type`: `jam`, `hari`, `singkat`, `istirahat`. `alert`, `weatherCard`, `zoneCard`, dan `pause` (`{ "reason": "sakit", "since": "2026-12-23" }`) null bila tidak ada; `session.rideTime` terisi hanya bila jamnya dipindah; `week.sessions` juga memuat sesi `terlewat`.
 
 Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye` = "Istirahat", `merah` = "Bendera merah"; `form.label` dari Kesegaran % yang sudah dibulatkan: > 5 "Segar", −10…5 "Seimbang", −30…−10 "Sedikit lelah", < −30 "Lelah" (batas bawah inklusif; teks final mengikuti PRD § 12 bila berbeda).
 
@@ -1358,7 +1360,7 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
 
 `POST /api/sessions/:id/replace` `{ "reason": "capek" | "waktu" | "nyeri" }` → 200 `{ "card": { "id": "91", "payload": { "from": {…}, "to": {…} } } }` — FR-PRG-07. Usulan dari AI dengan validasi `server/rules/session-change.ts`, atau dari mesin aturan bila AI gagal atau alasannya nyeri (§ 3.4); selalu lebih ringan dari sesi asal. Usulan baru membuat usulan lama sesi itu `expired`.
 
-`POST /api/action-cards/:id/decide` `{ "decision": "accept" | "reject" }` → 200 `{ "status": "accepted", "sessionId": "830" }` (`sessionId` null untuk kartu jeda dan lanjut; lanjut memicu susun ulang) / `{ "status": "rejected" }` / 409 bila bukan `pending` / 200 `{ "status": "invalid", "rules": ["BR-PRG-14"] }` bila sesinya sudah berubah atau tidak lagi lolos validasi — FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-PRG-14
+`POST /api/action-cards/:id/decide` `{ "decision": "accept" | "reject" }` → 200 `{ "status": "accepted", "sessionId": "830" }` (`sessionId` null untuk kartu jeda, lanjut, dan zona; lanjut memicu susun ulang) / `{ "status": "rejected" }` / 409 bila bukan `pending` / 200 `{ "status": "invalid", "rules": ["BR-PRG-14"] }` bila sesinya (atau zona di intervals.icu) sudah berubah atau tidak lagi lolos validasi; kartu zona saat intervals.icu mati → 503, kartunya tetap `pending` — FR-CHT-03, FR-WEA-03, FR-DAT-06, BR-PRG-14
 
 `POST /api/pause` `{ "reason": "sakit" | "cedera" | "lainnya" }` (409 bila program terkunci; tap ulang tidak membuat jeda kedua), `POST /api/pause/resume` → sisa minggu disusun ulang dengan beban BR-PRG-08. Minggu yang dijeda ≥4 hari tidak dihitung sebagai minggu program — FR-PRG-09, BR-PRG-08
 
@@ -1405,7 +1407,7 @@ event: error           data: {"code":"LIMIT"|"UNAVAILABLE","message":"…"}
 `POST /api/ratings` `{ "targetType": "insight" | "chat_message", "targetId": "455", "value": "down", "reason": "tidak_aman", "note": null }` → menimpa penilaian lama; target insight = id ride — FR-QLT-01
 `GET /api/metrics/summary` → `{ "since", "compliance", "helpful", "fitness", "unsafe" }` — FR-QLT-02
 
-`GET /api/memories`, `PATCH /api/memories/:id` `{ "content": "…" }`, `DELETE /api/memories/:id` (soft delete; tidak dipakai lagi — BR-CHT-05, AC-CHT-02) — FR-CHT-05
+`GET /api/memories`, `PATCH /api/memories/:id` `{ "content": "…" }` (409 bila isinya gejala darurat, BR-SAF-03), `DELETE /api/memories/:id` (soft delete; tidak dipakai lagi — BR-CHT-05, AC-CHT-02) — FR-CHT-05
 
 ### 8.5 Keselamatan
 
@@ -1460,6 +1462,7 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 
 ### 9.3 Backup
 
+- **Belum dipasang; R0 berjalan tanpa backup** (keputusan pemilik 2026-12-24). Rancangan di bawah wajib sebelum R1.
 - (NFR-REL-04) `pg_dump -Fc` harian 01.00 WIB (waktu server), dienkripsi (`age`), disimpan 7 hari di VPS **dan** disalin ke penyimpanan di luar VPS (penyedia ditentukan saat setup; wajib sebelum data R0 dianggap penting).
 - Ditambah fitur snapshot/backup VPS Hostinger.
 - Uji pemulihan: sekali sebelum R0 mulai dan sekali sebelum R1.
@@ -1486,7 +1489,7 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 | Auth | better-auth: hash kata sandi bawaan, rate limit login, sesi di DB dapat dicabut |
 | CSRF | Cookie `SameSite=Lax` + cek header `Origin` pada semua metode non-GET |
 | Rahasia | `.env` di VPS (chmod 600), tidak di repo; VAPID, kunci enkripsi, kredensial DB, API key penyedia (di 9Router) |
-| Server | SSH key saja, root login mati, `ufw` hanya 22/80/443, update keamanan otomatis |
+| Server | SSH key saja, root login mati, `ufw` hanya 22/80/443, update keamanan otomatis. **Selama VPS dipakai bersama aplikasi lain, login SSH dengan kata sandi masih menyala** (keputusan pemilik 2026-12-24); dimatikan saat PACEY punya VPS sendiri |
 
 ### 10.2 Model ancaman
 

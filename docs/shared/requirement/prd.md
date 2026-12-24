@@ -8,10 +8,10 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.11 |
+| Versi dokumen | 1.12 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
-| Arsitektur | [Dokumen arsitektur v1.2](../guideline/architecture.md) |
+| Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
 | Sumber | [Discovery](../../DISCOVERY.md) (discovery ulang selesai 2026-12-21; § 1–6 berlaku, § Hipotesis lama = arsip) |
 
 **Changelog**
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.12 | 2026-12-24 | Audit akhir R0: ingatan tidak bisa dikoreksi menjadi gejala darurat (BR-SAF-03, FR-CHT-05); label T3 di BR-PRG-08 berlaku untuk persentasenya, batas 4 hari adalah keputusan pemilik 2026-12-23. Keputusan pemilik: R0 dirilis tanpa backup (NFR-REL-04) |
 | 1.11 | 2026-12-23 | Keputusan pemilik (Sprint 7): menghapus atau mengoreksi ingatan membuat AI tidak lagi menerima obrolan sebelum itu, obrolannya tetap terlihat (BR-CHT-05); chat boleh mengirim data tubuh dan flag kondisi medis ke AI gratis (NFR-PRV-02); gejala yang dinegasikan atau tidak jelas ditanyakan dulu tanpa AI, yang jelas langsung mengunci (BR-SAF-03; daftar istilah disetujui ulang 2026-12-24 setelah audit); tombol lapor gejala di Coach dan setelah check-in "Sakit"; tombol "Ganti sesi" memakai AI dengan cadangan mesin aturan (FR-PRG-07) |
 | 1.10 | 2026-12-23 | Keputusan pemilik (Sprint 6): OQ-19 ditutup, cuaca malam 19.30 (FR-WEA-04); Perhatian = turun satu tingkat (BR-SAF-01); check-in "sakit" ditanya sekali lagi, pilek saja = sesi santai (BR-SAF-02/05); aturan jumlah notifikasi (BR-NTF-04); lanjut jeda di akhir minggu (BR-PRG-08); mulai ringan sampai ride pertama (BR-SAF-05); usulan cuaca hanya ke hari kosong (BR-WEA-02). Peluang hujan dihapus dari FR-WEA-01 karena BMKG tidak menyediakannya |
 | 1.9 | 2026-12-23 | Keputusan pemilik: geser sesi tidak lagi ditolak oleh jadwal (BR-PRG-07, BR-PRG-09). Hari yang dipilih pengguna lebih baru daripada jadwal umumnya, dan sesi yang terlaksana di hari lain lebih baik daripada sesi yang hilang |
@@ -307,7 +308,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-CHT-02 | Jawaban berbasis data pengguna: aktivitas, metrik, program, memori, cuaca, stok fueling | Must | R0 |
 | FR-CHT-03 | Kartu aksi + tombol konfirmasi untuk: geser sesi, ganti sesi, mode jeda, lapor nyeri/cedera, tambah event (R1) | Must | R0 |
 | FR-CHT-04 | Memori coach disimpan otomatis (kategori BR-CHT-05) | Must | R0 |
-| FR-CHT-05 | Halaman "Yang coach ingat tentang kamu": lihat, koreksi, hapus | Must | R0 |
+| FR-CHT-05 | Halaman "Yang coach ingat tentang kamu": lihat, koreksi, hapus. Koreksi yang berisi gejala darurat ditolak dengan arahan 112/119 (BR-SAF-03) | Must | R0 |
 | FR-CHT-06 | Kuota chat harian + penghitung sisa terlihat (BR-CHT-03) | Must | R1 |
 | FR-CHT-07 | Menolak topik di luar cakupan dengan sopan dan mengarahkan kembali | Must | R0 |
 | FR-CHT-08 | Pilihan nada coach: Santai-suportif (default, R0) / Formal / Tegas (R1) | Must | R0/R1 |
@@ -477,7 +478,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-PRG-05 | Sesi terlewat **tidak digandakan**. Sesi berat yang terlewat digeser ke slot tersisa minggu itu bila tidak melanggar BR-PRG-02/09; jika tidak ada slot, dilewati. Sesi santai yang terlewat dilewati |
 | BR-PRG-06 | Ride bebas dianggap **berat** bila beban ride ≥ beban sesi berat terencana terkecil minggu itu — definisi awal (T3). Ride bebas berat → sesi berat berikutnya diganti sesi santai |
 | BR-PRG-07 | Pengguna hanya dapat **menggeser sesi ke hari lain dalam minggu yang sama** atau meminta coach mengganti sesi. Geser ditolak bila melanggar BR-PRG-02, dengan alasan yang ditampilkan. Jadwal (BR-PRG-09) tidak menahan geser: hari yang dipilih pengguna sendiri dianggap bisa. Pengguna **tidak** dapat mengubah durasi/zona sesi secara bebas |
-| BR-PRG-08 | Mode jeda menghentikan semua sesi. Saat dilanjutkan, beban minggu pertama = beban minggu terakhir sebelum jeda × **80%** (jeda ≤7 hari), **60%** (8–14 hari), atau **50%** (>14 hari), lalu naik normal mengikuti BR-PRG-03. Bila sisa minggu saat lanjut kurang dari 4 hari, minggu penuh berikutnya ikut diringankan. Jeda yang berulang sebelum satu minggu latihan utuh dihitung sebagai satu jeda. Angka awal (T3); OQ-04 selesai |
+| BR-PRG-08 | Mode jeda menghentikan semua sesi. Saat dilanjutkan, beban minggu pertama = beban minggu terakhir sebelum jeda × **80%** (jeda ≤7 hari), **60%** (8–14 hari), atau **50%** (>14 hari), lalu naik normal mengikuti BR-PRG-03. Bila sisa minggu saat lanjut kurang dari 4 hari, minggu penuh berikutnya ikut diringankan. Jeda yang berulang sebelum satu minggu latihan utuh dihitung sebagai satu jeda. Persentasenya angka awal (T3); batas 4 hari tetap; OQ-04 selesai |
 | BR-PRG-09 | Saat program disusun, sesi tidak dijadwalkan di hari "tidak bisa" dan durasinya ≤ maksimal menit hari itu. Tidak berlaku untuk geser dan ganti sesi oleh pengguna (BR-PRG-07) |
 | BR-PRG-10 | Ride panjang dijadwalkan di hari ride panjang pilihan pengguna |
 | BR-PRG-11 | Fondasi **4 minggu** lalu bangun **4 minggu** (masing-masing satu siklus BR-PRG-04), kemudian siklus bangun berulang dengan review tiap akhir siklus. Angka awal (T3); OQ-05 selesai |
@@ -600,7 +601,7 @@ Target performa dikonfirmasi final di tahap arsitektur (OQ-12 selesai).
 | NFR-REL-01 | Keandalan | Tidak ada aktivitas yang terlewat: selain webhook, rekonsiliasi harian membandingkan daftar aktivitas 7 hari terakhir |
 | NFR-REL-02 | Keandalan | Bila layanan AI gagal, kartu insight menampilkan label kepatuhan & data dasar dari mesin aturan, dan insight AI dicoba ulang |
 | NFR-REL-03 | Keandalan | Bila BMKG/Open-Meteo gagal, kartu menampilkan "cuaca tidak tersedia" tanpa memblokir fitur lain |
-| NFR-REL-04 | Keandalan | Backup database harian, disimpan ≥7 hari, termasuk salinan di luar server; uji pemulihan sebelum R0 dan sebelum R1. Tanpa SLA ketersediaan formal di R0–R1 |
+| NFR-REL-04 | Keandalan | Backup database harian, disimpan ≥7 hari, termasuk salinan di luar server; uji pemulihan sebelum R1. **R0 berjalan tanpa backup** (keputusan pemilik 2026-12-24; risiko kehilangan data diterima). Tanpa SLA ketersediaan formal di R0–R1 |
 | NFR-SEC-01 | Keamanan | Semua lalu lintas HTTPS; token OAuth/API key disimpan terenkripsi saat diam |
 | NFR-SEC-02 | Keamanan | Isolasi data per pengguna diterapkan di setiap query (BR-ADM-02) |
 | NFR-PRV-01 | Privasi | Kebijakan privasi mengungkap pemrosesan AI eksternal, transfer data lintas negara, retensi (API Terms §6, §10.4; UU PDP) — wajib sebelum R1. Sejak R1, model AI wajib berbayar dengan ketentuan **tidak melatih model dari data pengguna** (model gratis hanya di R0, data pemilik sendiri) |

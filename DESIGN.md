@@ -139,7 +139,7 @@ Sudut siku (0px) di semua elemen. Bentuk dibangun dari garis 1px warna `rule`, p
 ### Buttons
 - **Shape:** siku (0px), lebar penuh kolom, tinggi 56px.
 - **Primary:** latar `accent`, teks `on-accent`, Barlow Condensed 700 1.5rem kapital, tracking lebar. Satu per layar.
-- **Hover / Focus / Active:** kursor pointer di semua yang bisa diklik (gaya dasar di `tokens.css`); fokus = outline tinta global; ditekan = turun 1px; `disabled` saat proses, label berganti "Masuk…".
+- **Hover / Focus / Active:** kursor pointer di semua yang bisa diklik (gaya dasar di `tokens.css`); hover = garis bawah (yang sudah bergaris bawah menebal); fokus = outline tinta global; ditekan = turun 1px; `aria-disabled` saat proses supaya fokus tidak hilang, label berganti "Masuk…".
 - **Tautan/teks:** Barlow 500 `ink` bergaris bawah (offset 4px), tinggi minimal 44px.
 - **Ikon:** area 44×44, ikon lucide-react 22px `muted`, hover `ink`; wajib `aria-label`.
 

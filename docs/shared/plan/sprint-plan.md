@@ -252,9 +252,9 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S8-04 | Keamanan: uji RLS semua tabel, token terenkripsi, cek `Origin` non-GET, rahasia di `.env` (chmod 600), hardening server, dashboard 9Router tidak terekspos, uji kolom terlarang tidak terkirim ke LLM | NFR-SEC-01, NFR-SEC-02, NFR-PRV-02, NFR-AIS-01 | § 10 | M | S8-02 |
 | S8-05 | Backup `pg_dump -Fc` harian terenkripsi (`age`), simpan 7 hari + salinan di luar VPS; **uji pemulihan** ke database kosong | NFR-REL-04 | § 9.3 | M | S0-09 |
 | S8-06 | Jalankan `audit-implementation` (kode vs PRD/arsitektur R0), `/code-audit --full`, dan `/impeccable audit` seluruh layar R0; perbaiki temuan | FR-QLT-02 (G1–G4 terukur) | § 13 | M | S8-02, S8-03, S8-04 |
-| S8-07 | Rilis R0: pemilik menjalankan onboarding nyata di produksi; masa uji 8 minggu dimulai | UF-01 | § 9.1 | S | S8-05, S8-06 |
+| S8-07 | Rilis R0: pemilik menjalankan onboarding nyata di produksi; masa uji 8 minggu dimulai | UF-01 | § 9.1 | S | S8-06 |
 
-**Sprint goal check:** semua AC R0 tercatat lulus di checklist; restore backup kemarin ke database kosong berhasil dan app berjalan di atasnya; laporan `audit-implementation` tanpa temuan Kritis; pemilik selesai onboarding di produksi.
+**Sprint goal check:** semua AC R0 tercatat lulus di checklist; ~~restore backup kemarin ke database kosong berhasil dan app berjalan di atasnya~~ (ditunda ke sebelum R1, keputusan pemilik 2026-12-24); laporan `audit-implementation` tanpa temuan Kritis; pemilik selesai onboarding di produksi.
 
 ### Masa uji R0 (8 minggu, bukan sprint pengembangan)
 
@@ -272,7 +272,7 @@ Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint
 
 | ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
 |---|---|---|---|---|---|
-| R1-01 | Staging (compose project kedua, DB & domain terpisah) + uji pemulihan sebelum R1 | NFR-REL-04 | § 9.1, § 9.3 | M | S8-07 |
+| R1-01 | Staging (compose project kedua, DB & domain terpisah) + backup harian (S8-05) dan uji pemulihan sebelum R1 | NFR-REL-04 | § 9.1, § 9.3 | M | S8-07 |
 | R1-02 | Model AI berbayar tanpa pelatihan data (lolos `ai-smoke`) + `ai_call` + anggaran + `ai.cost_report` | NFR-PRV-01, NFR-CST-01 | § 3.4, § 5 | M | S8-07 |
 | R1-03 | Lengkapi kebijakan privasi `/privasi` (halaman awal terbit di S0-02: penyedia AI, negara, data yang dikirim) + persetujuan eksplisit sebelum data diproses; nama produk PACEY (OQ-02 ditutup di S0-11) dipakai di kebijakan privasi | FR-ONB-14, NFR-PRV-01 | § 8.6, § 10.1 | M | R1-02 |
 | R1-04 | **OQ-09**: kuesioner skrining final ditinjau dokter (versi "2") | BR-SAF-08 | § 12 | S | — |
