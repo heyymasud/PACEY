@@ -13,11 +13,11 @@ status: disetujui pemilik 2026-12-23
 - **Kapan:** tiap hari diawali penanda ("Hari ini", "Kemarin", "Selasa, 22 Desember", tahun ditulis bila berbeda) di tengah, yang menempel di bawah kepala selama harinya dibaca. Tiap pesan punya jam di kanan bawah. Hari dan jam mengikuti HP.
 - **Riwayat:** satu obrolan. Pesan lama dimuat sendiri 30 per 30 sebelum pengguna sampai di atas, dan pesan yang sedang dibaca tidak bergeser. Tombol "Muat pesan lama" tetap ada untuk keyboard; bila gagal menjadi "Coba lagi" dan berhenti memuat sendiri.
 - **Posisi:** dibuka di pesan terbaru. Setelah pindah halaman lalu kembali, riwayat dan posisinya masih sama; memuat ulang halaman atau keluar mengosongkannya.
-- **"Ke terbaru"** melayang di atas kotak tulis saat menjauh dari bawah, dan menjadi "Ada pesan baru" bila ada yang masuk. Pesan baru tidak menarik layar selama riwayat dibaca.
+- **"Ke terbaru"** melayang di tengah, di atas kotak tulis, saat menjauh dari bawah (isinya memudar di baliknya, jadi tidak ada pesan yang tertutup), dan menjadi "Ada pesan baru" bila ada yang masuk. Pesan baru tidak menarik layar selama riwayat dibaca.
 - **"Darurat"** (dibacakan "Lapor gejala darurat") selalu ada di kepala; formulirnya terbuka di atas layar, sama isinya dengan yang di Hari ini. Selama bendera merah, tombol ini diganti blok 112/119 di atas, layar dibuka dari atas, dan pesan lama hanya dimuat lewat tombol.
 - **Penilaian:** Membantu/Tidak tampil sebagai dua tombol di bawah gelembung jawaban terakhir. Di jawaban lama terlipat di balik "Nilai jawaban ini", atau tertulis penilaiannya.
 - **Usulan** menyatu dengan gelembungnya: baris "Dari" dan "Pindah ke" (atau "Menjadi") dengan gambar kecil sesinya, satu kalimat akibatnya, lalu Setuju dan Tolak sebaris. Tanpa data blok, gambarnya tidak ditampilkan.
-- **Kotak tulis:** satu baris berbentuk pil, "Tulis ke coach" sebagai petunjuk di dalamnya, dan tombol panah bundar bernama "Kirim". Selalu berwarna utama, juga saat ada usulan (disamakan dengan mockup atas permintaan pemilik 2026-12-24).
+- **Kotak tulis:** selalu di bawah layar, juga saat obrolan kosong atau pendek; satu baris berbentuk pil, "Tulis ke coach" sebagai petunjuk di dalamnya, dan tombol panah bundar bernama "Kirim". Selalu berwarna utama, juga saat ada usulan (disamakan dengan mockup atas permintaan pemilik 2026-12-24).
 - Menyusul bila riwayat makin panjang: lompat ke tanggal dan pencarian (butuh tambahan server).
 
 # Brief: Coach (Sprint 7) — PACEY
@@ -46,7 +46,7 @@ Menu Coach muncul lagi, di antara Hari ini dan Notifikasi.
 ## 3. Bendera merah
 - **Jelas** ("dada sakit pas nanjak"): isi layar diganti blok tinta terbalik **"Hentikan latihan sekarang"**, tombol telepon besar **112** (darurat) dan **119** (ambulans), "Jangan gowes sendirian atau menyetir. Minta orang di dekatmu menemani." dan "Programmu dikunci sampai dokter mengizinkan." Tidak ada tombol abaikan. AI tidak dipanggil.
 - **Ragu** ("nggak nyeri dada kok", "di dada"): pertanyaan dari sistem **"Kamu sedang atau baru saja merasakan ini?"** dengan daftar empat gejala, tombol **"Ya, aku merasakannya"** dan **"Tidak"**. Ya = blok di atas. Tidak = pesan diteruskan ke coach.
-- **"Lapor gejala darurat"**: empat pilihan (nyeri dada; pingsan atau hampir pingsan; jantung berdebar tidak teratur; sesak yang tidak biasa) → Kirim laporan → blok yang sama. Juga tampil di Hari ini setelah check-in "Sakit".
+- **"Lapor gejala darurat"** (2026-12-24, audit independen temuan 3): paling atas "Kalau berat atau memburuk, telepon sekarang." dengan dua tombol telepon besar **112** dan **119**, lalu empat pilihan (nyeri dada; pingsan atau hampir pingsan; jantung berdebar tidak teratur; sesak yang tidak biasa) → **Kirim laporan** sebagai tombol utama penuh → blok yang sama. Juga tampil di Hari ini setelah check-in "Sakit".
 - Selama terkunci karena gejala, blok 112/119 tampil di atas layar Coach dan Hari ini. Membukanya hanya lewat centang izin dokter yang sudah ada. Chat tetap bisa dipakai, tanpa usulan perubahan program.
 
 ## 4. Yang coach ingat tentang kamu (`/coach/memori`)

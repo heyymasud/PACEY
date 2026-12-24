@@ -164,7 +164,7 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S1-08 | `POST /api/sync` (cooldown 5 menit `SYNC_COOLDOWN`, `SYNC_DAILY_LIMIT`) | FR-DAT-10, BR-DAT-01 | § 4.1, § 8.1 | S | S1-04, S1-06 |
 | S1-10 | Komponen dasar `src/shared/ui` (tombol, kartu, badge label + ikon, `InfoTip` "?", banner status, field form, kerangka tata letak mobile-first) + `shared/config` (`ROUTES`, `EXTERNAL_URLS`) + `widgets/app-shell` (navigasi) | NFR-ACC-01, NFR-ACC-02, NFR-ACC-03, NFR-USA-02, FR-DSB-03 | § 3.6, Pedoman FSD § 4, § 6 | M | S0-12 |
 
-**Sprint goal check:** pemilik gowes, lalu tanpa menyentuh app baris `activity` muncul ≤20 menit (jendela polling) dengan `hr_quality` & detik per zona terisi; tekan "Sync sekarang" dua kali berturut → kedua kalinya 429 `SYNC_COOLDOWN`; aktivitas yang sama lewat webhook + polling tersimpan satu kali; `api_usage` hari itu < 90; `DESIGN.md` disetujui dan halaman contoh komponen `shared/ui` lolos `/impeccable audit` di 375 px & desktop.
+**Sprint goal check:** pemilik gowes, lalu tanpa menyentuh app baris `activity` muncul ≤20 menit (jendela polling) dengan `hr_quality` & detik per zona terisi; tekan "Sinkronkan sekarang" dua kali berturut → kedua kalinya 429 `SYNC_COOLDOWN`; aktivitas yang sama lewat webhook + polling tersimpan satu kali; `api_usage` hari itu < 90; `DESIGN.md` disetujui dan halaman contoh komponen `shared/ui` lolos `/impeccable audit` di 375 px & desktop.
 
 ### Sprint 2 — Onboarding & pagar program
 
@@ -211,9 +211,9 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S5-02 | Pencocokan aktivitas → sesi (semua ride di tanggal sesi dijumlahkan), ride bebas, aktivitas terlambat; `activity.process` menyimpan `session_assessment` sejak R0 | BR-PRG-15, FR-PRG-10, FR-DAT-09, EC-PRG-03, EC-DAT-05 | § 2.2, § 6.3 | M | S5-01, S3-02 |
 | S5-03 | AI insight 7 bagian: konteks minimal, zod, validator (label = mesin aturan, tepat satu perbaikan, cek angka gizi), template fallback + `insight.write`; evaluasi fueling & saran recovery; ride bebas tanpa label; penanda keterbatasan data | FR-INS-01, FR-INS-02, FR-INS-06, FR-INS-07, FR-FUE-03, BR-INS-07, BR-INS-08, AC-INS-06, AC-FUE-03, AC-DAT-01, AC-DAT-02, NFR-REL-02, EC-INS-02, NFR-PRF-01, UF-04 | § 2.2, § 3.4, § 5, § 8.3 | L | S5-02, S4-03, S3-01 |
 | S5-04 | Rasa ride 1 tap + `POST /api/insights/:id/rpe` → label dihitung ulang | FR-INS-04 | § 3.3b, § 8.3 | S | S5-03 |
-| S5-05 | Web push: `public/sw.js`, `POST /api/push/subscribe`, tabel `notification` + kotak notifikasi, hapus langganan 404/410, izin notifikasi dari tap; push "Analisa ride-mu siap" | FR-NTF-01, FR-NTF-02, FR-ONB-13, AC-NTF-01, EC-NTF-01 | § 4.3, § 8.6 | M | S0-09 |
+| S5-05 | Web push: `public/sw.js`, `POST /api/push/subscribe`, tabel `notification` + kotak notifikasi, hapus langganan 404/410, izin notifikasi dari tap; push "Ulasan ride-mu siap" | FR-NTF-01, FR-NTF-02, FR-ONB-13, AC-NTF-01, EC-NTF-01 | § 4.3, § 8.6 | M | S0-09 |
 
-**Sprint goal check:** ride nyata pemilik → push "Analisa ride-mu siap" di HP (Android dan iPhone yang di-Add to Home Screen) ≤20 menit (mode polling); kartu insight 7 bagian dengan tepat satu poin perbaikan; matikan 9Router → kartu tetap menampilkan label & data dasar; isi rasa ride pada ride MTB → label berubah sesuai BR-INS-05.
+**Sprint goal check:** ride nyata pemilik → push "Ulasan ride-mu siap" di HP (Android dan iPhone yang di-Add to Home Screen) ≤20 menit (mode polling); kartu insight 7 bagian dengan tepat satu poin perbaikan; matikan 9Router → kartu tetap menampilkan label & data dasar; isi rasa ride pada ride MTB → label berubah sesuai BR-INS-05.
 
 ### Sprint 6 — Adaptif harian, keselamatan, cuaca
 

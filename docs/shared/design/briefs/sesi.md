@@ -19,8 +19,8 @@ Task: S4-05 (FR-PRG-05, FR-FUE-02, UF-03), S4-06 (FR-PRG-06/07, AC-PRG-05, UF-06
 ## 2. Susunan sejak 2026-12-24 (gaya Grafit; menggantikan urutan di 2a, isi dan keadaannya tetap)
 1. Tombol **Hari ini**, nama sesi + jam mulai–selesai (atau label "Selesai"), tanggal.
 2. Usulan cuaca, lalu putusan "Hati-hati" atau "Jangan berangkat" bila ada.
-3. **Dial sesi** yang sama dengan Hari ini, "2 × 10 menit sedang, detak 134–152", alasan sesi. "Cuaca aman" tampil di bawahnya.
-4. **Rasanya saat gowes**: tiap bagian sesi (blok inti, sisanya) dengan nama dan nomor zona serta rasa napas dan ngobrolnya, lalu HR target. Hari ini menampilkan rasa bagian terberat saja.
+3. **Dial sesi** yang sama dengan Hari ini, "2 × 10 menit sedang, detak 134–152", alasan sesi. "Cuaca aman" tampil di bawahnya. Peringatan cuaca yang punya usulan menyatu di kartu usulannya.
+4. **Rasanya saat gowes**: tiap bagian sesi (blok inti, sisanya) dengan nama dan nomor zona serta rasa napas dan ngobrolnya, lalu detak target. Hari ini menampilkan rasa bagian terberat saja.
 5. **Makan & minum**: target karbo, lalu garis waktu: sebelum berangkat → mulai gowes → minum sepanjang jalan → tiap berhenti makan ("Menit 30, sekitar km 9") → selesai. Garis waktunya tidak menulis jam berangkat, supaya tidak bertentangan dengan larangan cuaca.
 6. **Bawa**: jumlah tiap item, **Ganti**, dan **Atur stok fueling**.
 7. **Cuaca**. Naik ke atas nomor 4 bila jam mulai sudah lewat dan masih ada saran cuaca; tidak tampil bila sesinya selesai.
@@ -28,7 +28,7 @@ Task: S4-05 (FR-PRG-05, FR-FUE-02, UF-03), S4-06 (FR-PRG-06/07, AC-PRG-05, UF-06
 
 ## 2a. Susunan lama (sampai 2026-12-24)
 1. Tautan **Hari ini** (kembali), judul = nama sesi, tanggal di bawahnya.
-2. **Sesi**: durasi, HR target, blok inti, satu kalimat kenapa. Tampilan sama dengan Hari ini.
+2. **Sesi**: durasi, detak target, blok inti, satu kalimat kenapa. Tampilan sama dengan Hari ini.
 3. **Makan & minum saat ride**, bidang terbesar:
    - Target: "30 g karbo per jam · total 45 g".
    - Jadwal, satu baris per berhenti: **menit 30** · km 9 · "Pisang ambon, 2 buah sedang". Menit dan item memakai huruf data besar.

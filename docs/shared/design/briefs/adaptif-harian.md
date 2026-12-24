@@ -18,14 +18,14 @@ Task: S6-02 (FR-WEA-01/02/05), S6-03 (FR-SAF-01/02/07, FR-WEA-03, NFR-ACC-02), S
 Urutan: banner → kartu usulan cuaca (bila ada) → sesi → check-in → kondisi tubuh → cuaca → sisanya tetap.
 
 1. **Banner keselamatan** (paling banyak dua banner; kunci/bendera merah → keselamatan → jeda → koneksi). Level = ikon + kata + tebal garis, tanpa warna sendiri.
-   - **Perhatian**: tanda yang terbaca, dalam kalimat ("HR istirahatmu lebih tinggi dari biasanya, beberapa hari berturut."), lalu perubahannya ("Tempo 60 menit menjadi Endurance santai 60 menit.").
+   - **Perhatian**: tanda yang terbaca, dalam kalimat ("Detak istirahatmu lebih tinggi dari biasanya, beberapa hari berturut."), lalu perubahannya ("Tempo 60 menit menjadi Endurance santai 60 menit.").
    - **Istirahat**: sama, sesi menjadi istirahat. Bila berlangsung lebih dari 7 hari: "Sudah lebih dari seminggu. Periksa ke dokter."
    - Tombol netral **"Tetap jalankan sesi asli"** di keduanya. Setelah ditekan: "Kamu memilih sesi asli. Berhenti kalau badan terasa makin berat." Bendera merah tidak punya tombol ini.
 2. **Kartu usulan cuaca**, untuk sesi hari ini atau besok: judul = masalahnya ("Petir di jam gowes besok"), "Kam 05.30 → Kam 15.30", satu kalimat alasan, **Setuju** (oranye, satu-satunya di layar) dan **"Tetap sesuai rencana"**. Selalu satu usulan, urutannya: jam lain → hari kosong lain → istirahat.
 3. **Check-in "Sakit"** membuka satu pertanyaan di tempat: "Demam, nyeri badan, atau batuk dada" / "Pilek saja". Tidak dijawab = dianggap yang pertama.
-4. **Kondisi tubuh**: Tidur · HR istirahat · Kesegaran. Bila ada tanda yang belum bisa dicek: "Tanda lelah belum bisa dicek lengkap: data HR istirahat dan tidur belum cukup." Data kosong tidak pernah ditulis aman.
+4. **Kondisi tubuh**: Tidur · Detak istirahat · Kesegaran. Bila ada tanda yang belum bisa dicek: "Tanda lelah belum bisa dicek lengkap: data detak istirahat dan tidur belum cukup." Data kosong tidak pernah ditulis aman.
 5. **Cuaca jam gowes**: "05.30" · suhu besar · terasa · keterangan (Hujan ringan) · angin · kualitas udara berlabel "perkiraan". Satu tips bila perlu (hujan ringan, panas). Kaki: "Sumber: BMKG" dan "Kualitas udara: CAMS lewat Open-Meteo", keduanya tautan.
-6. **Dijeda**: banner "Program dijeda sejak Sel, 23 Des" + **"Lanjutkan program"**; bidang sesi berisi "Tidak ada sesi sampai kamu melanjutkan."
+6. **Dijeda**: banner "Program dijeda sejak Sel, 23 Des" + **"Lanjutkan program"**. Isinya: "Tidak ada sesi sampai kamu melanjutkan. Minggu pertama setelah itu dibuat lebih ringan." Bidang sesi tidak tampil
 
 ## 3. Sesi
 - "Cuaca" memakai bidang yang sama untuk jam gowes di tanggal sesi itu. Kartu usulan cuaca juga tampil di sini.

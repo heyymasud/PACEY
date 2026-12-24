@@ -127,7 +127,7 @@ Semua nilai hanya dari `src/_app/styles/tokens.css`; mode gelap lewat `data-them
 
 ## Typography
 
-**Plus Jakarta Sans** variabel untuk semuanya (fallback system-ui), dilayani sendiri lewat `next/font`. Angka tabular. Spasi antarkata ditambah 0,08em karena spasi bawaannya sempit.
+**Plus Jakarta Sans** variabel untuk semuanya (fallback system-ui), dilayani sendiri lewat `next/font`. Angka biasa, bukan tabular: angka 1 tabularnya berkaki lebar. Spasi antarkata ditambah 0,08em karena spasi bawaannya sempit.
 
 - **Judul layar** (`TITLE_CLASS`): 800, 2.25rem, mengecil di layar sempit.
 - **Judul bagian** (`type-heading`): 700, 1.25rem.
@@ -138,7 +138,7 @@ Semua nilai hanya dari `src/_app/styles/tokens.css`; mode gelap lewat `data-them
 
 ## Layout
 
-Mobile-first satu kolom, maks 40rem, padding layar 20px. Jarak antar kartu 20px, antar kelompok 24px. Navigasi mengambang di bawah, jadi isi diberi ruang bawah ekstra dan elemen lengket berada di atasnya. Desktop ≥1024px: navigasi di kiri; Hari ini, Insight, dan Sesi dua kolom (`Columns` di dalam induk `data-wide`, maks 70rem), layar lain tetap kolom baca. Urutan DOM = urutan di HP; peringatan selalu selebar layar di atas kedua kolom, putusan cuaca di atas dial. Dicek di 320 px, 375 px, dan desktop.
+Mobile-first satu kolom, maks 40rem dan di tengah ruang yang tersisa, padding layar 20px. Jarak antar kartu 20px, antar kelompok 24px. Navigasi mengambang di bawah, jadi isi diberi ruang bawah ekstra dan elemen lengket berada di atasnya. Desktop ≥1024px: navigasi di kiri; Hari ini, Insight, dan Sesi dua kolom (`Columns` di dalam induk `data-wide`, maks 70rem), layar lain tetap kolom baca. Urutan DOM = urutan di HP; peringatan selalu selebar layar di atas kedua kolom, putusan cuaca di atas dial. Dicek di 320 px, 375 px, dan desktop.
 
 **Gerak.** Grafik, batang, dan busur dial tergambar sekali saat muncul (`draw-in`, `draw-arc`, 0,9 detik) dan tidak diulang saat data dimuat ulang. Angka utama dan teks tidak pernah menunggu gerak. Kursor: tombol naik 2px, panah baris bergeser 3px. Semua berhenti saat gerak dikurangi.
 
@@ -182,7 +182,7 @@ Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), tombol 
 - **Memuat:** kerangka kartu berdenyut pelan; diam bila gerak dikurangi.
 - **BackLink:** pil kaca di atas judul halaman dalam.
 - **Strip minggu:** tujuh lingkaran di satu kartu kaca; bentuknya berbeda per status, bukan hanya warnanya.
-- **Pesan obrolan:** pengguna = `accent-fill` di kanan, coach = `glass` di kiri; sudut bawah di sisi pengirim lancip. Penanda hari = pil padat `field` yang menempel di atas; `top-fade` memudarkan isi di baliknya. Tombol kecil yang melayang di atas teks memakai `key` yang padat, bukan kaca.
+- **Pesan obrolan:** pengguna = `accent-fill` di kanan, coach = `glass` di kiri; sudut bawah di sisi pengirim lancip. Penanda hari = pil padat `field` yang menempel di atas; `top-fade` memudarkan isi di baliknya, `bottom-fade` di balik kotak tulis sampai tepi bawah. Tombol kecil yang melayang di atas teks memakai `key` yang padat, bukan kaca.
 - **Dialog:** `<dialog>` bawaan browser dengan `surface`, hanya untuk laporan gejala darurat di Coach karena posisi baca tidak boleh hilang.
 - **Grafik tren:** garis emas, area tipis, titik di hari terakhir; angka, arah, dan artinya tertulis.
 - **Navigasi:** pil kaca, empat tujuan ikon + teks; aktif = `accent-fill` + `aria-current`.

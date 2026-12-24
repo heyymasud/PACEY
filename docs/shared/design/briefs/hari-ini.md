@@ -8,13 +8,15 @@ status: disetujui pemilik 2026-12-22 (susunan sesi dulu; program pertama disusun
 > 2026-12-24 (Sprint 7): ditambah blok 112/119 selama bendera merah dan "Lapor gejala darurat" setelah check-in "Sakit"; rinciannya di [brief Coach](coach.md).
 > 2026-12-24 (audit UI/UX, disetujui pemilik): putusan cuaca tampil di bidang sesi, tepat di bawah nama sesi: "Cuaca aman", "Hati-hati", atau "Jangan berangkat jam 16.00". Hilang setelah jam gowes lewat; sarannya pindah ke panel cuaca. Sama di halaman Sesi.
 > 2026-12-24 (perombakan UI/UX tahap 3, mockup Grafit disetujui pemilik): § 2 diganti susunan baru di bawah ini. Istilah lama dibaca lewat tabel di DESIGN.md.
+> 2026-12-24 (audit independen, temuan 1, 4, 5; perbaikannya diminta pemilik): tombol utama harus terlihat tanpa menggulir. Cuaca aman pindah ke bawah tombol, larangan dan usulannya menjadi satu kartu, dan saran cuaca hilang setelah sesi mestinya selesai.
+> 2026-12-24 (memendekkan layar, disetujui pemilik): butir 3–8 di bawah ini diganti [brief ringkas](hari-ini-ringkas.md).
 
 ## Susunan sejak 2026-12-24 (atas → bawah)
 1. **Judul** dan tanggal, lalu peringatan atau usulan bila ada (paling banyak dua peringatan; aturannya tetap).
 2. **Strip minggu**: satu lingkaran per hari program (kurang dari tujuh bila program mulai di tengah minggu). Terisi + centang = selesai, cincin emas = hari ini, cincin = terjadwal, silang = terlewat, titik = istirahat. Seluruh strip satu target sentuh ke "Rencana minggu ini".
-3. **Sesi**: nama + jam mulai–selesai (atau label "Selesai") → dial → "2 × 10 menit sedang, detak 134–152" dan rasanya ("Napas mulai berat, masih bisa ngobrol pendek") → tombol → alasan → "HR target ?".
+3. **Sesi**: nama + jam mulai–selesai (atau label "Selesai") → dial → "2 × 10 menit sedang, detak 134–152" dan rasanya ("Napas mulai berat, masih bisa ngobrol pendek") → tombol → alasan → "detak target ?". Di layar pendek (tinggi ≤720 px, atau ≤808 px saat ada peringatan cuaca), tombolnya naik ke atas dial.
    - Dial: satu putaran = durasi; busur tebal = blok inti dengan menitnya bila muat (blok pendek hanya ditulis di bawah dial). Letak menit santai hanya gambaran karena program tidak menyimpan urutannya.
-   - Cuaca **hati-hati atau tunda** tampil di atas dial; **aman** di bawahnya. Setelah sesi selesai, putusan cuaca tidak tampil.
+   - Cuaca **hati-hati atau tunda** tampil di atas dial, dan kalimat rasa latihan tidak tampil supaya tombolnya terlihat (tetap ada di halaman Sesi); **aman** di bawah tombol. Bila ada usulan untuk jam yang sama, putusan dan sarannya menyatu di kartu usulan. Setelah jam mulai lewat, sarannya hanya di panel cuaca, sampai sesinya mestinya selesai. Setelah sesi selesai, putusan cuaca tidak tampil.
    - "Lihat rencana ride" = tombol utama, juga saat sesi diringankan karena lelah. Menjadi tombol biasa bila ada usulan yang menunggu, intervals.icu belum terhubung, atau cuacanya tunda. Sesi selesai yang ride-nya sudah masuk: "Lihat hasil ride".
    - Peringatan Perhatian: "Tetap jalankan sesi asli" berupa tombol teks, supaya versi ringan yang menonjol.
 4. **Badanmu hari ini?**, kondisi tubuh, cuaca.
@@ -35,13 +37,13 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 ## 2. Susunan lama (diganti 2026-12-24)
 1. **Judul**: "Hari ini" + tanggal ("Selasa, 22 Desember").
 2. **Peringatan** (hanya bila ada): bendera merah / terkunci (+ centang izin dokter) / istirahat / koneksi terputus. Paling banyak dua, yang paling gawat di atas.
-3. **Sesi hari ini**, bidang terbesar di layar: nama awam sesi (Barlow Condensed besar) → durasi + rentang HR target → satu kalimat kenapa. Sesi berat menampilkan bloknya ("2 × 10 menit di Zona 3").
+3. **Sesi hari ini**, bidang terbesar di layar: nama awam sesi (Barlow Condensed besar) → durasi + rentang detak target → satu kalimat kenapa. Sesi berat menampilkan bloknya ("2 × 10 menit di Zona 3").
 4. **Check-in** "Badanmu hari ini?": 4 tombol sebaris (2×2 di 320 px atau teks besar): Segar, Biasa, Pegal, Sakit. Satu tap langsung tersimpan, bisa diganti, boleh dilewati.
-5. **Kondisi tubuh**: Tidur · HR istirahat · Kesegaran (label + %). Cuaca: lihat [adaptif harian](adaptif-harian.md).
+5. **Kondisi tubuh**: Tidur · Detak istirahat · Kesegaran (label + %). Cuaca: lihat [adaptif harian](adaptif-harian.md).
 6. **Minggu ini**: penjelasan coach, lalu 7 baris hari (hari, sesi, durasi); hari ini ditandai blok terbalik. Beban minggu: "140 dari 210" + batang datar bergaris.
 7. **Tren 6 minggu**: garis Kebugaran, angka sekarang, dan perubahannya; Kesegaran di bawahnya. Grafik SVG sederhana, punya ringkasan teks.
 8. **Ride terakhir** (5): tanggal, durasi, jarak, beban; label kepatuhan (S5; kosong untuk ride bebas dan hari yang belum selesai); tiap baris membuka Insight-nya.
-9. Kaki: "Terakhir sinkron 05.10" + tombol **Sync sekarang** + tautan intervals.icu.
+9. Kaki: "Disinkronkan 05.10" + tombol **Sinkronkan sekarang** + tautan intervals.icu.
 10. (S4) Sesi hari ini punya tombol "Lihat rencana ride"; setiap baris sesi di "Minggu ini" membuka `/sesi/[id]` ([brief Sesi](sesi.md)).
 
 - Desktop: dua kolom. Strip minggu selebar layar; sesi di kiri, tubuh, cuaca, dan Minggu ini di kanan; lalu Rencana minggu ini di samping Ride terakhir; Tren selebar layar.
@@ -54,8 +56,8 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 | Kebugaran | CTL | Rata-rata beban latihan sekitar 6 minggu. Naik pelan berarti badan makin siap. |
 | Kesegaran | Form (TSB) dibagi CTL | Selisih kebugaran dan kelelahan, dalam persen. Minus sedang itu wajar saat latihan. |
 | Beban | Training load | Gabungan lama dan beratnya ride menurut detak jantung. |
-| HR istirahat | Resting HR | Detak jantung saat istirahat. Naik beberapa hari bisa tanda belum pulih. |
-| HR target | Zona HR | Jaga detak jantung di rentang ini. |
+| Detak istirahat | Resting HR | Detak jantung saat istirahat. Naik beberapa hari bisa tanda belum pulih. |
+| detak target | Zona HR | Jaga detak jantung di rentang ini. |
 
 Nama sesi: Istirahat, Pemulihan, Endurance santai, Ride panjang, Tempo, Interval. Label Kesegaran: Segar (> 5%), Seimbang (−10…5), Sedikit lelah (−30…−10), Lelah (< −30).
 

@@ -204,7 +204,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 
 | Kode | Skenario | Langkah sistem |
 |---|---|---|
-| S1 | Ride baru | Webhook/polling → ambil aktivitas & streams → cocokkan ke sesi program hari itu (atau tandai ride bebas, BR-PRG-15) → hitung label kepatuhan (mesin aturan) → AI menyusun insight → simpan penilaian (FR-DAT-09) → evaluasi dampak ke program → push "Analisa ride-mu siap" |
+| S1 | Ride baru | Webhook/polling → ambil aktivitas & streams → cocokkan ke sesi program hari itu (atau tandai ride bebas, BR-PRG-15) → hitung label kepatuhan (mesin aturan) → AI menyusun insight → simpan penilaian (FR-DAT-09) → evaluasi dampak ke program → push "Ulasan ride-mu siap" |
 | S2 | Pagi | Ambil wellness → cek sinyal keselamatan → sesuaikan sesi hari itu bila perlu → ambil cuaca → kartu Hari ini → push pengingat sesi |
 | S3 | Mingguan (Minggu 19.00 waktu lokal) | Ringkas minggu → AI menyusun program minggu depan di dalam pagar → mesin aturan memvalidasi → laporan + program → push |
 | S4 | Chat dengan aksi | Pesan → AI menjawab dengan konteks data & memori → bila ada perubahan: kartu aksi → pengguna konfirmasi → mesin aturan memvalidasi → terapkan |
@@ -246,7 +246,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-DAT-07 | Upload file FIT/GPX yang diteruskan ke intervals.icu; file yang sama (hash identik) tidak diunggah dua kali | Must | R1 |
 | FR-DAT-08 | Putuskan koneksi intervals.icu | Must | R1 |
 | FR-DAT-09 | Menyimpan riwayat program & penilaian kepatuhan per sesi **sejak R0** (syarat XP dihitung mundur, FR-GAM-06) | Must | R0 |
-| FR-DAT-10 | Tombol **"Sync sekarang"**: mengambil aktivitas & wellness terbaru seketika (di luar jendela polling juga); maks 1× per 5 menit dan dihitung dalam batas request harian (BR-DAT-01) | Must | R0 |
+| FR-DAT-10 | Tombol **"Sinkronkan sekarang"**: mengambil aktivitas & wellness terbaru seketika (di luar jendela polling juga); maks 1× per 5 menit dan dihitung dalam batas request harian (BR-DAT-01) | Must | R0 |
 
 ### 7.3 DSB — Hari ini & metrik
 
@@ -266,7 +266,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-PRG-02 | Pustaka 6 jenis sesi (§ 8.3) | Must | R0 |
 | FR-PRG-03 | Struktur fase: kalibrasi → fondasi → bangun; tanpa event: siklus 4 minggu (BR-PRG-04) | Must | R0 |
 | FR-PRG-04 | Penjelasan "kenapa" untuk program mingguan dan tiap sesi | Must | R0 |
-| FR-PRG-05 | Kartu "Sebelum ride": jenis sesi, durasi, rentang HR target (bpm), rencana fueling (FR-FUE-01), saran makan (FR-FUE-02), cuaca | Must | R0 |
+| FR-PRG-05 | Kartu "Sebelum ride": jenis sesi, durasi, rentang detak target (bpm), rencana fueling (FR-FUE-01), saran makan (FR-FUE-02), cuaca | Must | R0 |
 | FR-PRG-06 | Geser sesi ke hari lain dalam minggu yang sama, dengan validasi BR-PRG-07 | Must | R0 |
 | FR-PRG-07 | Minta coach "ganti sesi ini" (lewat tombol atau chat). Tombol memakai alasan: capek, waktu sempit, nyeri. AI memilih penggantinya, mesin aturan memvalidasi; nyeri dan AI yang gagal memakai mesin aturan saja | Must | R0 |
 | FR-PRG-08 | Penyesuaian harian otomatis untuk: sesi terlewat (BR-PRG-05), ride bebas berat (BR-PRG-06), sinyal keselamatan (BR-SAF-01…03), cuaca (BR-WEA-01) — dengan pemberitahuan & penjelasan | Must | R0 |
@@ -278,7 +278,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 
 | ID | Deskripsi | Prioritas | Rilis |
 |---|---|---|---|
-| FR-INS-01 | Analisa otomatis tiap aktivitas sepeda baru + push "Analisa ride-mu siap" | Must | R0 |
+| FR-INS-01 | Analisa otomatis tiap aktivitas sepeda baru + push "Ulasan ride-mu siap" | Must | R0 |
 | FR-INS-02 | Kartu insight ringkas + detail, 7 bagian berurutan tetap (§ 8.4) | Must | R0 |
 | FR-INS-03 | Label kepatuhan untuk sesi program (BR-INS-01…06) | Must | R0 |
 | FR-INS-04 | Rasa ride 1 tap opsional | Must | R0 |
@@ -370,7 +370,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 
 | ID | Deskripsi | Prioritas | Rilis |
 |---|---|---|---|
-| FR-NTF-01 | Web push untuk: analisa ride siap, pengingat sesi pagi, cuaca malam & pagi, laporan mingguan, peringatan keselamatan, pengingat tidak aktif (BR-NTF-02) | Must | R0 |
+| FR-NTF-01 | Web push untuk: ulasan ride siap, pengingat sesi pagi, cuaca malam & pagi, laporan mingguan, peringatan keselamatan, pengingat tidak aktif (BR-NTF-02) | Must | R0 |
 | FR-NTF-02 | Kotak notifikasi di dalam app sebagai cadangan (push tidak dijamin terkirim) | Must | R0 |
 
 ### 7.14 ADM — Akun, undangan, privasi (R1)
@@ -576,7 +576,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 
 | ID | Aturan |
 |---|---|
-| BR-DAT-01 | Selama OAuth belum disetujui (R0) atau webhook gagal (tidak ada webhook >24 jam padahal rekonsiliasi menemukan aktivitas terlewat): polling aktivitas **tiap 15 menit, hanya 05.00–21.00 waktu lokal**. Aktivitas yang tiba di luar jendela diproses pada polling pertama berikutnya atau saat pengguna menekan "Sync sekarang" (FR-DAT-10). Total request per pengguna ≤100/hari (C2) |
+| BR-DAT-01 | Selama OAuth belum disetujui (R0) atau webhook gagal (tidak ada webhook >24 jam padahal rekonsiliasi menemukan aktivitas terlewat): polling aktivitas **tiap 15 menit, hanya 05.00–21.00 waktu lokal**. Aktivitas yang tiba di luar jendela diproses pada polling pertama berikutnya atau saat pengguna menekan "Sinkronkan sekarang" (FR-DAT-10). Total request per pengguna ≤100/hari (C2) |
 | BR-DAT-02 | Data Strava tidak pernah dipakai (dikecualikan dari API intervals.icu) |
 | BR-DAT-03 | Kesegaran % = (CTL − ATL) / CTL × 100; bila CTL = 0, tidak ditampilkan dan sinyal (a) BR-SAF-01 tidak dievaluasi |
 | BR-DAT-04 | Angka CTL, ATL, TSB, beban ride, zona diambil dari intervals.icu dan tidak dihitung ulang |
