@@ -9,14 +9,15 @@ import { asDate } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { saveMemory } from "../memory";
+import { describesSession, mentions, readDayWishes } from "../rules/chat-wish";
 import { assessPain } from "../rules/pain";
 import { SESSION_LIBRARY } from "../rules/program";
-import { nameDate } from "../rules/session-names";
+import { nameDate, nameDay, nameSession } from "../rules/session-names";
 import { proposeReplacement, rest, shorten } from "../rules/session-change";
 import { type CardContent, insertCard } from "../session/cards";
-import { assertChangeable, lockForChange, readContext } from "../session/context";
+import { assertChangeable, isChangeable, lockForChange, readContext } from "../session/context";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "../session/errors";
-import { assertCanMove, findMoveDates } from "../session/move";
+import { assertCanMove, findMoveDates, readFreeDays } from "../session/move";
 import { proposeCard } from "../session/replace";
 import { OPEN_STATUSES } from "../session/status";
 import { isProgramStopped } from "../safety";
@@ -49,19 +50,49 @@ async function addCard(trx: Transaction<DB>, userId: string, content: CardConten
 const nearest = (dates: string[], from: string) => dates.find((date) => date > from) ?? dates.at(-1);
 const listDays = (dates: string[]) => (dates.length > 0 ? ` Yang masih bisa: ${dates.map(nameDate).join(", ")}.` : " Tidak ada hari lain yang bisa di minggu itu. Mau kubuatkan versi yang lebih ringan?");
 
-export const proposeMove = (userId: string, { session_id, new_date }: Args<"propose_move_session">, now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
+const weekOf = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+
+/** "Besok aku lembur", lalu "geser ke Sabtu aja": bila sesi pilihan AI tidak pernah disebut harinya atau jenisnya, yang dimaksud sesi di hari berhalangan. */
+async function readMeantSession(trx: Transaction<DB>, pickedId: string, said: string[], now: Date) {
+  const picked = await readContext(trx, pickedId, now);
+  const { session, sessions, today, monday } = picked;
+  if (describesSession(said.at(-1) ?? "") || said.some((text) => mentions(text, session.date, today))) return picked;
+  const { busy } = readDayWishes(said, weekOf(monday), session.date, today);
+  const meant = sessions.filter((other) => busy.includes(other.date) && other.date !== session.date && isChangeable({ session: other, today }));
+  return meant.length === 1 && meant[0] ? readContext(trx, meant[0].id, now) : picked;
+}
+
+/**
+ * Geser ke hari yang berisi sesi berarti bertukar, jadi sesi lain masuk ke hari asalnya. Itu hanya diusulkan bila hari tujuannya disebut pengguna
+ * dan hari asalnya bukan hari yang tidak bisa. Hari yang dipilih sistem harus kosong dan cocok dengan jadwal. `said` = beberapa pesan pengguna, yang terakhir pesan ini.
+ */
+export const proposeMove = (userId: string, { session_id, new_date }: Args<"propose_move_session">, said: string[], now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
   await lockForChange(trx);
-  const context = await readContext(trx, session_id, now);
+  const context = await readMeantSession(trx, session_id, said, now);
   assertChangeable(context);
-  const dates = await findMoveDates(trx, context);
-  const target = new_date ?? nearest(dates, context.session.date);
-  if (!target || !dates.includes(target)) {
-    const reason = target ? await assertCanMove(trx, context, target).then(() => "", (error: unknown) => { if (error instanceof RuleViolationError || error instanceof SessionStateError) return error.message; throw error; }) : "Sesi ini belum bisa digeser.";
-    return refuse(`${reason}${listDays(dates)}`);
+  const { id: sessionId, kind, durationMin, date } = context.session;
+  const kindOn = (day: string) => context.sessions.find((other) => other.date === day)?.kind ?? null;
+  const isEmpty = (day: string) => [null, "istirahat"].includes(kindOn(day));
+  const { busy, avoided, asked, askedBefore } = readDayWishes(said, weekOf(context.monday), date, context.today);
+  const isOriginBusy = busy.includes(date);
+  const dates = (await findMoveDates(trx, context)).filter((day) => !avoided.includes(day));
+  const offered = isOriginBusy ? dates.filter(isEmpty) : dates;
+  const free = (await readFreeDays(trx, context)).filter((day) => dates.includes(day));
+  // Hari yang diminta pengguna menang atas pilihan AI, kecuali AI memilih hari lain yang juga disebut ("ke Jumat eh maksudku Sabtu"): itu ditanyakan.
+  const isCorrected = new_date !== null && new_date !== date && !asked.includes(new_date) && !busy.includes(new_date) && mentions(said.at(-1) ?? "", new_date, context.today);
+  const wished = asked.length === 1 && !isCorrected ? asked[0] : [...asked, ...askedBefore].find((day) => day === new_date && !avoided.includes(day));
+  if (wished && !dates.includes(wished)) {
+    const reason = await assertCanMove(trx, context, wished).then(() => "", (error: unknown) => { if (error instanceof RuleViolationError || error instanceof SessionStateError) return error.message; throw error; });
+    return refuse(`${reason}${listDays(offered)}`);
   }
-  const { kind, durationMin, date } = context.session;
-  const swapKind = context.sessions.find((other) => other.date === target)?.kind ?? null;
-  return { text: PROPOSED, card: await addCard(trx, userId, { kind: "geser", payload: { sessionId: session_id, from: { kind, durationMin, date }, to: { date: target, swapKind } } }, now) };
+  const isUnclear = !wished && offered.length > 0 && (new_date === null ? asked.length > 1 : avoided.includes(new_date) && !busy.includes(new_date));
+  const target = isUnclear ? undefined : [wished, new_date].find((day) => day && (day === wished ? offered : free).includes(day)) ?? nearest(free, date);
+  const wishedKind = wished && !offered.includes(wished) ? kindOn(wished) : null;
+  const why = wishedKind ? `Kalau ditukar, ${nameSession({ kind: wishedKind, durationMin: 0 })} justru pindah ke ${nameDay(date)}, hari yang kamu tidak bisa. ` : "";
+  if (target) return { text: `${why}${PROPOSED}`, card: await addCard(trx, userId, { kind: "geser", payload: { sessionId, from: { kind, durationMin, date }, to: { date: target, swapKind: kindOn(target) } } }, now) };
+  if (!isOriginBusy || isUnclear) return refuse(offered.length > 0 ? `${nameSession({ kind, durationMin })} hari ${nameDay(date)} mau digeser ke hari apa? Kalau harinya berisi sesi, keduanya bertukar. Yang bisa: ${offered.map(nameDate).join(", ")}.` : `Sesi ini belum bisa digeser.${listDays([])}`);
+  const card = await proposeCard(trx, userId, sessionId, () => rest("Hari itu kamu berhalangan. Istirahat saja, tidak perlu dikejar."), now);
+  return { text: `${why}Tidak ada hari kosong lain di jadwalmu minggu itu, jadi kuusulkan istirahat. ${PROPOSED}`, card: { ...card, status: "pending" } };
 }));
 
 export const proposeReplace = (userId: string, { session_id, reason, max_minutes }: Args<"propose_replace_session">, now: Date) => explainRefusal(() => withUser(userId, async (trx) => {

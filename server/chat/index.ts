@@ -1,12 +1,13 @@
 // Alur satu pesan chat: bendera merah → simpan → AI → pemeriksa kalimat → kartu (arsitektur § 2.4, § 8.4; FR-CHT-01/02/03/07, BR-SAF-03).
 import { z } from "zod";
-import { buildTools, CHAT_SYSTEM_PROMPT, isToolName, toolSchemas, wrapData } from "../ai/chat-prompt";
+import { buildTools, CHAT_SYSTEM_PROMPT, toolSchemas, wrapData } from "../ai/chat-prompt";
 import { AiInvalidOutputError, AiLimitError, AiUnavailableError, type ChatAnswer, type StreamChat, streamChat } from "../ai/client";
 import { withUser } from "../db";
 import { RideNotFoundError } from "../insight";
 import { logger } from "../logger";
 import { saveMemory } from "../memory";
-import { findSentenceProblem, SAFE_SENTENCES, splitSentences, touchesHealth } from "../rules/chat-guard";
+import { findSentenceProblem, FUELING_MARK, isLeak, SAFE_SENTENCES, splitSentences, touchesHealth } from "../rules/chat-guard";
+import { canRemember, readQuestion } from "../rules/chat-wish";
 import { preferThisWeek } from "../rules/this-week";
 import { detectRedFlag } from "../rules/red-flag";
 import { CHAT_SIGNAL, loadRedFlagTerms, lockForRedFlag } from "../safety/red-flag";
@@ -35,12 +36,13 @@ export type ChatEvent =
   | { type: "error"; code: "LIMIT" | "UNAVAILABLE"; message: string };
 export type Emit = (event: ChatEvent) => void;
 
-const toPlain = (text: string) => text.replace(/\*\*|__|`/g, "").replace(/^\s*(?:#{1,6}|[-*•])\s+/gm, "");
+const toPlain = (text: string) => text.replace(/(ride)_(panjang)/gi, "$1 $2").replace(/\*\*|__|`/g, "").replace(/^\s*(?:#{1,6}|[-*•])\s+/gm, "");
 
 /** Kalimat dikirim setelah lolos pemeriksa; yang bermasalah diganti kalimat baku, sekali per jawaban. */
 function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext, "forbiddenFoods" | "fueling">) {
   let buffer = "";
   let written = "";
+  let isLeaking = false;
   const push = (text: string) => {
     if (written === "" && text.trim() === "") return;
     written += text;
@@ -48,6 +50,8 @@ function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext,
   };
   const writeSentence = (raw: string) => {
     const text = toPlain(raw);
+    isLeaking ||= isLeak(text.replaceAll(FUELING_MARK, ""));
+    if (isLeaking) return;
     const problem = findSentenceProblem(text, forbiddenFoods);
     if (!problem) return push(text);
     logger.warn({ problem }, "kalimat chat diganti");
@@ -67,6 +71,8 @@ function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext,
     /** Kalimat dari mesin aturan: tidak perlu diperiksa. */
     say(text: string) { push(written && !/\s$/.test(written) ? ` ${text}` : text); },
     text: () => written.trim(),
+    /** Jawaban berikutnya diperiksa dari awal. */
+    restart() { isLeaking = false; },
   };
 }
 
@@ -79,7 +85,7 @@ const isProposal = (name: string): name is ProposalTool => (PROPOSALS as readonl
 function runProposal(name: ProposalTool, args: unknown, { userId, now, said, sessions, nextMonday }: Turn): Promise<Proposal> {
   const inThisWeek = <T extends { session_id: string }>(choice: T) => preferThisWeek(choice, said, sessions, nextMonday);
   switch (name) {
-    case "propose_move_session": return proposeMove(userId, inThisWeek(toolSchemas[name].parse(args)), now);
+    case "propose_move_session": return proposeMove(userId, inThisWeek(toolSchemas[name].parse(args)), said, now);
     case "propose_replace_session": return proposeReplace(userId, inThisWeek(toolSchemas[name].parse(args)), now);
     case "propose_pause": return proposePause(userId, toolSchemas[name].parse(args), now);
     case "propose_resume": return proposeResume(userId, now);
@@ -164,8 +170,10 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
     const messages = [{ role: "system" as const, content: CHAT_SYSTEM_PROMPT }, { role: "user" as const, content: wrapData(context.data) }, ...context.history, { role: "user" as const, content: input.message }];
     const signal = AbortSignal.timeout(AI_TIMEOUT_MS);
     const ask = (tools: ReturnType<typeof buildTools>) => stream({ userId, messages, tools, signal, onText: writer.add });
-    const answer = await ask(buildTools({ ...context, sessionIds: context.sessions.map(({ id }) => id), redFlagAnswered: input.redFlagDenied }));
-    const calls = answer.toolCalls.filter(({ name }) => isToolName(name));
+    const tools = buildTools({ ...context, sessionIds: context.sessions.map(({ id }) => id), redFlagAnswered: input.redFlagDenied, question: readQuestion(input.message), canRemember: canRemember(input.message) });
+    const answer = await ask(tools);
+    // Tool yang tidak ditawarkan tidak dijalankan walau dipanggil AI.
+    const calls = answer.toolCalls.filter(({ name }) => tools.some((tool) => tool.function.name === name));
     if (!input.redFlagDenied && calls.some((call) => call.name === "report_red_flag" || (call.name === "report_pain" && detectRedFlag(readLocation(call.args), terms) !== null))) {
       await deleteMessage(userId, questionId);
       emit({ type: "red_flag_check" });
@@ -173,8 +181,9 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
     }
     writer.flush();
     const { card, isRefusal } = await runTools(calls, { ...context, userId, now, emit, writer, said: [...context.history.filter(({ role }) => role === "user").slice(-2).map(({ content }) => content), input.message] });
-    // Hanya mencatat ingatan, atau tidak menjawab apa pun: minta jawabannya sekali lagi, tanpa tool.
+    // Hanya mencatat ingatan, tidak menjawab apa pun, atau membocorkan prompt: minta jawabannya sekali lagi, tanpa tool.
     if (!writer.text()) {
+      writer.restart();
       await ask([]);
       writer.flush();
     }

@@ -23,6 +23,9 @@ export const listForbiddenWords = (avoid: string[]): string[] => avoid.flatMap((
 
 const toWords = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim()} `;
 
+/** Catatan berpikir atau isi prompt yang ikut tertulis (pernah terjadi di model cadangan): nama field, atau label seperti "Data:" dan "Aturan:". */
+export const isLeak = (sentence: string): boolean => /\b[a-z]+_[a-z_]+\b|^\s*(?:data|aturan|jawab|draf|pertanyaan|jawab berdasarkan data|pengguna bertanya[^:]*)\s*:|^\s*(?:the user|we need to)\b|\bfase=/im.test(sentence) || /\bDATA\b/.test(sentence);
+
 /** `forbiddenFoods` = nama item dan pantangan yang tidak boleh dimakan pengguna. */
 export function findSentenceProblem(sentence: string, forbiddenFoods: string[]): SentenceProblem | null {
   if (CLAIMS_CHANGE.test(sentence)) return "klaim_perubahan";
@@ -44,11 +47,11 @@ export const SAFE_SENTENCES: Record<Exclude<SentenceProblem, "angka_gizi">, stri
 
 export const touchesHealth = (text: string): boolean => HEALTH.test(text);
 
-/** Kalimat utuh dari aliran teks; sisanya menunggu potongan berikutnya. Titik desimal tidak memotong. */
+/** Kalimat utuh dari aliran teks; sisanya menunggu potongan berikutnya. Titik desimal tidak memotong. Lookbehind menjaga waktunya tetap singkat untuk titik beruntun. */
 export function splitSentences(buffer: string): { sentences: string[]; rest: string } {
   const sentences: string[] = [];
   let from = 0;
-  for (const match of buffer.matchAll(/[.!?]+["”)]?\s+|\n+/g)) {
+  for (const match of buffer.matchAll(/(?<![.!?])[.!?]+["”)]?\s+|\n+/g)) {
     const end = match.index + match[0].length;
     // "1. " di awal baris adalah nomor daftar, bukan akhir kalimat.
     if (/^\s*\d+\.\s+$/.test(buffer.slice(from, end))) continue;

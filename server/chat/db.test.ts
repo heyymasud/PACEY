@@ -137,9 +137,110 @@ describe("S7-03 kartu usulan", () => {
 
   test("tanpa hari tujuan → hari terdekat yang boleh; program berubah sesudah usulan → tidak berlaku", async () => {
     const { card } = await send("besok nggak bisa", fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: null }]] }));
-    expect(card).toMatchObject({ payload: { to: { date: "2026-12-24" } } });
+    expect(card).toMatchObject({ payload: { to: { date: "2026-12-25", swapKind: "istirahat" } } }); // Kamis berisi sesi: bertukar berarti ada ride di hari yang tidak bisa
     await withUser(userId, (trx) => trx.updateTable("session").set({ duration_min: 50 }).where("id", "=", idOf("23")).execute());
     expect(await decideCard(userId, card?.id ?? "0", "accept", at(1))).toEqual({ status: "invalid", rules: ["BR-PRG-14"] });
+  });
+
+  describe("minggu tanpa hari kosong", () => {
+    const moveTo = (new_date: string | null) => fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date }]] });
+    beforeEach(async () => {
+      await withUser(userId, async (trx) => {
+        await trx.updateTable("session").set({ kind: "endurance", category: SESSION_LIBRARY.endurance.category, duration_min: 45, zone_target: 2 }).where("id", "=", idOf("25")).execute();
+        const { id } = await trx.selectFrom("program_week").select("id").executeTakeFirstOrThrow();
+        await trx.insertInto("session").values({ program_week_id: id, user_id: userId, date: "2026-12-27", kind: "endurance", category: SESSION_LIBRARY.endurance.category, duration_min: 45, zone_target: 2, explanation: "x" }).execute();
+      });
+    });
+
+    test.each([["dipilih AI", "2026-12-26"], ["tanpa tujuan", null]])("lembur → istirahat, bukan sesi lain di hari lembur (%s)", async (_, date) => {
+      const { card, text } = await send("besok lembur, geser sesi", moveTo(date));
+      expect(card).toMatchObject({ kind: "ganti", payload: { from: { date: "2026-12-23" }, to: { kind: "istirahat" } } });
+      expect(text).toContain("Tidak ada hari kosong lain");
+    });
+
+    test("tukar yang menaruh sesi di hari berhalangan dijelaskan, juga bila halangannya di pesan sebelumnya", async () => {
+      await send("besok aku lembur", fakeAi({ text: "Oke." }));
+      const { card, text } = await send("geser ke Sabtu aja", moveTo("2026-12-26"), { now: at(1) });
+      expect(card).toMatchObject({ kind: "ganti", payload: { to: { kind: "istirahat" } } });
+      expect(text).toContain("Ride panjang justru pindah ke Rabu");
+    });
+
+    test("AI memilih sesi yang tidak disebut → sesi di hari berhalangan yang dipakai", async () => {
+      await send("besok aku lembur", fakeAi({ text: "Oke." }));
+      const { card } = await send("geser ke Sabtu aja", fakeAi({ tools: [["propose_move_session", { session_id: idOf("22"), new_date: "2026-12-26" }]] }), { now: at(1) });
+      expect(card).toMatchObject({ kind: "ganti", payload: { sessionId: idOf("23"), to: { kind: "istirahat" } } });
+    });
+
+    test("sesi yang disebut jenisnya tidak diganti", async () => {
+      await send("besok aku lembur", fakeAi({ text: "Oke." }));
+      const { card } = await send("geser ride panjangnya ke Minggu", fakeAi({ tools: [["propose_move_session", { session_id: idOf("26"), new_date: "2026-12-27" }]] }), { now: at(1) });
+      expect(card).toMatchObject({ kind: "geser", payload: { sessionId: idOf("26"), to: { date: "2026-12-27" } } });
+    });
+
+    test("hari yang disebut tanpa jelas diminta → ditanya, lalu jawabannya dipakai", async () => {
+      const asked = await send("geser sesi besok, Sabtu aku ada nikahan", moveTo("2026-12-26"));
+      expect(asked.card).toBeUndefined();
+      expect(asked.text).toContain("mau digeser ke hari apa?");
+      expect((await send("Jumat", moveTo(null), { now: at(1) })).card).toMatchObject({ kind: "geser", payload: { to: { date: "2026-12-25" } } });
+    });
+
+    test("halangan di hari lain tidak menghalangi tukar yang diminta", async () => {
+      expect((await send("tukar sesi besok dengan Sabtu, Kamis aku sibuk", moveTo("2026-12-26"))).card).toMatchObject({ kind: "geser", payload: { to: { date: "2026-12-26", swapKind: "ride_panjang" } } });
+    });
+
+    test("tanpa halangan → ditanya harinya; disebut → bertukar", async () => {
+      const asked = await send("geser sesi besok dong", moveTo("2026-12-26"));
+      expect(asked.card).toBeUndefined();
+      expect(asked.text).toContain("Endurance santai 60 menit hari Rabu mau digeser ke hari apa?");
+      expect((await send("Kamis", moveTo("2026-12-24"), { now: at(1) })).card).toMatchObject({ kind: "geser", payload: { to: { date: "2026-12-24", swapKind: "endurance" } } });
+    });
+  });
+
+  test("hari pilihan sistem: bukan hari berhalangan dan bukan hari yang tidak bisa di jadwal", async () => {
+    const move = (message: string, new_date: string | null) => send(message, fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date }]] }));
+    expect((await move("besok dan Jumat nggak bisa, geser sesinya", "2026-12-25")).card).toMatchObject({ kind: "ganti", payload: { to: { kind: "istirahat" } } });
+    expect((await move("besok lembur, geser sesi, jangan ke Jumat", "2026-12-25")).card).toMatchObject({ kind: "ganti" });
+    await saveSection("schedule", userId, { days: [60, 60, 60, 60, 0, 120, 60].map((m) => ({ available: m > 0, maxMinutes: m })), longRideWeekday: 5, rideTime: "05:30" });
+    expect((await move("besok lembur, geser sesi", "2026-12-25")).card).toMatchObject({ kind: "geser", payload: { to: { date: "2026-12-27" } } });
+    expect((await move("besok lembur, geser ke Jumat", "2026-12-25")).card).toMatchObject({ kind: "geser", payload: { to: { date: "2026-12-25" } } });
+  });
+
+  test("catatan berpikir model yang bocor dibuang, lalu ditanya ulang", async () => {
+    const ai = fakeAi({ text: 'Data: fase="fondasi", penjelasan_minggu="x". Jadi jawabannya begini. ' }, { text: "Kamu masih di fase fondasi." });
+    expect((await send("Kenapa sesiku santai terus?", ai)).text).toBe("Kamu masih di fase fondasi.");
+    expect(ai.requests).toHaveLength(2);
+  });
+
+  test("usulan yang ditolak lewat pesan tidak diajukan lagi", async () => {
+    const pick = (new_date: string | null) => fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date }]] });
+    expect((await send("geser sesi besok ke Jumat", pick("2026-12-25"))).card).toMatchObject({ payload: { to: { date: "2026-12-25" } } });
+    expect((await send("nggak jadi", pick("2026-12-25"), { now: at(1) })).card).toBeUndefined();
+    expect((await send("cari hari lain", pick(null), { now: at(2) })).card).toBeUndefined();
+  });
+
+  test("AI memilih hari lain yang juga disebut → ditanya, bukan ditimpa", async () => {
+    const pick = (message: string) => send(message, fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: "2026-12-26" }]] }));
+    expect((await pick("geser sesi besok ke Jumat, ride Sabtu tetap")).card).toBeUndefined();
+    expect((await pick("geser sesi besok ke Jumat eh maksudku Sabtu")).card).toMatchObject({ payload: { to: { date: "2026-12-26" } } });
+    expect((await pick("geser sesi besok ke Jumat")).card).toMatchObject({ payload: { to: { date: "2026-12-25" } } });
+  });
+
+  test("dua hari diminta dan AI tidak memilih → ditanya", async () => {
+    const { card, text } = await send("geser sesi besok ke Jumat, eh Sabtu deh", fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: null }]] }));
+    expect(card).toBeUndefined();
+    expect(text).toContain("mau digeser ke hari apa?");
+  });
+
+  test("nama jenis sesi dari data ditulis biasa, bukan dianggap bocoran", async () => {
+    const ai = fakeAi({ text: "Sabtu ada ride_panjang 90 menit." });
+    expect((await send("Sabtu latihan apa?", ai)).text).toBe("Sabtu ada ride panjang 90 menit.");
+    expect(ai.requests).toHaveLength(1);
+  });
+
+  test("'kenapa' dijelaskan: tool usulan tidak ditawarkan ke AI", async () => {
+    const ai = fakeAi({ text: "Karena kamu di fase bangun.", tools: [["propose_replace_session", { session_id: idOf("23"), reason: "capek", max_minutes: null }]] });
+    expect((await send("Kenapa sesiku santai terus?", ai)).types).toEqual(["token", "done"]);
+    expect(ai.requests[0]?.tools.map((tool) => tool.function.name).filter((name) => name.startsWith("propose"))).toEqual([]);
   });
 
   test("argumen ngawur, sesi orang lain, dan dua usulan sekaligus tidak menghasilkan kartu yang salah", async () => {
