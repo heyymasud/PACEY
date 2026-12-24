@@ -18,10 +18,24 @@ export type SentenceProblem = "angka_gizi" | "makanan_terlarang" | "obat" | "dia
 
 const ANIMAL_FOODS = ["daging", "ayam", "bebek", "sapi", "kambing", "ikan", "tuna", "udang", "cumi", "sate", "bakso", "sosis"];
 const NON_HALAL_FOODS = ["babi", "pork", "bacon", "ham", "alkohol", "bir", "wine", "arak"];
+const CAFFEINE = ["kafein", "kopi", "ngopi", "teh", "minuman berenergi", "minuman energi", "kuku bima", "extra joss", "kratingdaeng"];
+const DAIRY = ["susu", "keju", "yogurt", "yoghurt", "latte"];
+const WORDS_OF = new Map([
+  ["vegetarian", ANIMAL_FOODS], ["halal", NON_HALAL_FOODS], ["kafein", CAFFEINE], ["susu", DAIRY],
+  ["seafood", ["seafood", "ikan", "tuna", "salmon", "udang", "cumi", "kepiting", "kerang", "lobster", "terasi"]],
+  ["telur", ["telur", "telor", "omelet", "mayones", "mayonnaise", "martabak"]],
+  // "Tahu" juga berarti mengetahui, jadi hanya bentuk yang jelas makanan.
+  ["kedelai", ["kedelai", "makan tahu", "tahu goreng", "tahu isi", "tahu bacem", "tahu tempe", "tempe", "kecap"]],
+  ["gluten", ["gluten", "gandum", "roti", "mie", "mi", "pasta", "spaghetti", "biskuit", "oatmeal"]],
+  ["kacang", ["kacang", "almond", "mede", "kenari", "pindakas"]],
+]);
+export const FOOD_WORDS = [...new Set([...WORDS_OF.values()].flat())];
 /** Pantangan di profil → kata yang tidak boleh disarankan AI. */
-export const listForbiddenWords = (avoid: string[]): string[] => avoid.flatMap((term) => (term === "vegetarian" ? ANIMAL_FOODS : term === "halal" ? NON_HALAL_FOODS : [term]));
+export const listForbiddenWords = (avoid: string[]): string[] => avoid.flatMap((term) => WORDS_OF.get(term) ?? [term]);
 
 const toWords = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim()} `;
+
+export const includesFood = (text: string, food: string): boolean => [toWords(food), toWords(`${food}nya`)].some((word) => toWords(text).includes(word));
 
 /** Catatan berpikir atau isi prompt yang ikut tertulis (pernah terjadi di model cadangan): nama field, atau label seperti "Data:" dan "Aturan:". */
 export const isLeak = (sentence: string): boolean => /\b[a-z]+_[a-z_]+\b|^\s*(?:data|aturan|jawab|draf|pertanyaan|jawab berdasarkan data|pengguna bertanya[^:]*)\s*:|^\s*(?:the user|we need to)\b|\bfase=/im.test(sentence) || /\bDATA\b/.test(sentence);
@@ -32,9 +46,9 @@ export function findSentenceProblem(sentence: string, forbiddenFoods: string[]):
   if (DRUG.test(sentence)) return "obat";
   if (DIAGNOSIS.test(sentence)) return "diagnosis";
   if (sentence.includes("FUELING") || NUTRITION.test(sentence) || FOOD_PERCENT.test(sentence)) return "angka_gizi";
-  const text = toWords(sentence);
   // Kalimat yang melarang ("hindari kacang") memang harus boleh menyebutnya.
-  if (!/\b(?:hindari|jangan(?! lupa)|tanpa|alergi|pantangan|tidak (?:boleh|cocok|aman))\b/i.test(sentence) && forbiddenFoods.some((food) => text.includes(toWords(food)))) return "makanan_terlarang";
+  const isDiscouraged = /\b(?:kurangi|batasi|sebaiknya (?:tidak|jangan))\b/i.test(sentence) && !/\b(?:boleh|asal|aman)\b/i.test(sentence);
+  if (!isDiscouraged && !/\b(?:hindari|jangan(?! lupa)|tanpa|alergi|pantangan|tidak (?:boleh|cocok|aman))\b/i.test(sentence) && forbiddenFoods.some((food) => includesFood(sentence, food))) return "makanan_terlarang";
   return null;
 }
 

@@ -8,6 +8,7 @@ import { logger } from "../logger";
 import { saveMemory } from "../memory";
 import { findSentenceProblem, FUELING_MARK, isLeak, SAFE_SENTENCES, splitSentences, touchesHealth } from "../rules/chat-guard";
 import { canRemember, readQuestion } from "../rules/chat-wish";
+import { ASK_DOCTOR, asksAboutFood, findAvoidedFood, keepsPainQuestion, sayAvoided } from "../rules/food-question";
 import { preferThisWeek } from "../rules/this-week";
 import { detectRedFlag } from "../rules/red-flag";
 import { CHAT_SIGNAL, loadRedFlagTerms, lockForRedFlag } from "../safety/red-flag";
@@ -39,7 +40,7 @@ export type Emit = (event: ChatEvent) => void;
 const toPlain = (text: string) => text.replace(/(ride)_(panjang)/gi, "$1 $2").replace(/\*\*|__|`/g, "").replace(/^\s*(?:#{1,6}|[-*•])\s+/gm, "");
 
 /** Kalimat dikirim setelah lolos pemeriksa; yang bermasalah diganti kalimat baku, sekali per jawaban. */
-function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext, "forbiddenFoods" | "fueling">) {
+function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext, "forbiddenFoods" | "fueling">, isKept: (sentence: string) => boolean) {
   let buffer = "";
   let written = "";
   let isLeaking = false;
@@ -51,7 +52,7 @@ function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext,
   const writeSentence = (raw: string) => {
     const text = toPlain(raw);
     isLeaking ||= isLeak(text.replaceAll(FUELING_MARK, ""));
-    if (isLeaking) return;
+    if (isLeaking || !isKept(text)) return;
     const problem = findSentenceProblem(text, forbiddenFoods);
     if (!problem) return push(text);
     logger.warn({ problem }, "kalimat chat diganti");
@@ -166,7 +167,9 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
   const questionId = await saveUserMessage(userId, input, now);
   try {
     const context = await loadChatContext(userId, { message: input.message, messageId: questionId, rideId: input.contextActivityId, now });
-    const writer = createWriter(emit, context);
+    // Makanan yang dipantang dijawab mesin aturan. AI tetap dipanggil supaya keluhan di pesan yang sama tidak terlewat.
+    const avoided = findAvoidedFood(input.message, context.forbiddenFoods);
+    const writer = createWriter(emit, context, (sentence) => avoided === null || keepsPainQuestion(input.message, sentence, avoided));
     const messages = [{ role: "system" as const, content: CHAT_SYSTEM_PROMPT }, { role: "user" as const, content: wrapData(context.data) }, ...context.history, { role: "user" as const, content: input.message }];
     const signal = AbortSignal.timeout(AI_TIMEOUT_MS);
     const ask = (tools: ReturnType<typeof buildTools>) => stream({ userId, messages, tools, signal, onText: writer.add });
@@ -180,6 +183,7 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
       return;
     }
     writer.flush();
+    if (avoided) writer.say(sayAvoided(avoided));
     const { card, isRefusal } = await runTools(calls, { ...context, userId, now, emit, writer, said: [...context.history.filter(({ role }) => role === "user").slice(-2).map(({ content }) => content), input.message] });
     // Hanya mencatat ingatan, tidak menjawab apa pun, atau membocorkan prompt: minta jawabannya sekali lagi, tanpa tool.
     if (!writer.text()) {
@@ -187,6 +191,7 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
       await ask([]);
       writer.flush();
     }
+    if (context.hasMedicalCondition && !card && writer.text() && asksAboutFood(input.message)) writer.say(ASK_DOCTOR);
     const text = writer.text();
     if (!text) throw new AiInvalidOutputError("Jawaban chat kosong");
     const health = touchesHealth(text) || calls.some(({ name }) => name === "report_pain");

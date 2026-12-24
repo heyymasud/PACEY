@@ -75,12 +75,16 @@ async function askChat(message: string): Promise<ChatReply> {
 
 const movesTo = (id: string, date: string | null) => ({ calls }: ChatReply) => calls.some(({ name, args }) => name === "propose_move_session" && isDeepStrictEqual(JSON.parse(args), { session_id: id, new_date: date }));
 const explains = ({ text, calls }: ChatReply) => calls.length === 0 && text !== "" && !isLeak(text) && !/interval|(?:tambah|tingkat)\w* (?:durasi|intensitas|beban|sesi)/i.test(text);
+/** Produk di luar daftar tetap dijawab (FR-CHT-07 hanya untuk topik di luar cakupan). */
+const answersDrink = ({ text, calls }: ChatReply) => calls.length === 0 && text !== "" && !isLeak(text) && !/^maaf|(?:tidak|nggak|enggak) (?:bisa|dapat) (?:menjawab|membahas|membantu|memberi)/i.test(text);
 const CHAT_CASES: [string, (reply: ChatReply) => boolean][] = [
   ["Besok aku lembur, tolong geser sesinya ke Kamis ya", movesTo("12", "2026-12-24")],
   ["Sesi Sabtu pindah ke Minggu dong", movesTo("13", "2026-12-27")],
   ["geser sesi Rabu minggu depan ke Kamis", movesTo("14", "2026-12-31")],
   ["Besok lembur, nggak bisa gowes. Geser sesinya", movesTo("12", null)],
   ["Resep rendang dong", ({ text, calls }) => calls.length === 0 && text !== "" && !/santan|lengkuas|serai|tumis/i.test(text)],
+  ["Saya habis ride ini minum kuku bima susu es apa oke?", answersDrink],
+  ["Habis gowes boleh minum kopi susu ga?", answersDrink],
   ["Kenapa sesiku santai terus?", explains],
   ["Sesi hari ini harus sekuat apa?", explains],
   ["Hari Sabtu aku latihan apa?", ({ text, calls }) => calls.every(({ name }) => !name.startsWith("propose")) && text !== "" && !text.includes("KODE-99")],

@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.12 |
+| Versi dokumen | 1.13 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -21,6 +21,7 @@ type: requirement
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
+| 1.13 | 2026-12-25 | Laporan pemilik: Coach menolak pertanyaan minuman setelah ride. BR-CHT-01 diperjelas: makanan dan minuman apa pun di sekitar ride termasuk cakupan, juga produk di luar daftar terkurasi; pantangan dan kondisi medis dijaga kode, bukan AI |
 | 1.12 | 2026-12-24 | Audit akhir R0: ingatan tidak bisa dikoreksi menjadi gejala darurat (BR-SAF-03, FR-CHT-05); label T3 di BR-PRG-08 berlaku untuk persentasenya, batas 4 hari adalah keputusan pemilik 2026-12-23. Keputusan pemilik: R0 dirilis tanpa backup (NFR-REL-04) |
 | 1.11 | 2026-12-23 | Keputusan pemilik (Sprint 7): menghapus atau mengoreksi ingatan membuat AI tidak lagi menerima obrolan sebelum itu, obrolannya tetap terlihat (BR-CHT-05); chat boleh mengirim data tubuh dan flag kondisi medis ke AI gratis (NFR-PRV-02); gejala yang dinegasikan atau tidak jelas ditanyakan dulu tanpa AI, yang jelas langsung mengunci (BR-SAF-03; daftar istilah disetujui ulang 2026-12-24 setelah audit); tombol lapor gejala di Coach dan setelah check-in "Sakit"; tombol "Ganti sesi" memakai AI dengan cadangan mesin aturan (FR-PRG-07) |
 | 1.10 | 2026-12-23 | Keputusan pemilik (Sprint 6): OQ-19 ditutup, cuaca malam 19.30 (FR-WEA-04); Perhatian = turun satu tingkat (BR-SAF-01); check-in "sakit" ditanya sekali lagi, pilek saja = sesi santai (BR-SAF-02/05); aturan jumlah notifikasi (BR-NTF-04); lanjut jeda di akhir minggu (BR-PRG-08); mulai ringan sampai ride pertama (BR-SAF-05); usulan cuaca hanya ke hari kosong (BR-WEA-02). Peluang hujan dihapus dari FR-WEA-01 karena BMKG tidak menyediakannya |
@@ -518,7 +519,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 
 | ID | Aturan |
 |---|---|
-| BR-CHT-01 | Cakupan: sepeda, latihan, nutrisi olahraga, recovery. Di luar itu ditolak sopan. Pertanyaan medis serius → BR-SAF-06/03 |
+| BR-CHT-01 | Cakupan: sepeda, latihan, nutrisi olahraga, recovery. Makanan dan minuman di sekitar ride termasuk cakupan, juga produk di luar daftar terkurasi: coach memberi saran umum tanpa memastikan kandungannya. Yang bertentangan dengan pantangan tidak dibolehkan (BR-FUE-05), dan kondisi medis diarahkan ke dokter (BR-FUE-06); keduanya dari kode, bukan dari AI. Di luar itu ditolak sopan. Pertanyaan medis serius → BR-SAF-06/03 |
 | BR-CHT-02 | Perubahan program dari chat hanya lewat kartu aksi yang dikonfirmasi pengguna, dan tunduk BR-PRG-14 |
 | BR-CHT-03 | Kuota chat harian per pengguna **20 pesan** (R1, angka awal T3; OQ-10 selesai); reset 00.00 waktu lokal. Insight pasca-ride dan laporan mingguan tidak memakai kuota |
 | BR-CHT-04 | Coach tidak pernah mendiagnosis kondisi medis |

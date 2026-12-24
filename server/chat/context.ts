@@ -128,7 +128,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
       makanan_boleh: items.filter(({ allowed }) => allowed).sort((a, b) => Number(b.inStock) - Number(a.inStock)).slice(0, MAX_FOODS).map(({ name }) => name),
     };
     return {
-      data, status: program.status, history: await readHistory(trx, messageId),
+      data, hasMedicalCondition: person.data.tubuh.ada_kondisi_medis === true, status: program.status, history: await readHistory(trx, messageId),
       sessions: open.map(({ id, date }) => ({ id, date })), nextMonday: addDays(mondayOf(today), 7), dates: calendar.map(({ tanggal }) => tanggal),
       forbiddenFoods: [...listForbiddenWords(person.avoid), ...items.filter(({ allowed }) => !allowed).map(({ name }) => name)],
       fueling: describeFueling(next && fueling ? { session: nameSession({ kind: next.kind as SessionKind, durationMin: next.duration_min }), day: nameDay(next.date), plan: fueling.plan } : null),

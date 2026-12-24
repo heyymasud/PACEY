@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.16 |
+| Versi dokumen | 1.17 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.17 | 2026-12-25 | Pertanyaan makanan dan minuman di chat: `server/rules/food-question.ts` menjaga pantangan dan rujukan dokter di luar AI (§ 3.4) |
 | 1.16 | 2026-12-24 | Grafik detak: `hr_summary.chart` (rata-rata per menit bergerak, batas zona, rata-rata, tertinggi; tanpa migrasi) dan job `activity.chart` untuk ride lama (§ 4.1, § 5) |
 | 1.15 | 2026-12-24 | Sprint 8: usulan zona HR seperti dibangun (§ 3.3g, § 8.2 `zoneCard`), V-06 diuji pada akun nyata; koreksi ingatan menolak gejala darurat (§ 8.4) |
 | 1.14 | 2026-12-24 | Sprint 7: chat, bendera merah, ingatan, penilaian, dan ringkasan seperti dibangun (§ 2.4, § 3.4, § 8.4, § 8.5; migrasi 005o–005r). `get_activity_detail` tidak dibuat: ride yang ditanyakan ikut di konteks |
@@ -383,6 +384,8 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 **Konteks insight** (`buildInsightPrompt`): label, rencana dan hasil hari itu, penanda data, durasi/jarak/beban/menit per zona/rasa ride, tiap ride hari itu (pagi/siang/sore/malam, durasi, jeda sejak ride sebelumnya, menit di atas zona target), arah perbaikan (lebih pelan atau lebih kuat), dan satu ride serupa (jenis sepeda sama, durasi ±25%). Tanpa tanggal, jam persis, lokasi, usia, berat, bpm, atau makanan. Tulisan AI hanya ditampilkan bila dibuat untuk label yang sama dengan label saat ini; faktanya dibaca ulang sebelum disimpan. Daftar ini sama dengan `/privasi`.
 
 **Konteks chat** (`server/chat/context.ts`; NFR-PRV-02, keputusan pemilik 2026-12-23; daftarnya sama dengan `/privasi`): usia (bukan tanggal lahir), jenis kelamin, berat, sepeda, pantangan, target, alasan jeda, metrik (kebugaran, kelelahan, kesegaran, tidur, HR istirahat, rasa badan, peringatan kelelahan; bendera merah tidak pernah), program dua minggu, lima ride terakhir, ride yang ditanyakan, ingatan aktif, jam gowes biasa, jam sekarang, cuaca hari ini dan besok, nama makanan yang boleh, maks 20 pesan (4.000 huruf). Riwayat dimulai setelah ingatan terakhir dihapus atau dikoreksi; pesan bendera merah tidak pernah ikut. **Tidak pernah dikirim**: email, nama, token, tanggal lahir, kota atau kelurahan, jawaban skrining mentah (hanya flag "ada kondisi medis: ya/tidak" untuk BR-FUE-06).
+
+**Pertanyaan makanan dan minuman** (`server/rules/food-question.ts`, BR-CHT-01): produk di luar daftar tetap dijawab AI dengan saran umum. Bila pesan menanyakan makanan yang dipantang, teks AI dibuang dan diganti kalimat baku; AI tetap dipanggil supaya gejala di pesan yang sama tidak terlewat. Bila ada kondisi medis, rujukan ke dokter ditambahkan kode. Batasnya: daftar kata, jadi bahan yang tidak tersurat di nama produk bisa lolos.
 
 **Prompt sistem** memuat: peran & cakupan topik (BR-CHT-01), larangan diagnosis (BR-CHT-04), larangan angka gizi di luar fakta (BR-FUE-03), nada (BR-CHT-06), bahasa (FR-ONB-02), disclaimer kesehatan (FR-SAF-05). Teks dari intervals.icu (nama aktivitas, catatan) diberi pembatas sebagai **data**, bukan instruksi.
 

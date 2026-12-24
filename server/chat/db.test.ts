@@ -430,6 +430,35 @@ describe("S7-01 jawaban", () => {
   });
 });
 
+describe("pertanyaan makanan dan minuman", () => {
+  const DRINK = "Saya habis ride ini minum kuku bima susu es apa oke?";
+  const saveProfile = (values: { allergies?: string[] }) => withUser(userId, (trx) => trx.updateTable("profile").set(values).execute());
+
+  test("BR-FUE-05: yang dipantang tidak pernah dibolehkan, walau AI bilang boleh", async () => {
+    await saveProfile({ allergies: ["susu"] });
+    const { text } = await send(DRINK, fakeAi({ text: "Boleh banget, segar kok. " }));
+    expect(text).toMatch(/^Sebaiknya jangan: susu/);
+    expect(text).not.toContain("Boleh");
+  });
+  test("BR-SAF-03: gejala yang dikenali AI di pesan yang sama tetap ditanyakan", async () => {
+    await saveProfile({ allergies: ["susu"] });
+    expect((await send(DRINK, fakeAi({ tools: [["report_red_flag", {}]] }))).types).toEqual(["red_flag_check"]);
+  });
+  test("pertanyaan lanjutan soal nyeri tidak ikut hilang", async () => {
+    await saveProfile({ allergies: ["susu"] });
+    const { text } = await send("Lututku nyeri, boleh minum susu?", fakeAi({ text: "Boleh kok. Nyerinya tajam atau pegal? " }));
+    expect(text).toMatch(/^Nyerinya tajam atau pegal\? Sebaiknya jangan: susu/);
+    expect(text).not.toContain("Boleh");
+  });
+  test("BR-FUE-06: kondisi medis selalu diarahkan ke dokter; tanpa kondisi medis tidak", async () => {
+    const reply = () => fakeAi({ text: "Boleh sesekali. " });
+    expect((await send(DRINK, reply())).text).toBe("Boleh sesekali. ");
+    await withUser(userId, (trx) => trx.insertInto("screening").values({ user_id: userId, questionnaire_version: "1", answers: "{}", result: "aman", has_medical_condition: true }).execute());
+    expect((await send(DRINK, reply())).text).toBe("Boleh sesekali. Karena kamu punya kondisi medis, tanyakan dulu ke dokter sebelum meminum atau memakannya.");
+    expect((await send("Kenapa sesiku santai?", fakeAi({ text: "Fase fondasi. " }))).text).toBe("Fase fondasi. ");
+  });
+});
+
 describe("S7-06 penilaian", () => {
   test("AC-QLT-01: 'tidak aman' tersimpan, bisa diganti, dan terhitung", async () => {
     const { events } = await send("halo");
