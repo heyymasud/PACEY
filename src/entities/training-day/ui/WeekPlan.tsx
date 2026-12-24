@@ -13,7 +13,7 @@ function SessionRow({ date, kind, durationMin, status }: Session) {
     <>
       <span className="min-w-21 shrink-0">{formatShortDate(date)}</span>
       <span className="min-w-20 flex-1 font-data text-xl leading-tight font-semibold group-hover:underline">{SESSION_LABELS[kind]}</span>
-      {status === "selesai" && <Check role="img" aria-label="Selesai" size={20} className="shrink-0" />}
+      {status === "selesai" && <span className="inline-flex shrink-0 items-center gap-1"><Check aria-hidden size={20} />Selesai</span>}
       {status === "terlewat" && <span className="shrink-0 text-muted">Terlewat</span>}
       {durationMin > 0 && <span className="ml-auto shrink-0">{durationMin} menit</span>}
     </>

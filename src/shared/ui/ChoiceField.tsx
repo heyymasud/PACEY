@@ -30,7 +30,7 @@ export function ChoiceField<T extends string>({ legend, hideLegend = false, help
           const toggled = checked ? value.filter((v) => v !== option.value) : [...value, option.value];
           return (
             <div key={option.value} className="flex border-rule not-first:border-t has-checked:bg-ink has-checked:text-ground">
-              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 not-has-disabled:hover:underline has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
                 <input
                   type={multiple ? "checkbox" : "radio"}
                   name={id}

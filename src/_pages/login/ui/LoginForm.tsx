@@ -21,6 +21,7 @@ type FieldErrors = { email?: string; password?: string };
 export function LoginForm() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"), ROUTES.home);
+  const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +35,9 @@ export function LoginForm() {
     // Fokus otomatis hanya di perangkat berpenunjuk presisi (desktop); di HP tidak membuka keyboard.
     if (window.matchMedia("(pointer: fine)").matches) emailRef.current?.focus();
   }, []);
+
+  // Setelah galatnya tergambar, supaya pembaca layar membacanya bersama field.
+  useEffect(() => { formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [fieldErrors]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,7 +67,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div>
         <TextField
           ref={emailRef}

@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { LABEL_CLASS } from "@/shared/ui";
+import { InfoTip, LABEL_CLASS } from "@/shared/ui";
 import { afterRideText, duringRideText } from "../lib/texts";
 import type { Insight } from "../model/types";
 
@@ -19,8 +19,8 @@ function ZoneBars({ zoneMin }: { zoneMin: number[] }) {
   );
 }
 
-function Detail({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="border-t border-rule px-4 py-3"><h3 className={`mb-1 ${LABEL_CLASS}`}>{title}</h3>{children}</div>;
+function Detail({ title, info, children }: { title: string; info?: { term: string; text: string }; children: React.ReactNode }) {
+  return <div className="border-t border-rule px-4 py-3">{info ? <InfoTip heading="h3" label={title} term={info.term}>{info.text}</InfoTip> : <h3 className={`mb-1 ${LABEL_CLASS}`}>{title}</h3>}{children}</div>;
 }
 
 /** Data dan makan, tertutup sampai dibuka. Semua angka dari mesin aturan. */
@@ -28,8 +28,8 @@ export function RideDetails({ insight: { ride, text, fueling } }: { insight: Ins
   return (
     <details className="group border border-rule bg-field">
       <summary className="flex min-h-14 items-center justify-between gap-3 px-4 font-data text-2xl font-semibold hover:underline focus-visible:-outline-offset-4">Detail<ChevronDown aria-hidden size={24} className="shrink-0 group-open:rotate-180" /></summary>
-      <Detail title="Detak jantung per zona">{ride.zoneMin ? <ZoneBars zoneMin={ride.zoneMin} /> : <p className="text-lg text-muted">Tidak dapat dinilai untuk ride ini.</p>}</Detail>
-      <Detail title="Beban latihan"><p className="font-data text-3xl font-semibold">{ride.load ?? <span className="font-sans text-lg font-normal text-muted">Belum ada</span>}</p></Detail>
+      <Detail title="Detak jantung per zona" info={{ term: "Zona HR", text: "Detak jantung dibagi menjadi beberapa tingkat, dari sangat santai sampai sangat berat. Batasnya dari pengaturanmu di intervals.icu." }}>{ride.zoneMin ? <ZoneBars zoneMin={ride.zoneMin} /> : <p className="text-lg text-muted">Tidak dapat dinilai untuk ride ini.</p>}</Detail>
+      <Detail title="Beban latihan" info={{ term: "Training load", text: "Gabungan lama dan beratnya ride menurut detak jantung." }}><p className="font-data text-3xl font-semibold">{ride.load ?? <span className="font-sans text-lg font-normal text-muted">Belum ada</span>}</p></Detail>
       {text.comparison && <Detail title="Dibanding sebelumnya"><p className="max-w-prose text-lg">{text.comparison}</p></Detail>}
       <Detail title="Makan & minum saat ride"><p className="max-w-prose text-lg">{duringRideText(fueling, ride.minutes)}</p></Detail>
       {!fueling.medical && <Detail title="Setelah ride"><p className="max-w-prose text-lg">{afterRideText(fueling)}</p></Detail>}

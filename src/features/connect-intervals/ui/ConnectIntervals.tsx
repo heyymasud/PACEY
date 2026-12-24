@@ -62,7 +62,7 @@ export function ConnectIntervals({ connection, onChanged }: { connection: Connec
         </Step>
       </ol>
       {connection.oauthAvailable ? (
-        <a href={OAUTH_START_PATH} className="flex min-h-14 items-center justify-center bg-accent px-4 py-2 text-center font-data text-2xl font-bold tracking-wide text-on-accent uppercase">Hubungkan</a>
+        <a href={OAUTH_START_PATH} className="flex min-h-14 items-center justify-center bg-accent px-4 py-2 text-center font-data text-2xl font-bold tracking-wide text-on-accent uppercase hover:underline">Hubungkan</a>
       ) : (
         <ApiKeyForm onChanged={onChanged} />
       )}

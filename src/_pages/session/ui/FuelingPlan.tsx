@@ -12,10 +12,10 @@ function Stops({ stops }: { stops: Carbs["stops"] }) {
       {stops.map(({ minute, km, name, portions }) => (
         <li key={minute} className="flex flex-wrap items-baseline gap-x-4 border-b border-rule px-4 py-3">
           <span className="w-28 shrink-0">
-            <span className="block font-data text-4xl leading-none font-bold">{minute}<span className="ml-1 text-lg font-semibold text-muted">menit</span></span>
+            <span className="block font-data text-4xl leading-none font-bold">{minute} <span className="text-lg font-semibold text-muted">menit</span></span>
             {km !== null && <span className="mt-1 block text-base text-muted">sekitar km {km}</span>}
           </span>
-          <span className="min-w-40 flex-1 wrap-anywhere">
+          <span className="min-w-[min(100%,10rem)] flex-1 wrap-anywhere">
             <span className="block font-data text-2xl leading-tight font-semibold">{name}</span>
             <span className="block text-lg">{formatPortions(portions)}</span>
           </span>
@@ -30,7 +30,7 @@ function CarbPlan({ carbs, onSwapped }: { carbs: Carbs; onSwapped: () => Promise
   const hasItems = stops.length > 0;
   return (
     <>
-      <p className="font-data text-4xl font-semibold">{isMaximum ? "Maks " : "±"}{gPerHour} g<span className="ml-2 text-lg text-muted">karbo per jam</span></p>
+      <p className="font-data text-4xl font-semibold">{isMaximum ? "Maks " : "±"}{gPerHour} g <span className="text-lg text-muted">karbo per jam</span></p>
       <p className="text-base text-muted">{hasItems ? `Rencana ini berisi sekitar ${formatGrams(plannedG)} karbo.` : `Total sekitar ${formatGrams(totalG)} karbo.`}</p>
       {!hasItems && <p className="mt-3 text-lg">Belum ada item yang cocok dengan alergi atau pantanganmu. Tambahkan makananmu sendiri di stok fueling.</p>}
       {hasItems && (

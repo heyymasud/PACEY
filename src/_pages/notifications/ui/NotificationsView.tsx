@@ -21,7 +21,7 @@ function Item({ item: { title, body, url, createdAt, isNew } }: { item: Notifica
     </span>
   );
   return (
-    <li className={`border-rule not-first:border-t ${isNew ? "shadow-[inset_4px_0_0_var(--color-ink)]" : ""}`}>
+    <li className={`border-rule not-first:border-t ${isNew ? "border-l-4 border-l-ink" : ""}`}>
       {url && url !== ROUTES.notifications ? <Link href={url} className={`group hover:bg-ground focus-visible:-outline-offset-4 ${ROW}`}>{text}<ChevronRight aria-hidden size={20} className="shrink-0 text-muted" /></Link> : <div className={ROW}>{text}</div>}
     </li>
   );

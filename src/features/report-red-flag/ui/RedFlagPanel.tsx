@@ -19,7 +19,7 @@ export function RedFlagPanel({ takesFocus = false }: { takesFocus?: boolean }) {
     <div ref={ref} tabIndex={-1} className="outline-none">
       <StatusBanner tone="bahaya" title="Hentikan latihan sekarang">
         <p className="text-lg">Gejala yang kamu laporkan perlu diperiksa segera.</p>
-        <ul className="my-4 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
+        <ul className="my-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
           {NUMBERS.map(({ number, name }) => (
             <li key={number}>
               <a href={EXTERNAL_URLS.emergency[number]} aria-label={`Telepon ${number}, ${name.toLowerCase()}`} className="flex min-h-20 flex-col items-center justify-center border-2 border-ground bg-ground px-3 py-2 text-ink hover:underline active:translate-y-px">

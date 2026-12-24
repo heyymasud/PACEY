@@ -7,7 +7,7 @@ export function LoadPanel({ load: { done, planned, unratedRides } }: { load: Wee
   return (
     <Panel>
       <InfoTip label="Beban minggu ini" term="Training load">Gabungan lama dan beratnya ride menurut detak jantung. Angka rencana adalah perkiraan.</InfoTip>
-      <p className="mt-1 font-data text-4xl font-semibold">{done}<span className="ml-2 text-lg text-muted">dari {planned} rencana</span></p>
+      <p className="mt-1 font-data text-4xl font-semibold">{done} <span className="text-lg text-muted">dari {planned} rencana</span></p>
       {unratedRides > 0 && <p className="text-base text-muted">{unratedRides} ride belum punya angka beban.</p>}
       <div aria-hidden className="mt-2 h-3 border border-ink"><div className="h-full bg-ink" style={{ width: `${share}%` }} /></div>
     </Panel>

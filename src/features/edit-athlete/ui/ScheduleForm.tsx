@@ -13,12 +13,12 @@ function DayRow({ name, invalid, day, onChange }: DayRowProps) {
   const id = useId();
   return (
     <div className="flex min-h-14 flex-wrap items-center border-rule pr-4 not-first:border-t">
-      <label htmlFor={id} className="flex min-h-14 min-w-32 flex-1 cursor-pointer items-center gap-3 pl-4 text-lg font-semibold">
+      <label htmlFor={id} className="flex min-h-14 min-w-[min(100%,8rem)] flex-1 cursor-pointer items-center gap-3 pl-4 text-lg font-semibold hover:underline">
         <input id={id} type="checkbox" checked={day.available} onChange={(e) => onChange({ available: e.target.checked, maxMinutes: day.maxMinutes || DEFAULT_MINUTES })} className="size-5 shrink-0 accent-ink" />
         {name}
       </label>
       {day.available ? (
-        <label className="flex items-center gap-2 pl-4 text-base text-muted">
+        <label className="flex max-w-full flex-wrap items-center gap-2 pl-4 text-base text-muted">
           <span className="sr-only">Maksimal {name}</span>
           <input
             type="number" aria-invalid={invalid || undefined} inputMode="numeric" min={MIN_MINUTES} max={MAX_MINUTES} step={15} value={Number.isNaN(day.maxMinutes) ? "" : day.maxMinutes}

@@ -63,7 +63,7 @@ export function RateCoach({ saved, ...target }: RatingTarget & { saved: Rating |
   }
 
   return (
-    <div>
+    <div className="w-full min-w-0">
       <div role="group" aria-label="Nilai jawaban ini" className="-ml-2 flex flex-wrap gap-1">
         <button type="button" aria-pressed={rating?.value === "up"} onClick={() => choose("up")} className={CHOICE}><ThumbsUp aria-hidden size={18} />Membantu</button>
         <button ref={downRef} type="button" aria-expanded={open} aria-pressed={rating?.value === "down"} onClick={() => choose("down")} className={CHOICE}><ThumbsDown aria-hidden size={18} />Tidak</button>

@@ -56,7 +56,7 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
         role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={listId} aria-activedescendant={expanded && active ? `${listId}-${active}` : undefined}
         trailing={
           <button
-            type="button" tabIndex={-1} aria-label="Pilihan tahun lahir" className="flex size-11 items-center justify-center"
+            type="button" tabIndex={-1} aria-label="Pilihan tahun lahir" className="flex size-11 items-center justify-center text-muted hover:text-ink"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { inputRef.current?.focus(); if (expanded) setOpen(false); else show(); }}
           >
             <ChevronDown aria-hidden className="size-6" />

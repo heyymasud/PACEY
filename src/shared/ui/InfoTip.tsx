@@ -4,13 +4,13 @@ import { type ReactNode, useId, useState } from "react";
 import { LABEL_CLASS } from "./label-class";
 
 /** Nama awam + tombol "?" yang membuka istilah teknis dan penjelasannya di tempat (NFR-USA-02, FR-DSB-03). */
-export function InfoTip({ label, term, children }: { label: string; term: string; children: ReactNode }) {
+export function InfoTip({ label, term, heading: Label = "span", children }: { label: string; term: string; /** Bila labelnya judul bagian. */ heading?: "span" | "h2" | "h3"; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
     <div onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
       <div className="flex flex-wrap items-center">
-        <span className={`min-w-0 wrap-anywhere ${LABEL_CLASS}`}>{label}</span>
+        <Label className={`min-w-0 wrap-anywhere ${LABEL_CLASS}`}>{label}</Label>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

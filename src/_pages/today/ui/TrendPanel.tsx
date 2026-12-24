@@ -14,7 +14,7 @@ function Trend({ label, term, text, unit = "", points }: TrendProps) {
   return (
     <div>
       <InfoTip label={label} term={term}>{text}</InfoTip>
-      <p className="mt-1 font-data text-4xl font-semibold">{to}{unit}<span className="ml-2 text-lg text-muted">{direction === "tetap" ? "tetap" : `${direction} dari ${from}${unit}`}</span></p>
+      <p className="mt-1 font-data text-4xl font-semibold">{to}{unit} <span className="text-lg text-muted">{direction === "tetap" ? "tetap" : `${direction} dari ${from}${unit}`}</span></p>
       <svg aria-hidden viewBox={`0 0 ${CHART.width} ${CHART.height}`} preserveAspectRatio="none" className="mt-3 h-20 w-full overflow-visible">
         <polyline points={trendLine(points)} fill="none" stroke="currentColor" strokeWidth={2} vectorEffect="non-scaling-stroke" />
       </svg>

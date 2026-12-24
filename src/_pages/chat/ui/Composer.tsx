@@ -38,7 +38,7 @@ export function Composer({ inputRef, text, onText, ride, onDetachRide, error, bu
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-40 flex-1 cursor-text border border-rule bg-field px-3 pt-2 pb-1 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
+        <label className="min-w-[min(100%,10rem)] flex-1 cursor-text border border-rule bg-field px-3 pt-2 pb-1 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
           <span className={LABEL_CLASS}>Tulis ke coach</span>
           <textarea ref={inputRef} rows={1} maxLength={MAX_LENGTH} value={text} onChange={(event) => onText(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="enter" className="block field-sizing-content max-h-[5lh] min-h-8 w-full resize-none bg-transparent text-lg text-ink outline-none" />
         </label>
