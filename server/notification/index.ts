@@ -15,7 +15,7 @@ async function countUnread(trx: Transaction<DB>): Promise<number> {
 }
 
 export async function loadNotifications(userId: string) {
-  const rows = await withUser(userId, (trx) => trx.selectFrom("notification").select(["id", "title", "body", "url", "created_at", "read_at"]).orderBy("created_at", "desc").orderBy("id", "desc").limit(LIMIT).execute());
+  const rows = await withUser(userId, (trx) => trx.selectFrom("notification").select(["id", "kind", "title", "body", "url", "created_at", "read_at"]).orderBy("created_at", "desc").orderBy("id", "desc").limit(LIMIT).execute());
   return { items: rows.map(({ created_at, read_at, ...row }) => ({ ...row, createdAt: created_at.toISOString(), isNew: read_at === null })) };
 }
 

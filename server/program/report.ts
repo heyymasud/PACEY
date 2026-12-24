@@ -3,6 +3,7 @@ import type { Transaction } from "kysely";
 import { withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import type { DB } from "../db/types";
+import { ACTIVE_STATUSES } from "../session/status";
 import { addDays } from "../time";
 
 export type WeeklyReportContent = { plannedSessions: number; plannedMin: number; rides: number; minutes: number; review: string; nextWeek: string; /** Peringatan keselamatan yang diabaikan minggu itu (EC-SAF-01); tidak ada di laporan sebelum Sprint 6. */ overrides?: number };
@@ -17,6 +18,11 @@ export async function saveWeeklyReport(trx: Transaction<DB>, userId: string, wee
 }
 
 export async function loadWeeklyReport(userId: string, weekStart: string) {
-  const row = await withUser(userId, (trx) => trx.selectFrom("weekly_report").select([dateText("week_start").as("weekStart"), "content", "source"]).where("week_start", "=", asDate(weekStart)).executeTakeFirst());
-  return row ?? null;
+  return withUser(userId, async (trx) => {
+    const row = await trx.selectFrom("weekly_report").select([dateText("week_start").as("weekStart"), "content", "source"]).where("week_start", "=", asDate(weekStart)).executeTakeFirst();
+    if (!row) return null;
+    const days = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "status"]).where("status", "in", [...ACTIVE_STATUSES, "terlewat"])
+      .where("date", ">=", asDate(weekStart)).where("date", "<=", asDate(addDays(weekStart, 6))).orderBy("date").orderBy("id").execute();
+    return { ...row, days };
+  });
 }

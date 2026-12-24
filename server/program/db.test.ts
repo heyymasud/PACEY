@@ -101,6 +101,9 @@ test("BR-NTF-01, UF-05: Minggu 19.00 → minggu depan + laporan + satu notifikas
   expect(await runWeeklyPlan(userId, { now: SUNDAY_EVENING, generate: answer(session(1, "endurance", 60)) })).toBe("tersusun");
   expect((await readWeeks()).map((w) => w.start)).toEqual([WEEK, "2026-12-28"]);
   expect(await loadWeeklyReport(userId, WEEK)).toMatchObject({ weekStart: WEEK, source: "ai", content: { rides: 1, minutes: 60, review: "Minggu lalu bagus.", nextWeek: "Minggu dari AI." } });
+  const days = (await loadWeeklyReport(userId, WEEK))?.days ?? [];
+  expect(days.map(({ date }) => date)).toEqual([...days.map(({ date }) => date)].sort());
+  expect(days.length > 0 && days.every(({ date }) => date >= WEEK && date < "2026-12-28")).toBe(true); // minggu depan tidak ikut
   expect(await runWeeklyPlan(userId, { now: SUNDAY_EVENING, generate: aiDown })).toBe("sudah_ada");
   expect(await withUser(userId, (trx) => trx.selectFrom("notification").select("kind").execute())).toEqual([{ kind: "laporan_mingguan" }]);
 });

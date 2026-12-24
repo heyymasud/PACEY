@@ -58,7 +58,7 @@ async function send(message: string, ai = fakeAi({ text: "Siap." }), { now = NOW
   await sendMessage(userId, chatSchema.parse({ message, ...input }), { emit: (event) => events.push(event), now, stream: ai.stream });
   return { events, text: events.flatMap((event) => (event.type === "token" ? [event.text] : [])).join(""), types: [...new Set(events.map(({ type }) => type))], card: events.flatMap((event) => (event.type === "card" ? [event.card] : []))[0] };
 }
-const sessions = () => withUser(userId, (trx) => trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "status", "duration_min"]).orderBy("id").execute());
+const sessions = () => withUser(userId, (trx) => trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "status", "duration_min", "blocks", "zone_target"]).orderBy("id").execute());
 const locked = async () => (await withUser(userId, (trx) => trx.selectFrom("athlete").select("locked_reason").executeTakeFirstOrThrow())).locked_reason;
 
 describe("S7-02 bendera merah", () => {
@@ -120,6 +120,10 @@ describe("S7-03 kartu usulan", () => {
     expect(types).toEqual(["token", "card", "done"]);
     expect(text).toContain("setelah kamu tekan Setuju");
     expect(card).toMatchObject({ kind: "geser", payload: { from: { date: "2026-12-23" }, to: { date: "2026-12-25", swapKind: "istirahat" } } });
+    // Kartu yang menunggu membawa isi sesi asalnya untuk gambarnya.
+    const planned = (await sessions()).find(({ id }) => id === idOf("23"));
+    expect(planned?.blocks).toBeDefined();
+    expect((await loadMessages(userId, { now: at(6) })).messages.at(-1)?.cards[0]?.plan).toEqual({ blocks: planned?.blocks, zoneTarget: planned?.zone_target });
     expect(await sessions()).toEqual(before);
     expect(await decideCard(userId, card?.id ?? "0", "accept", at(5))).toEqual({ status: "accepted", sessionId: idOf("23") });
     expect((await sessions()).find(({ id }) => id === idOf("23"))).toMatchObject({ date: "2026-12-25", status: "digeser" });
