@@ -6,7 +6,7 @@ type: test-report
 
 # Status penerimaan R0 (2026-12-24)
 
-Kode: working tree Sprint 8 di atas `bf8b6fd`. **33 dari 35 AC R0 lulus, 2 belum terbukti, 0 gagal.** AC berlabel R1 (CHT-04, GAM, EVT, ADM) di luar R0.
+Kode: `53f0669`, sudah di produksi. **33 dari 35 AC R0 lulus, 2 belum terbukti, 0 gagal.** AC berlabel R1 (CHT-04, GAM, EVT, ADM) di luar R0.
 
 Cara uji: **U** = Vitest; **S** = skenario HTTP ke build produksi lokal dengan AI asli dan intervals.icu tiruan.
 
@@ -50,7 +50,7 @@ Cara uji: **U** = Vitest; **S** = skenario HTTP ke build produksi lokal dengan A
 |---|---|---|
 | PRF-01 insight ≤20 menit | Belum terbukti | Sama dengan AC-DAT-02 |
 | PRF-02 Hari ini ≤3 detik | Lulus di lokal | Fast 4G + CPU 4×: 1,5 detik tanpa cache, 0,8 detik dengan cache; muatan pertama setelah server dinyalakan 2,9–3,0 detik. Produksi: `/masuk` menjawab dalam 0,09–0,15 detik; halaman Hari ini di HP belum diukur |
-| PRF-03 chat ≤5 detik | **Sebagian** | Produksi (Groq) 4 jawaban, selesai paling lama 1,7 detik. Saat jatuh ke cadangan Gemini: 3,2–7,6 detik sampai kata pertama; 2 dari 4 lewat batas |
+| PRF-03 chat ≤5 detik | **Sebagian** | Produksi (Groq) 5 jawaban, selesai paling lama 1,7 detik. Saat jatuh ke cadangan Gemini: 3,2–7,6 detik sampai kata pertama; 2 dari 4 lewat batas |
 | API-01 <90 request/hari | Belum bisa dinilai | Produksi: 59 (22 Des, tidak penuh), 79 (23 Des). Tujuh hari penuh 23–29 Des bisa dinilai **2026-12-30** |
 | MNT-01, 02 | Lulus | Angka T3 dari `config_value`; `prg.phase_weeks.bangun` belum berpengaruh (arsitektur § 3.3) |
 | SEC-01, 02 | **Sebagian** | Lihat S8-04: login SSH dengan kata sandi masih menyala (keputusan pemilik) |
