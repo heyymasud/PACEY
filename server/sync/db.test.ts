@@ -299,7 +299,7 @@ test("wellness saat app dibuka: maks 1×/30 menit", async () => {
   expect(await refreshWellnessOnOpen(boss, userId, NOW)).toBe(true);
 });
 
-test("FR-DAT-10: Sync sekarang, tekan kedua → SYNC_COOLDOWN, setelah 5 menit boleh lagi", async () => {
+test("FR-DAT-10: Sinkronkan sekarang, tekan kedua → SYNC_COOLDOWN, setelah 5 menit boleh lagi", async () => {
   expect(await requestManualSync(boss, userId, NOW)).toEqual({ queued: true });
   expect(sent.map((j) => j.name)).toEqual([JOBS.poll, JOBS.wellness]);
   expect(await requestManualSync(boss, userId, new Date(NOW.getTime() + 88_000))).toEqual({ queued: false, code: "SYNC_COOLDOWN", retryAfterS: 212 });

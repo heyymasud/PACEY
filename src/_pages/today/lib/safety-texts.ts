@@ -2,7 +2,7 @@ import type { SafetyAlert, Signal } from "@/entities/training-day";
 
 const SIGNAL_TEXTS: Record<Signal, string> = {
   kesegaran: "Kesegaranmu sangat rendah.",
-  hr_istirahat: "HR istirahatmu lebih tinggi dari biasanya, beberapa hari berturut.",
+  hr_istirahat: "Detak istirahatmu lebih tinggi dari biasanya, beberapa hari berturut.",
   tidur: "Tidurmu kurang, beberapa malam berturut.",
   ride_berat: "Sesi santai kemarin terasa sangat berat.",
   sakit: "Kamu sedang sakit atau baru saja sakit.",
@@ -11,7 +11,7 @@ const SIGNAL_TEXTS: Record<Signal, string> = {
 };
 export const signalSentences = (signals: SafetyAlert["signals"]) => signals.map((signal) => SIGNAL_TEXTS[signal]).join(" ");
 
-const DATA_NAMES: Partial<Record<Signal, string>> = { kesegaran: "Kesegaran", hr_istirahat: "HR istirahat", tidur: "tidur", ride_berat: "rasa ride kemarin" };
+const DATA_NAMES: Partial<Record<Signal, string>> = { kesegaran: "Kesegaran", hr_istirahat: "detak istirahat", tidur: "tidur", ride_berat: "rasa ride kemarin" };
 
 /** Data yang belum cukup tidak boleh terbaca "aman" (EC-DAT-07). null = semua tanda bisa dicek. */
 export function uncheckedText(signals: Signal[]): string | null {

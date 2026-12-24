@@ -50,7 +50,7 @@ async function readToday(userId: string, now: Date) {
   });
 }
 
-/** `pagi` = jam gowes −60 menit (sekalian zona); `ulang` = +2 jam, hanya bila tidur/HR istirahat belum masuk; `langsung` = app dibuka / Sync sekarang. */
+/** `pagi` = jam gowes −60 menit (sekalian zona); `ulang` = +2 jam, hanya bila tidur/HR istirahat belum masuk; `langsung` = app dibuka / Sinkronkan sekarang. */
 export type WellnessReason = "pagi" | "ulang" | "langsung";
 
 export async function fetchWellness(userId: string, reason: WellnessReason, now = new Date()): Promise<void> {

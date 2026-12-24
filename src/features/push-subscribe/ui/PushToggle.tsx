@@ -34,7 +34,7 @@ export function PushToggle({ hasGuide = false }: PushToggleProps) {
         <p className="flex flex-wrap items-center gap-x-3 text-base text-muted">Notifikasi aktif di perangkat ini.<Button variant="teks" onClick={disable.submit} pendingLabel={disable.pending && "Mematikan…"}>Matikan</Button></p>
       ) : (
         <Panel title="Notifikasi di perangkat ini">
-          {status === "mati" && <><p className="mb-3 max-w-prose text-lg">Dapat kabar begitu analisa ride-mu siap.</p><Button onClick={enable.submit} pendingLabel={enable.pending && "Menyalakan…"}>Nyalakan notifikasi</Button></>}
+          {status === "mati" && <><p className="mb-3 max-w-prose text-lg">Dapat kabar begitu ulasan ride-mu siap.</p><Button onClick={enable.submit} pendingLabel={enable.pending && "Menyalakan…"}>Nyalakan notifikasi</Button></>}
           {status === "pasang" && <p className="max-w-prose text-lg">Di iPhone, notifikasi hanya jalan kalau PACEY dibuka dari layar utama. Pasang dulu, lalu nyalakan dari menu Notifikasi di sana.</p>}
           {BLOCKED[status] && <p className="max-w-prose text-lg">{BLOCKED[status]}</p>}
         </Panel>

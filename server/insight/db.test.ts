@@ -54,7 +54,7 @@ test("FR-INS-01/02: kalimat bawaan langsung tampil, lalu diganti ulasan AI; satu
   expect(sent.map(({ name, data }) => [name, data.activityId, data.attempt])).toEqual([[JOBS.insight, id, 0]]);
   for (let i = 0; i < 2; i++) await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate: reply(answer("sebagian")), now: NOW });
   expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "ai_ok", text: { assessment: "Kamu gowes 60 menit." } });
-  expect(await notifications()).toEqual([{ kind: "analisa_ride", title: "Analisa ride-mu siap", url: `/insight/${id}` }]);
+  expect(await notifications()).toEqual([{ kind: "analisa_ride", title: "Ulasan ride-mu siap", url: `/insight/${id}` }]);
 });
 
 test("EC-INS-02: AI mati → notifikasi tetap dikirim, dicoba lagi 3 × 30 menit lalu 12 jam, lalu berhenti", async () => {

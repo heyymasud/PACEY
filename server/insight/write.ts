@@ -80,7 +80,7 @@ async function notifyOnce(userId: string, activityId: string, now: Date): Promis
     const url = insightUrl(activityId);
     const sent = await trx.selectFrom("notification").select("id").where("kind", "=", INSIGHT_NOTIFICATION).where("url", "=", url).executeTakeFirst();
     if (!ride || sent) return;
-    await trx.insertInto("notification").values({ user_id: userId, kind: INSIGHT_NOTIFICATION, title: "Analisa ride-mu siap", body: "Lihat hasilnya dan satu hal yang bisa diperbaiki.", url }).execute();
+    await trx.insertInto("notification").values({ user_id: userId, kind: INSIGHT_NOTIFICATION, title: "Ulasan ride-mu siap", body: "Lihat hasilnya dan satu hal yang bisa diperbaiki.", url }).execute();
   });
 }
 

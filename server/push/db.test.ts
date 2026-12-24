@@ -37,9 +37,9 @@ test("AC-NTF-01: perangkat baru mendapat notifikasi uji; daftar ulang tidak meng
 test("dua job selesai bersamaan → tiap notifikasi dikirim sekali per perangkat", async () => {
   await saveSubscription(userId, subscription());
   await saveSubscription(userId, subscription());
-  await notify("Analisa ride-mu siap");
+  await notify("Ulasan ride-mu siap");
   await Promise.all([sendPending(userId, { send }), sendPending(userId, { send })]);
-  expect(sent.filter(({ payload }) => payload.title === "Analisa ride-mu siap")).toHaveLength(2);
+  expect(sent.filter(({ payload }) => payload.title === "Ulasan ride-mu siap")).toHaveLength(2);
 });
 
 test("404/410 → langganan dihapus; galat lain dibiarkan; notifikasinya tetap ada di kotak", async () => {

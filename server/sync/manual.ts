@@ -8,7 +8,7 @@ import { enqueueForUser, JOBS } from "../jobs";
 
 export type ManualSyncResult = { queued: true } | { queued: false; code: "SYNC_COOLDOWN"; retryAfterS: number } | { queued: false; code: "SYNC_DAILY_LIMIT" };
 
-/** Sync sekarang (FR-DAT-10): jeda minimal antar tekan, tunduk batas lunak harian. */
+/** Sinkronkan sekarang (FR-DAT-10): jeda minimal antar tekan, tunduk batas lunak harian. */
 export async function requestManualSync(boss: PgBoss, userId: string, now = new Date()): Promise<ManualSyncResult> {
   const intervalS = await getNumberConfig("sync.manual_min_interval_s");
   const connection = await withUser(userId, (trx) => trx.selectFrom("connection").select("status").executeTakeFirst());

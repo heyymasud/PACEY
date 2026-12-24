@@ -12,7 +12,7 @@ export function BodyPanel({ body: { sleepH, restingHr, form }, uncheckedSignals 
   return (
     <section aria-label="Kondisi tubuh" className="well grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,34%)),1fr))] gap-x-6 gap-y-4 rounded-card px-5 py-4 [&>:nth-child(3)]:col-span-full">
       <DataField label="Tidur" value={sleepH === null ? null : sleepH.toLocaleString("id-ID")} unit="jam" />
-      <DataField label="HR istirahat" value={restingHr} unit="bpm" info={{ term: "Resting HR", text: "Detak jantung saat istirahat. Naik beberapa hari bisa jadi tanda belum pulih." }} />
+      <DataField label="Detak istirahat" value={restingHr} unit="bpm" info={{ term: "Resting HR", text: "Detak jantung saat istirahat. Naik beberapa hari bisa jadi tanda belum pulih." }} />
       <DataField
         label="Kesegaran"
         value={form && FRESHNESS_LABELS[form.label]}

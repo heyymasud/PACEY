@@ -44,7 +44,7 @@ export async function saveSubscription(userId: string, { endpoint, keys }: Subsc
       if (await trx.selectFrom("push_subscription").select("id").where("endpoint", "=", endpoint).executeTakeFirst()) return false;
       throw new SubscriptionTakenError();
     }
-    await trx.insertInto("notification").values({ user_id: userId, kind: "uji", title: "Notifikasi PACEY aktif", body: "Kabar analisa ride dan program barumu akan muncul di sini.", url: "/notifikasi" }).execute();
+    await trx.insertInto("notification").values({ user_id: userId, kind: "uji", title: "Notifikasi PACEY aktif", body: "Kabar ulasan ride dan program barumu akan muncul di sini.", url: "/notifikasi" }).execute();
     return true;
   });
 }
