@@ -36,7 +36,7 @@ export async function loadMetrics(userId: string, now = new Date()) {
       since,
       compliance: { percent: percent(followed, sessions.length), followed, total: sessions.length },
       helpful: { percent: percent(helpful, ratings.length), up: helpful, total: ratings.length },
-      fitness: start && end ? { start: Math.round(start.ctl), now: Math.round(end.ctl), days: fitness.length, maxRamp: findMaxRamp(fitness), rampLimit } : null,
+      fitness: start && end ? { start: round1(start.ctl), now: round1(end.ctl), days: fitness.length, maxRamp: findMaxRamp(fitness), rampLimit } : null,
       unsafe: ratings.filter(({ reason }) => reason === "tidak_aman").length,
     };
   });

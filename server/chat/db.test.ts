@@ -316,6 +316,13 @@ describe("S7-04 ingatan", () => {
     expect(await withUser(userId, (trx) => saveMemory(trx, userId, { category: "jadwal", content: "Kamis lembur" }, NOW, at(3)))).toBe(false);
   });
 
+  test("BR-SAF-03: ingatan tidak bisa dikoreksi menjadi gejala darurat", async () => {
+    await withUser(userId, (trx) => saveMemory(trx, userId, { category: "cedera", content: "Lutut kiri pegal" }, NOW, NOW));
+    const [memory] = (await loadMemories(userId)).memories;
+    await expect(correctMemory(userId, memory?.id ?? "0", "Nyeri dada saat gowes kemarin")).rejects.toThrow(/112 atau 119/);
+    expect((await loadMemories(userId)).memories).toMatchObject([{ content: "Lutut kiri pegal" }]);
+  });
+
   test("isi yang sama tidak dobel; milik orang lain tidak terlihat dan tidak bisa diubah", async () => {
     const save = () => withUser(userId, (trx) => saveMemory(trx, userId, { category: "preferensi", content: "Suka gowes pagi" }, NOW, NOW));
     expect([await save(), await save()]).toEqual([true, false]);
@@ -428,6 +435,6 @@ describe("S7-06 penilaian", () => {
       await trx.updateTable("session").set({ status: "terlewat" }).where("id", "=", idOf("22")).execute();
       await trx.insertInto("wellness").values([{ user_id: userId, date: "2026-12-21", ctl: "20" }, { user_id: userId, date: "2026-12-28", ctl: "24.5" }]).execute();
     });
-    expect(await loadMetrics(userId, new Date("2026-12-28T05:00:00Z"))).toMatchObject({ compliance: { percent: 0, followed: 0, total: 1 }, fitness: { start: 20, now: 25, maxRamp: 4.5 } });
+    expect(await loadMetrics(userId, new Date("2026-12-28T05:00:00Z"))).toMatchObject({ compliance: { percent: 0, followed: 0, total: 1 }, fitness: { start: 20, now: 24.5, maxRamp: 4.5 } });
   });
 });
