@@ -1,5 +1,5 @@
 import { formatShortDate, type TrendPoint } from "@/entities/training-day";
-import { InfoTip, Panel } from "@/shared/ui";
+import { Disclosure, InfoTip, Panel } from "@/shared/ui";
 import { CHART, type TrendValue, trendLine } from "../lib/trend-line";
 
 type Direction = "naik" | "turun" | "tetap";
@@ -27,13 +27,13 @@ function Trend({ label, term, text, unit = "", meanings, points }: TrendProps) {
   const [from, to] = [Math.round(first.value), Math.round(last.value)];
   const direction: Direction = to === from ? "tetap" : to > from ? "naik" : "turun";
   return (
-    <Panel>
+    <>
       <InfoTip label={label} term={term} heading="h3">{text}</InfoTip>
       <p className="mt-1 type-value">{to}{unit} <span className="text-lg text-muted">{direction === "tetap" ? "tetap" : `${direction} dari ${from}${unit}`}</span></p>
       <p className="mt-1 text-base">{meanings[direction]}</p>
       <Chart points={points} />
       <div className="mt-2 flex justify-between text-sm text-muted"><span>{formatShortDate(first.date)}</span><span>{formatShortDate(last.date)}</span></div>
-    </Panel>
+    </>
   );
 }
 
@@ -42,22 +42,21 @@ export function TrendPanel({ trend }: { trend: TrendPoint[] }) {
   // Tanpa Kesegaran di hari terakhir (CTL 0, AC-DAT-03) angka lama tidak ditampilkan seolah nilai sekarang.
   const freshness = trend.at(-1)?.formPct == null ? [] : trend.flatMap(({ date, formPct }) => (formPct === null ? [] : [{ date, value: formPct }]));
   return (
-    <section aria-labelledby="judul-tren">
-      <h2 id="judul-tren" className="mb-3 type-heading">Tren 6 minggu</h2>
+    <Panel title="Tren 6 minggu">
       {trend.length < 2 ? <p className="text-lg text-muted">Belum ada data. Tren muncul setelah beberapa hari data masuk dari intervals.icu.</p> : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:gap-x-8">
+        <>
           <Trend
             label="Kebugaran" term="CTL" text="Rata-rata beban latihan sekitar enam minggu. Naik pelan berarti badanmu makin siap."
             meanings={{ naik: "Badanmu makin terbiasa berlatih.", turun: "Latihanmu belakangan lebih ringan dari sebelumnya.", tetap: "Latihanmu seimbang dengan sebelumnya." }}
             points={trend.map(({ date, ctl }) => ({ date, value: ctl }))}
           />
-          <Trend
+          {freshness.length > 1 && <Disclosure label="Tren Kesegaran"><Trend
             label="Kesegaran" term="Form (TSB)" text="Selisih kebugaran dan kelelahan, dalam persen kebugaran." unit="%"
             meanings={{ naik: "Kelelahanmu berkurang.", turun: "Kelelahanmu bertambah.", tetap: "Kelelahanmu tidak banyak berubah." }}
             points={freshness}
-          />
-        </div>
+          /></Disclosure>}
+        </>
       )}
-    </section>
+    </Panel>
   );
 }

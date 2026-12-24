@@ -87,6 +87,8 @@ export type Today = {
   weather: WeatherView;
   weatherCard: WeatherCard | null;
   zoneCard: ZoneCard | null;
+  /** Jam sesi hari ini sudah selesai dan ride-nya belum masuk. `moveTo` = hari kosong terdekat minggu ini. */
+  afterRide: { moveTo: string | null } | null;
   rides: Ride[];
   connection: "belum" | "terhubung" | "terputus";
   lastSyncAt: string | null;

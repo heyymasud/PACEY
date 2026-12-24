@@ -15,6 +15,8 @@ type DecisionCardProps = {
   from: ReactNode;
   to: ReactNode;
   reason: string;
+  /** Larangan di atas usulannya: ikon di samping judul, lalu alasannya. */
+  warning?: { icon: ReactNode; detail: string | null };
   rejectLabel: string;
   /** Di dalam gelembung obrolan: tanpa kartu sendiri, "dari" dan "menjadi" sebagai dua baris. */
   rows?: { toLabel: string; fromPicture?: ReactNode; toPicture?: ReactNode; /** Barisnya sudah menjelaskan diri. */ isTitleHidden?: boolean };
@@ -37,7 +39,7 @@ function ChangeRow({ label, value, picture, isResult = false }: { label: string;
 }
 
 /** Satu usulan, dua tombol: program baru berubah setelah Setuju (BR-PRG-14, BR-WEA-03). */
-export function DecisionCard({ cardId, title, from, to, reason, rejectLabel, rows, takesFocus = false, onAccepted, onRejected, onInvalid }: DecisionCardProps) {
+export function DecisionCard({ cardId, title, from, to, reason, warning, rejectLabel, rows, takesFocus = false, onAccepted, onRejected, onInvalid }: DecisionCardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Kartu ini menggantikan formulir yang tadi terfokus.
   useEffect(() => { if (takesFocus && document.activeElement === document.body) titleRef.current?.focus(); }, [takesFocus]);
@@ -76,7 +78,11 @@ export function DecisionCard({ cardId, title, from, to, reason, rejectLabel, row
   );
   return (
     <section className="glass p-5">
-      <h2 ref={titleRef} tabIndex={-1} className="type-heading outline-none">{title}</h2>
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+        {warning?.icon}
+        <h2 ref={titleRef} tabIndex={-1} className="min-w-[min(100%,9rem)] flex-1 type-heading outline-none">{title}</h2>
+      </div>
+      {warning?.detail && <p className="mt-2 max-w-prose text-lg">{warning.detail}</p>}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-tight font-bold tracking-tight">
         <span className="text-muted">{from}</span>
         <ArrowRight role="img" aria-label="menjadi" size={28} className="shrink-0" />

@@ -16,6 +16,7 @@ import { readAlert, readEvaluation } from "../safety";
 import { toKmh } from "../insight/facts";
 import { MISSED_CAUSE } from "../session/apply";
 import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
+import { readAfterRide } from "../session/after-ride";
 import { oldestValidCard } from "../session/context";
 import { readWeatherCard } from "../session/weather-card";
 import { readZoneCard } from "../session/zone-card";
@@ -108,6 +109,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       week,
       pause: pause ?? null,
       ...(await readWeather(trx, week?.sessions ?? [], forecast, { date, timezone, now, isStopped: week === null })),
+      afterRide: await readAfterRide(trx, week?.sessions.find((session) => session.date === date), { date, timezone, now }),
       zoneCard: locked ? null : await readZoneCard(trx, await oldestValidCard(now)),
       alert,
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */

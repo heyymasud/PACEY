@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { moveSession } from "@/features/move-session";
 import { useSubmit } from "@/shared/lib";
 import { Button, ChoiceField, Panel, StatusBanner } from "@/shared/ui";
-import { moveSession, requestReplacement } from "../api/session-api";
+import { requestReplacement } from "../api/session-api";
 import { describeMove } from "../lib/texts";
 import type { ReplaceCard, ReplaceReason, SessionDetail } from "../model/types";
 import { ProposalCard } from "./ProposalCard";

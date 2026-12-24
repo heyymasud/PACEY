@@ -4,7 +4,7 @@ import { AssessmentBadge } from "@/entities/assessment";
 import { formatShortDate, HrChart, type Ride, SESSION_LABELS } from "@/entities/training-day";
 import { insightPath } from "@/shared/config";
 import { formatTime } from "@/shared/lib";
-import { DataField, Panel } from "@/shared/ui";
+import { DataField, Disclosure, Panel } from "@/shared/ui";
 
 const formatKm = (km: number) => km.toLocaleString("id-ID");
 const describe = ({ minutes, km, load }: Ride) =>
@@ -28,14 +28,14 @@ function LatestRide({ ride }: { ride: Ride }) {
   );
 }
 
-/** Ride terakhir ditonjolkan, sisanya baris ringkas; semua membuka insight-nya (FR-DSB-02). */
+/** Ride terakhir ditonjolkan, sisanya baris ringkas di dalam lipatan; semua membuka insight-nya (FR-DSB-02). */
 export function RideList({ rides }: { rides: Ride[] }) {
   const [latest, ...older] = rides;
   return (
     <Panel title="Ride terakhir">
       {latest ? <LatestRide ride={latest} /> : <p className="text-lg text-muted">Belum ada ride yang tercatat.</p>}
       {older.length > 0 && (
-        <ul className="-mx-5 mt-3 -mb-4 border-t border-rule">
+        <Disclosure label={`${older.length} ride sebelumnya`}><ul className="-mx-5 -mb-4 border-t border-rule">
           {older.map((ride) => (
             <li key={ride.id} className="border-rule not-first:border-t">
               <Link href={insightPath(ride.id)} className="group flex min-h-14 items-center gap-3 rounded-control px-5 py-2.5 focus-visible:-outline-offset-4">
@@ -50,7 +50,7 @@ export function RideList({ rides }: { rides: Ride[] }) {
               </Link>
             </li>
           ))}
-        </ul>
+        </ul></Disclosure>
       )}
     </Panel>
   );

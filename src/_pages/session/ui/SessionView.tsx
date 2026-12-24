@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { formatLongDate, formatRideWindow, SESSION_LABELS, SessionDial, SessionEffort } from "@/entities/training-day";
 import { WeatherPanel, WeatherVerdict } from "@/entities/weather";
-import { WeatherDecision } from "@/features/decide-card";
+import { cardWarning, WeatherDecision } from "@/features/decide-card";
 import { ROUTES, sessionPath } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
 import { BackLink, Badge, Columns, LoadFailure, StaleNotice, TITLE_CLASS } from "@/shared/ui";
@@ -30,13 +30,14 @@ function SessionContent({ detail, onChanged, onSwapped }: SessionContentProps) {
   const forecast = session.status === "selesai" ? null : weather;
   const level = forecast?.available ? forecast.level : null;
   const isWarning = level === "hati_hati" || level === "tunda";
-  /** Jam mulai sudah lewat: tidak ada putusan, jadi sarannya di panel harus tetap di atas. */
+  /** Sesi sedang berjalan: tidak ada putusan, jadi sarannya di panel harus tetap di atas. */
   const isTipUrgent = forecast?.available && !level && forecast.tip !== null;
-  const verdict = forecast && <WeatherVerdict weather={forecast} />;
-  const weatherPanel = forecast && <WeatherPanel weather={forecast} hasVerdict />;
+  const warning = cardWarning(weatherCard, forecast, session.date);
+  const verdict = forecast && !warning && <WeatherVerdict weather={forecast} />;
+  const weatherPanel = forecast && <WeatherPanel weather={forecast} />;
   return (
     <>
-      {weatherCard && <WeatherDecision card={weatherCard} onDecided={onChanged} />}
+      {weatherCard && <WeatherDecision card={weatherCard} warning={warning} onDecided={onChanged} />}
       <Columns
         start={<>
           {isWarning && verdict}

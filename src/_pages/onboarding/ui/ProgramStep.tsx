@@ -49,7 +49,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
             <SessionEffort session={first} hrEstimated={today.hrEstimated} hasFeel />
           </section>
         )}
-        <WeekPlan week={today.week} today={today.date} title="Kenapa programmu begini" />
+        <Panel title="Kenapa programmu begini"><WeekPlan week={today.week} today={today.date} /></Panel>
         <Button variant="utama" onClick={onNext}>Lanjut</Button>
       </div>
     );

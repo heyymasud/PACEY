@@ -17,7 +17,7 @@ export function SessionDial({ session }: { session: Pick<Session, "durationMin" 
   const arcs = dialArcs(session);
   const isRest = arcs.length === 0;
   return (
-    <div role="img" aria-label={isRest ? "Istirahat" : `${session.durationMin} menit`} className="relative mx-auto aspect-square w-50 max-w-full lg:in-data-wide:w-64">
+    <div role="img" aria-label={isRest ? "Istirahat" : `${session.durationMin} menit`} className="relative mx-auto aspect-square w-50 max-w-full [@media(max-height:47.5rem)]:w-44 lg:in-data-wide:w-64">
       <div className="surface absolute inset-0 !rounded-full" />
       <div className="well absolute inset-[4%] rounded-full" />
       <div className="surface absolute inset-[24%] !rounded-full" />

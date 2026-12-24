@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { describeSession, type SafetyAlert } from "@/entities/training-day";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, StatusBanner } from "@/shared/ui";
+import { Button, INLINE_LINK_CLASS, StatusBanner } from "@/shared/ui";
 import { overrideSafety } from "../api/actions";
 import { signalSentences } from "../lib/safety-texts";
 
@@ -22,7 +22,7 @@ function OverrideButton({ alertId, isRest, onOverridden }: { alertId: string; is
 }
 
 const Emergency = () => (
-  <p className="mt-2">Nyeri dada, pingsan, atau sesak yang tidak biasa? Hentikan latihan dan hubungi {Object.entries(EXTERNAL_URLS.emergency).map(([number, href], i) => <Fragment key={number}>{i > 0 && " atau "}<a href={href} className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline">{number}</a></Fragment>)}.</p>
+  <p className="mt-2">Nyeri dada, pingsan, atau sesak yang tidak biasa? Hentikan latihan dan hubungi {Object.entries(EXTERNAL_URLS.emergency).map(([number, href], i) => <Fragment key={number}>{i > 0 && " atau "}<a href={href} className={`${INLINE_LINK_CLASS} font-semibold`}>{number}</a></Fragment>)}.</p>
 );
 
 /** Peringatan dari mesin aturan, tidak pernah dari AI: tandanya, lalu perubahan sesinya (FR-SAF-01/02/07). */

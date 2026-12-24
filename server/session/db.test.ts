@@ -8,6 +8,7 @@ import { saveSection } from "../profile";
 import { SESSION_LIBRARY, type SessionKind } from "../rules/program";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
 import { moveSession } from "./move";
+import { readAfterRide } from "./after-ride";
 import { decideCard, expireCards } from "./cards";
 import { requestReplacement as requestWith } from "./replace";
 
@@ -79,6 +80,28 @@ test("BR-PRG-07: minggu lain, hari lewat, sesi lewat, dan hari yang sudah ada ri
   await expect(moveSession(userId, idOf("21"), "2026-12-25", NOW)).rejects.toBeInstanceOf(SessionStateError);
   await withUser(userId, (trx) => trx.insertInto("activity").values({ user_id: userId, intervals_id: "r", start_at: NOW, date_local: "2026-12-22", type: "Ride", is_cycling: true, moving_time_s: 3600 }).execute());
   await expect(moveSession(userId, idOf("25"), "2026-12-22", NOW)).rejects.toThrow("sudah ada ride");
+});
+
+test("setelah jam ride: tawaran tampil begitu sesinya selesai, dan harinya selalu kosong serta lolos aturan geser", async () => {
+  const offer = (day: string, time: string, status = "terjadwal") => withUser(userId, async (trx) => {
+    const session = (await trx.selectFrom("session").select(["id", "kind", "duration_min"]).where("id", "=", idOf(day)).executeTakeFirstOrThrow());
+    return readAfterRide(trx, { id: session.id, kind: session.kind, status, durationMin: session.duration_min, rideTime: null }, { date: `2026-12-${day}`, timezone: "Asia/Jakarta", now: new Date(`2026-12-${day}T${time}:00+07:00`) });
+  });
+  expect(await offer("22", "06:30")).toBeNull(); // 05.30 + 60 menit
+  expect(await offer("22", "06:31")).toEqual({ moveTo: "2026-12-27" }); // Minggu "tidak bisa", tetapi satu-satunya hari kosong (BR-PRG-07)
+  expect(await offer("22", "06:31", "selesai")).toBeNull();
+  expect(await offer("21", "20:00")).toBeNull(); // istirahat
+  await withUser(userId, (trx) => trx.updateTable("session").set({ kind: "istirahat", category: "istirahat", duration_min: 0 }).where("id", "in", [idOf("23"), idOf("25")]).execute());
+  expect(await offer("22", "20:00")).toEqual({ moveTo: "2026-12-27" }); // Rabu dan Jumat menempel Tempo Kamis
+  await withUser(userId, (trx) => trx.updateTable("session").set({ kind: "endurance", zone_target: 2, category: "santai" }).where("id", "=", idOf("24")).execute());
+  expect(await offer("22", "20:00")).toEqual({ moveTo: "2026-12-23" });
+  const setRest = (days: string[], replaces: string | null) => withUser(userId, (trx) => trx.updateTable("session").set({ replaces_session_id: replaces }).where("id", "in", days.map(idOf)).execute());
+  await setRest(["23", "25"], idOf("21")); // istirahat pilihan pengguna atau keselamatan
+  expect(await offer("22", "20:00")).toEqual({ moveTo: "2026-12-27" });
+  await setRest(["23", "25"], null);
+  await moveSession(userId, idOf("22"), "2026-12-23", new Date("2026-12-22T20:00:00+07:00"));
+  await withUser(userId, (trx) => trx.insertInto("activity").values({ user_id: userId, intervals_id: "r24", start_at: NOW, date_local: "2026-12-24", type: "Ride", is_cycling: true, moving_time_s: 3600 }).execute());
+  expect(await offer("24", "20:00")).toBeNull(); // ride-nya sudah masuk
 });
 
 test("isolasi: sesi dan kartu pengguna lain tidak ditemukan", async () => {

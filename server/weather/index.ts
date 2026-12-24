@@ -99,7 +99,7 @@ type RidePlan = { date: string; startMin: number; durationMin: number; timezone:
 export const weatherAt = (forecast: Forecast, { date, startMin, durationMin, timezone }: RidePlan) =>
   readRideWeather(forecast.slots, forecast.hours, atLocalTime(date, startMin, timezone).getTime(), durationMin);
 
-/** Cuaca siap tampil (FR-WEA-01/02). `level` null = jam gowesnya sudah lewat, jadi tidak ada yang perlu diputuskan. */
+/** Cuaca siap tampil (FR-WEA-01/02). `level` null = jam mulainya sudah lewat, jadi tidak ada yang perlu diputuskan; `tip` ikut hilang setelah sesinya mestinya selesai. */
 export async function viewWeather(forecast: Forecast | "tanpa_kelurahan" | null, ride: RidePlan, now: Date) {
   const rideTime = formatTimeOfDay(ride.startMin);
   if (forecast === "tanpa_kelurahan") return { available: false as const, rideTime, missing: "kelurahan" as const };
@@ -108,6 +108,7 @@ export async function viewWeather(forecast: Forecast | "tanpa_kelurahan" | null,
   const { tempC, heatIndexC, windKmh, desc, aqi } = weather;
   const problems = findProblems(weather, await loadThresholds());
   const isPast = atLocalTime(ride.date, ride.startMin, ride.timezone) < now;
-  return { available: true as const, rideTime, tempC, heatIndexC, windKmh, desc, aqi, level: isPast ? null : levelFor(problems), tip: tipFor(problems, desc) };
+  const isOver = atLocalTime(ride.date, ride.startMin + ride.durationMin, ride.timezone) < now;
+  return { available: true as const, rideTime, tempC, heatIndexC, windKmh, desc, aqi, level: isPast ? null : levelFor(problems), tip: isOver ? null : tipFor(problems, desc) };
 }
 export type WeatherView = Awaited<ReturnType<typeof viewWeather>>;
