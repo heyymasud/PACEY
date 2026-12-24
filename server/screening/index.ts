@@ -1,5 +1,5 @@
 // Skrining, kunci program, dan izin dokter (FR-ONB-06, BR-PRG-12, EC-SAF-02; arsitektur § 6.3).
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import { advanceOnboarding, SCREENING_STEP } from "../profile/onboarding";
 import { evaluateScreening, SCREENING_VERSION, type ScreeningAnswers } from "../rules/screening";
@@ -27,7 +27,7 @@ export async function submitScreening(userId: string, answers: ScreeningAnswers,
 export async function confirmDoctorClearance(userId: string, now = new Date()): Promise<void> {
   await withUser(userId, async (trx) => {
     // Urutan kunci baris sama dengan submitScreening: skrining baru yang bersamaan tidak ikut terbuka tanpa tercatat.
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const latest = trx.selectFrom("screening").select("id").where("result", "=", "berisiko").orderBy("id", "desc").limit(1);
     await trx.updateTable("screening").set({ doctor_cleared_at: now }).where("id", "=", latest).where("doctor_cleared_at", "is", null).execute();
     await trx.updateTable("safety_alert").set({ resolved_at: now }).where("level", "=", "merah").where("resolved_at", "is", null).execute();

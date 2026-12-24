@@ -3,7 +3,7 @@ import type { Transaction } from "kysely";
 import { AiUnavailableError, generateJson, type GenerateJson } from "../ai/client";
 import { draftWeek, type ProgramFacts, type WeekDraft } from "../ai/program";
 import { loadProgramConfig } from "../config/program";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { asDate } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
@@ -93,7 +93,7 @@ export async function planWeek(userId: string, weekStart: string, options: PlanO
   const week = await composeWeek(userId, facts, constraints, aiTimeoutMs, generate);
 
   return withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const blocked = blockedOutcome(await readState(trx, userId, weekStart, prepared.today), replan);
     if (blocked) return blocked;
     await saveWeek(trx, userId, weekStart, { ...prepared, facts }, constraints, week);

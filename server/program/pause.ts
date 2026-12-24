@@ -1,7 +1,7 @@
 // Mode jeda (FR-PRG-09, BR-PRG-08): sesi dibatalkan, minggu program tidak maju, lalu lanjut dengan beban diturunkan.
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { closeOpenSessions } from "../session/apply";
@@ -31,7 +31,7 @@ export const startPause = (userId: string, reason: PauseReason, now = new Date()
 
 /** true = baru dilanjutkan; pemanggil menyusun ulang sisa minggunya. */
 export async function applyResume(trx: Transaction<DB>, now: Date): Promise<boolean> {
-  await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+  await lockAthlete(trx);
   const ended = await trx.updateTable("pause").set({ ended_at: now }).where("ended_at", "is", null).returning("id").executeTakeFirst();
   if (ended) await trx.updateTable("action_card").set({ status: "expired" }).where("status", "=", "pending").where("kind", "=", "lanjut").execute();
   return ended !== undefined;

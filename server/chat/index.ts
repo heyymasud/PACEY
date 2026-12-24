@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { buildTools, CHAT_SYSTEM_PROMPT, toolSchemas, wrapData } from "../ai/chat-prompt";
 import { AiInvalidOutputError, AiLimitError, AiUnavailableError, type ChatAnswer, type StreamChat, streamChat } from "../ai/client";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { RideNotFoundError } from "../insight";
 import { logger } from "../logger";
 import { saveMemory } from "../memory";
@@ -148,7 +148,7 @@ async function stopForRedFlag(userId: string, input: ChatInput, now: Date, emit:
   const flag = detectRedFlag(input.message, await loadRedFlagTerms());
   if (flag === "jelas") {
     await withUser(userId, async (trx) => {
-      await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+      await lockAthlete(trx);
       await trx.insertInto("chat_message").values({ user_id: userId, role: "user", content: input.message, kind: "bendera_merah", created_at: now }).execute();
       await lockForRedFlag(trx, userId, [CHAT_SIGNAL], now);
     });

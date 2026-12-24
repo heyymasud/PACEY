@@ -3,7 +3,7 @@ import type { Transaction } from "kysely";
 import { z } from "zod";
 import type { InsightDraft } from "../ai/insight-check";
 import { assessDay, isSoFar, markInsightPending } from "../assessment";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
@@ -75,7 +75,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
 /** Rasa ride 1 tap; label sesinya dihitung ulang dan ulasannya ditulis ulang. */
 export async function saveRpe(userId: string, activityId: string, rpe: Rpe): Promise<void> {
   await withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const ride = await trx.selectFrom("activity").select(["session_id", "rpe"]).where("id", "=", activityId).where("is_cycling", "=", true).executeTakeFirst();
     if (!ride) throw new RideNotFoundError();
     if (ride.rpe === rpe) return; // tap ulang: ulasan yang sudah jadi tidak dibuang

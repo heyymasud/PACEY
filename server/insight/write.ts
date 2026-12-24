@@ -5,7 +5,7 @@ import { draftInsight } from "../ai/insight";
 import type { InsightDraft } from "../ai/insight-check";
 import { buildInsightPrompt } from "../ai/insight-prompt";
 import { getNumberConfig } from "../config";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { enqueueForUser, JOBS } from "../jobs";
 import { logger } from "../logger";
 import type { InsightFacts } from "../rules/insight";
@@ -52,7 +52,7 @@ async function draft(userId: string, facts: InsightFacts, generate: GenerateJson
 async function saveDraft(userId: string, activityId: string, written: InsightDraft, facts: InsightFacts): Promise<boolean> {
   const model = await getModel("insight");
   return withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const current = await readInsightFacts(trx, activityId);
     if (!current || buildInsightPrompt(current.facts) !== buildInsightPrompt(facts)) return false;
     await trx.updateTable("insight").set({ status: "ai_ok", sections: JSON.stringify(written), model, updated_at: new Date() }).where("activity_id", "=", activityId).execute();
@@ -75,7 +75,7 @@ async function write(userId: string, activityId: string, generate: GenerateJson)
 async function notifyOnce(userId: string, activityId: string, now: Date): Promise<void> {
   const oldest = new Date(now.getTime() - (await getNumberConfig("ins.notify_max_age_days")) * DAY_MS);
   await withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const ride = await trx.selectFrom("activity").select("id").where("id", "=", activityId).where("is_cycling", "=", true).where("start_at", ">=", oldest).executeTakeFirst();
     const url = insightUrl(activityId);
     const sent = await trx.selectFrom("notification").select("id").where("kind", "=", INSIGHT_NOTIFICATION).where("url", "=", url).executeTakeFirst();

@@ -1,7 +1,7 @@
 // Job harian per pengguna: pagi, cuaca malam, pengingat tidak aktif (arsitektur § 5; FR-PRG-08, FR-WEA-04, BR-NTF-02). Kalimatnya template, tanpa AI.
 import { sql, type Transaction } from "kysely";
 import { getNumberConfig } from "../config";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
@@ -16,8 +16,6 @@ import { type ForecastOptions, loadUserForecast, readRideStart } from "../weathe
 import { settleMissed } from "./missed";
 
 export type NoticeKind = "pagi" | "malam" | "keselamatan" | "tidak_aktif";
-
-const lockAthlete = (trx: Transaction<DB>) => trx.selectFrom("athlete").select("user_id").forUpdate().execute();
 
 async function wasSent(trx: Transaction<DB>, kind: NoticeKind, since: string, timezone: string): Promise<boolean> {
   const row = await trx.selectFrom("notification").select("id").where("kind", "=", kind).where(sql<Date>`(created_at at time zone ${timezone})::date`, ">=", asDate(since)).limit(1).executeTakeFirst();

@@ -2,7 +2,7 @@
 import type { Selectable, Transaction } from "kysely";
 import { z } from "zod";
 import { getConfig } from "../config";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
 import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling";
 
@@ -95,7 +95,7 @@ export async function saveFuelStock(userId: string, itemIds: string[]): Promise<
   await withUser(userId, async (trx) => {
     const known = ids.length === 0 ? [] : await trx.selectFrom("fuel_item").select("id").where("id", "in", ids).execute();
     if (known.length !== ids.length) throw new UnknownFuelItemError();
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     await trx.deleteFrom("fuel_stock").where("user_id", "=", userId).$if(ids.length > 0, (qb) => qb.where("fuel_item_id", "not in", ids)).execute();
     if (ids.length > 0) await trx.insertInto("fuel_stock").values(ids.map((id) => ({ user_id: userId, fuel_item_id: id }))).onConflict((oc) => oc.doNothing()).execute();
   });

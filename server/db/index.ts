@@ -10,7 +10,7 @@ export function requireEnv(name: string): string {
 }
 
 function createPool(urlEnv: string): pg.Pool {
-  const pool = new pg.Pool({ connectionString: requireEnv(urlEnv), max: 5 });
+  const pool = new pg.Pool({ connectionString: requireEnv(urlEnv), max: 5, connectionTimeoutMillis: 10_000 });
   // Tanpa listener, koneksi idle yang putus (mis. DB restart) menjadi uncaught exception dan mematikan proses.
   pool.on("error", (err) => logger.error({ err, urlEnv }, "koneksi DB idle putus"));
   return pool;
@@ -21,6 +21,7 @@ function createDb(urlEnv: string): Kysely<DB> {
 }
 
 let rlsDb: Kysely<DB> | undefined;
+let userDb: Kysely<DB> | undefined;
 let systemDb: Kysely<DB> | undefined;
 let ownerPool: pg.Pool | undefined;
 
@@ -42,15 +43,22 @@ export function getOwnerPool(): pg.Pool {
   return ownerPool;
 }
 
-/** Jalankan fn dalam transaksi dengan app.user_id terpasang, sehingga RLS membatasi ke baris pengguna itu. */
+/** Kunci baris atlet: perubahan program, penilaian, dan ingatan satu pengguna berjalan berurutan. Jangan memanggil jaringan selama terkunci. */
+export const lockAthlete = (trx: Transaction<DB>) => trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+
+/**
+ * Jalankan fn dalam transaksi dengan app.user_id terpasang, sehingga RLS membatasi ke baris pengguna itu.
+ * Pool-nya terpisah dari getRlsDb(): fn yang membaca config_value tidak ikut menunggu koneksi yang dipegang transaksi lain. Jangan bersarang.
+ */
 export function withUser<T>(userId: string, fn: (trx: Transaction<DB>) => Promise<T>): Promise<T> {
-  return getRlsDb().transaction().execute(async (trx) => {
+  userDb ??= createDb("DATABASE_RLS_URL");
+  return userDb.transaction().execute(async (trx) => {
     await sql`select set_config('app.user_id', ${userId}, true)`.execute(trx);
     return fn(trx);
   });
 }
 
 export async function closeDb(): Promise<void> {
-  await Promise.all([rlsDb?.destroy(), systemDb?.destroy(), ownerPool?.end()]);
-  rlsDb = systemDb = ownerPool = undefined;
+  await Promise.all([rlsDb?.destroy(), userDb?.destroy(), systemDb?.destroy(), ownerPool?.end()]);
+  rlsDb = userDb = systemDb = ownerPool = undefined;
 }

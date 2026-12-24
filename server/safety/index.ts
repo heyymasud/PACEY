@@ -1,7 +1,7 @@
 // Peringatan keselamatan harian: data tubuh → mesin aturan → baris safety_alert → sesi hari ini (arsitektur § 3.3d, § 6.3; FR-SAF-01/02/07).
 import type { Transaction } from "kysely";
 import { getNumberConfig } from "../config";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
@@ -115,7 +115,7 @@ export async function applySafety(trx: Transaction<DB>, userId: string, date: st
 /** "Tetap jalankan sesi asli" (FR-SAF-07, BR-SAF-04). */
 export async function overrideAlert(userId: string, alertId: string, now = new Date()): Promise<void> {
   await withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const alert = await trx.selectFrom("safety_alert").select(["level", "overridden", dateText("date").as("date")]).where("id", "=", alertId).executeTakeFirst();
     if (!alert) throw new SessionNotFoundError();
     if (alert.level === "merah") throw new RuleViolationError([{ rule: "BR-SAF-04", message: "Bendera merah tidak bisa diabaikan." }]);
