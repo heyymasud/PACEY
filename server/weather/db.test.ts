@@ -1,7 +1,7 @@
 // Butuh DB termigrasi; sumber cuaca dipalsukan.
 import { afterAll, expect, test } from "vitest";
 import { closeDb, getRlsDb } from "../db";
-import { loadForecast } from "./index";
+import { loadForecast, viewWeather } from "./index";
 import { clearForecasts, fakeSlots, fakeWeather, pickWilayah } from "./test-forecast";
 
 const NOW = new Date("2026-12-22T22:00:00Z");
@@ -53,4 +53,12 @@ test("AQI mati → prakiraan tetap ada tanpa AQI; jawaban BMKG yang tidak dikena
   expect(await loadForecast(await use(3), { now: NOW, ...fakeWeather({ slots: fakeSlots("2026-12-22T21:00:00Z", 1), aqi: "mati", place: 44 }) })).toMatchObject({ hours: [] });
   expect(await loadForecast(await use(4), { now: NOW, ...fakeWeather({ slots: [{ datetime: "besok" }], place: 45 }) })).toBeNull();
   expect(await getRlsDb().selectFrom("weather_snapshot").select("adm4_code").where("adm4_code", "=", codes.at(-1) ?? "").executeTakeFirst()).toBeUndefined();
+});
+
+test("putusan cuaca hanya ada sebelum jam gowes; sarannya tetap", async () => {
+  const forecast = { slots: [{ at: "2026-12-24T09:00:00Z", tempC: 25, humidity: 80, windKmh: 6, rain: "lebat" as const, desc: "Hujan Sedang" }], hours: [] };
+  const ride = { date: "2026-12-24", startMin: 16 * 60, durationMin: 40, timezone: "Asia/Jakarta" };
+  const tip = "Hujan sedang: tunda sampai reda.";
+  expect(await viewWeather(forecast, ride, new Date("2026-12-24T09:00:00Z"))).toMatchObject({ level: "tunda", tip });
+  expect(await viewWeather(forecast, ride, new Date("2026-12-24T09:01:00Z"))).toMatchObject({ level: null, tip });
 });

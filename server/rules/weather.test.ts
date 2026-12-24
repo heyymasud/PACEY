@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findProblems, heatIndexC, nearestHeatIndex, proposeForWeather, readRideWeather, type RideWeather, type Slot, type WeatherOptions } from "./weather";
+import { findProblems, heatIndexC, levelFor, nearestHeatIndex, proposeForWeather, readRideWeather, type RideWeather, type Slot, tipFor, type WeatherOptions } from "./weather";
 
 const thresholds = { hotC: 32, dangerC: 39, aqiReduce: 151, aqiStop: 201 };
 const clear: RideWeather = { tempC: 26, heatIndexC: 27, windKmh: 5, rain: "tidak", desc: "Berawan", aqi: 60 };
@@ -41,6 +41,16 @@ test("BR-WEA-01: batas panas dan AQI inklusif, yang paling gawat dulu", () => {
   expect([at({ heatIndexC: 31 }), at({ heatIndexC: 32 }), at({ heatIndexC: 39 })]).toEqual([[], ["panas"], ["panas_bahaya"]]);
   expect([at({ aqi: 150 }), at({ aqi: 151 }), at({ aqi: 200 }), at({ aqi: 201 }), at({ aqi: null })]).toEqual([[], ["udara_sedang"], ["udara_sedang"], ["udara_buruk"], []]);
   expect(at({ rain: "petir", heatIndexC: 40, aqi: 160 })).toEqual(["petir", "panas_bahaya", "udara_sedang"]);
+});
+
+test("putusan mengikuti masalah terberat", () => {
+  expect([levelFor([]), levelFor(["hujan_ringan"]), levelFor(["panas"]), levelFor(["udara_buruk", "hujan_ringan"]), levelFor(["petir"])]).toEqual(["aman", "hati_hati", "hati_hati", "tunda", "tunda"]);
+});
+
+test("saran hujan memakai kata BMKG, bukan selalu deras", () => {
+  expect(tipFor(["hujan_lebat"], "Hujan Sedang")).toBe("Hujan sedang: tunda sampai reda.");
+  expect(tipFor(["hujan_lebat"], "Hujan Lebat")).toBe("Hujan lebat: tunda sampai reda.");
+  expect(tipFor([], "Berawan")).toBeNull();
 });
 
 describe("BR-WEA-02: urutan usulan", () => {

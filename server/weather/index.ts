@@ -5,7 +5,7 @@ import { getConfig } from "../config";
 import { getRlsDb, withUser } from "../db";
 import type { DB } from "../db/types";
 import { logger } from "../logger";
-import { type AqiHour, findProblems, readRideWeather, type Slot, type Thresholds, tipFor } from "../rules/weather";
+import { type AqiHour, findProblems, levelFor, readRideWeather, type Slot, type Thresholds, tipFor } from "../rules/weather";
 import { atLocalTime, formatTimeOfDay, parseTimeOfDay } from "../time";
 import { fetchAirQuality } from "./air-quality";
 import { fetchForecast } from "./bmkg";
@@ -99,13 +99,15 @@ type RidePlan = { date: string; startMin: number; durationMin: number; timezone:
 export const weatherAt = (forecast: Forecast, { date, startMin, durationMin, timezone }: RidePlan) =>
   readRideWeather(forecast.slots, forecast.hours, atLocalTime(date, startMin, timezone).getTime(), durationMin);
 
-/** Cuaca siap tampil (FR-WEA-01/02). */
-export async function viewWeather(forecast: Forecast | "tanpa_kelurahan" | null, ride: RidePlan) {
+/** Cuaca siap tampil (FR-WEA-01/02). `level` null = jam gowesnya sudah lewat, jadi tidak ada yang perlu diputuskan. */
+export async function viewWeather(forecast: Forecast | "tanpa_kelurahan" | null, ride: RidePlan, now: Date) {
   const rideTime = formatTimeOfDay(ride.startMin);
   if (forecast === "tanpa_kelurahan") return { available: false as const, rideTime, missing: "kelurahan" as const };
   const weather = forecast && weatherAt(forecast, ride);
   if (!weather) return { available: false as const, rideTime, missing: "prakiraan" as const };
   const { tempC, heatIndexC, windKmh, desc, aqi } = weather;
-  return { available: true as const, rideTime, tempC, heatIndexC, windKmh, desc, aqi, tip: tipFor(findProblems(weather, await loadThresholds())) };
+  const problems = findProblems(weather, await loadThresholds());
+  const isPast = atLocalTime(ride.date, ride.startMin, ride.timezone) < now;
+  return { available: true as const, rideTime, tempC, heatIndexC, windKmh, desc, aqi, level: isPast ? null : levelFor(problems), tip: tipFor(problems, desc) };
 }
 export type WeatherView = Awaited<ReturnType<typeof viewWeather>>;

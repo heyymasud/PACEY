@@ -57,6 +57,10 @@ export function readRideWeather(slots: Slot[], hours: AqiHour[], startMs: number
 const MOVE: Problem[] = ["petir", "hujan_lebat", "panas_bahaya", "udara_buruk"];
 const EASE: Problem[] = ["panas", "udara_sedang"];
 
+/** Putusan cuaca di dekat sesi: `tunda` = masalah yang memindahkan sesi (BR-WEA-01), bukan izin dari kondisi badan. */
+export type WeatherLevel = "aman" | "hati_hati" | "tunda";
+export const levelFor = ([worst]: Problem[]): WeatherLevel => (!worst ? "aman" : MOVE.includes(worst) ? "tunda" : "hati_hati");
+
 /** Urut dari yang paling gawat (BR-WEA-01). */
 export function findProblems({ rain, heatIndexC: heat, aqi }: RideWeather, { hotC, dangerC, aqiReduce, aqiStop }: Thresholds): Problem[] {
   const found: [boolean, Problem][] = [
@@ -116,7 +120,7 @@ export function proposeForWeather({ session, startMin, weather, times, days, thr
 }
 
 const HEADLINES: Record<Problem, string> = {
-  petir: "Petir", hujan_lebat: "Hujan deras", panas_bahaya: "Panas berbahaya", udara_buruk: "Udara sangat tidak sehat", panas: "Panas", udara_sedang: "Udara tidak sehat", hujan_ringan: "Hujan ringan",
+  petir: "Petir", hujan_lebat: "Hujan", panas_bahaya: "Panas berbahaya", udara_buruk: "Udara sangat tidak sehat", panas: "Panas", udara_sedang: "Udara tidak sehat", hujan_ringan: "Hujan ringan",
 };
 export const headline = (problem: Problem, when: string) => `${HEADLINES[problem]} di jam gowes ${when}`;
 
@@ -128,13 +132,17 @@ const REASONS: Record<WeatherChange["type"], string> = {
 };
 export const explainChange = ({ type }: WeatherChange) => REASONS[type];
 
-const TIPS: Partial<Record<Problem, string>> = {
+const TIPS: Record<Exclude<Problem, "hujan_lebat">, string> = {
   hujan_ringan: "Hujan ringan: nyalakan lampu, rem lebih awal, dan hindari garis cat jalan yang licin.",
   panas: "Panas: kayuh lebih pelan, dan berteduh bila pusing.",
   udara_sedang: "Udara tidak sehat: kayuh lebih pelan dan jangan berlama-lama.",
   udara_buruk: "Udara sangat tidak sehat: sebaiknya tidak gowes di luar.",
   petir: "Ada petir: jangan gowes di luar selama badai.",
-  hujan_lebat: "Hujan deras: tunda sampai reda.",
   panas_bahaya: "Panas berbahaya: jangan gowes di jam ini.",
 };
-export const tipFor = (problems: Problem[]): string | null => (problems[0] ? TIPS[problems[0]] ?? null : null);
+
+/** Problem urut dari yang paling gawat. Kelompok lebat juga berisi "Hujan Sedang", jadi sarannya memakai kata BMKG sendiri. */
+export function tipFor([worst]: Problem[], desc: string): string | null {
+  if (!worst) return null;
+  return worst === "hujan_lebat" ? `${desc.charAt(0).toUpperCase()}${desc.slice(1).toLowerCase()}: tunda sampai reda.` : TIPS[worst];
+}

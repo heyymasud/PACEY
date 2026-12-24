@@ -20,7 +20,7 @@ export async function loadSession(userId: string, sessionId: string, now = new D
     const isRide = session.kind !== "istirahat";
     const { timezone } = await trx.selectFrom("athlete").select("timezone").executeTakeFirstOrThrow();
     const startMin = await readRideStart(trx, session.rideTime);
-    const weather = isRide ? await viewWeather(forecast, { date: session.date, startMin, durationMin: session.durationMin, timezone }) : null;
+    const weather = isRide ? await viewWeather(forecast, { date: session.date, startMin, durationMin: session.durationMin, timezone }, now) : null;
     return {
       session, hrEstimated: zones.estimated,
       fueling: isRide ? await readSessionFueling(trx, { ...session, startMin, heatIndexC: weather?.available ? weather.heatIndexC : null }) : null,

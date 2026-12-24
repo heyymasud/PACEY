@@ -79,7 +79,7 @@ async function readWeather(trx: Transaction<DB>, sessions: SessionView[], foreca
   // Dibaca lewat tanggal, bukan dari minggu yang tampil: Minggu malam, "besok" sudah minggu berikutnya.
   const open = isStopped ? [] : await trx.selectFrom("session").select("id").where("status", "in", OPEN_STATUSES).where("date", ">=", asDate(date)).where("date", "<=", asDate(addDays(date, 1))).execute();
   return {
-    weather: await viewWeather(forecast, { date, startMin: await readRideStart(trx, today?.rideTime ?? null), durationMin: today?.durationMin ?? DEFAULT_RIDE_MIN, timezone }),
+    weather: await viewWeather(forecast, { date, startMin: await readRideStart(trx, today?.rideTime ?? null), durationMin: today?.durationMin ?? DEFAULT_RIDE_MIN, timezone }, now),
     weatherCard: await readWeatherCard(trx, open.map(({ id }) => id), now),
   };
 }

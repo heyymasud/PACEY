@@ -20,7 +20,7 @@ export function describeChange(change: WeatherChange, session: Sized): string {
 
 function weatherSentence(part: WeatherPart, session: Sized): string | null {
   if (!part) return null;
-  const text = part.proposal ? `Usulan: ${describeChange(part.proposal, session)}. Buka untuk memutuskan.` : tipFor(part.problems) ?? `Cuaca: ${part.weather.desc.toLowerCase()}, ${part.weather.tempC}°C.`;
+  const text = part.proposal ? `Usulan: ${describeChange(part.proposal, session)}. Buka untuk memutuskan.` : tipFor(part.problems, part.weather.desc) ?? `Cuaca: ${part.weather.desc.toLowerCase()}, ${part.weather.tempC}°C.`;
   return `${text}${part.weather.aqi === null ? " Kualitas udara belum tersedia." : ""} Sumber: BMKG.`; // atribusi di setiap tampilan prakiraan (FR-WEA-05)
 }
 

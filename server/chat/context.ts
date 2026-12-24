@@ -108,7 +108,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
     const open = program.rows.filter((row) => row.date >= today && row.status !== "selesai" && row.kind !== "istirahat");
     const weatherOn = async (date: string) => {
       const session = open.find((row) => row.date === date);
-      const seen = await viewWeather(forecast, { date, startMin: await readRideStart(trx, null), durationMin: session?.duration_min ?? DEFAULT_RIDE_MIN, timezone });
+      const seen = await viewWeather(forecast, { date, startMin: await readRideStart(trx, null), durationMin: session?.duration_min ?? DEFAULT_RIDE_MIN, timezone }, now);
       return seen.available ? { jam: seen.rideTime, suhu_c: seen.tempC, terasa_c: seen.heatIndexC, cuaca: seen.desc, aqi: seen.aqi } : null;
     };
     const items = await loadFuelItemsIn(trx);

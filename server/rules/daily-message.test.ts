@@ -34,3 +34,8 @@ test("malam: tidak menyebut aman bila kualitas udara tidak terbaca", () => {
   expect(eveningMessage(tempo, "05:30", clear).title).toBe("Cuaca besok aman");
   expect(eveningMessage(tempo, "05:30", { ...clear, weather: { ...sky, aqi: null } })).toMatchObject({ title: "Sesi dan cuaca besok", body: expect.stringContaining("Kualitas udara belum tersedia.") });
 });
+
+test("hujan sedang tidak disebut deras, di judul maupun isinya", () => {
+  const rainy = { weather: { ...sky, rain: "lebat" as const, desc: "Hujan Sedang" }, problems: ["hujan_lebat" as const], proposal: null };
+  expect(eveningMessage(tempo, "05:30", rainy)).toMatchObject({ title: "Hujan di jam gowes besok", body: expect.stringContaining("Hujan sedang: tunda sampai reda.") });
+});
