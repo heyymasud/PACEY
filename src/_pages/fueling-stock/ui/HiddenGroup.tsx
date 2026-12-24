@@ -1,3 +1,4 @@
+import { EyeOff } from "lucide-react";
 import { useState } from "react";
 import type { FuelItem } from "@/entities/fuel-item";
 import { Button } from "@/shared/ui";
@@ -10,10 +11,10 @@ type HiddenGroupProps = { items: FuelItem[]; searching: boolean; open: boolean; 
 export function HiddenGroup({ items, searching, open, onToggle, onShow }: HiddenGroupProps) {
   const [asking, setAsking] = useState<string | null>(null);
   return (
-    <Collapsible title="Disembunyikan" note={`${items.length} ${searching ? "cocok" : "item tidak dipakai di rencana"}`} open={open} onToggle={onToggle}>
-      <ul className="border border-rule bg-field">
+    <Collapsible title="Disembunyikan" icon={EyeOff} note={`${items.length} ${searching ? "cocok" : "item tidak dipakai di rencana"}`} open={open} onToggle={onToggle}>
+      <ul className="surface">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-rule px-4 py-2.5 not-first:border-t">
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-rule px-5 py-3 not-first:border-t">
             <span className="min-w-0 wrap-anywhere">
               <span className="block text-lg leading-tight font-semibold">{item.name}</span>
               <span className="mt-0.5 block text-base text-muted">{hiddenReason(item)}</span>

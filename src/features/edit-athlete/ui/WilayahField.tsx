@@ -41,10 +41,10 @@ export function WilayahField({ value, onChange, error }: { value: Wilayah | null
 
   if (value) {
     return (
-      <div ref={wrapperRef} className="flex flex-wrap items-center justify-between gap-x-4 border border-rule bg-field px-4 py-3">
+      <div ref={wrapperRef} className="flex flex-wrap items-center justify-between gap-x-4 well rounded-control px-4 py-3">
         <p className="min-w-0 wrap-anywhere">
-          <span className="block text-xs font-semibold tracking-wider text-muted uppercase">Kelurahan</span>
-          <span className="block font-data text-2xl font-semibold">{value.kelurahan}</span>
+          <span className="block text-sm font-medium text-muted">Kelurahan</span>
+          <span className="block type-heading">{value.kelurahan}</span>
           <span className="block text-base text-muted">{value.kecamatan}, {value.kabkota}</span>
         </p>
         <Button variant="teks" onClick={() => onChange(null)}>Ganti kelurahan</Button>

@@ -16,6 +16,12 @@ test("muat ulang: halaman lama tetap, yang terbaru diganti, pesan sementara hila
   expect(idsOf(mergeLatest(null, page([])))).toEqual([]);
 });
 
+test("terlalu banyak pesan baru sejak terakhir dimuat: tidak menyambung dengan celah", () => {
+  const merged = mergeLatest(page([message("8"), message("9")], false), page([message("40"), message("41")], true));
+  expect(idsOf(merged)).toEqual(["40", "41"]);
+  expect(merged.hasMore).toBe(true);
+});
+
 test("kartu di halaman lama ikut berubah setelah diputuskan", () => {
   const decided = setCardStatus(page([message("1", { cards: [card, { ...card, id: "10" }] }), message("2")]), "9", "accepted");
   expect(decided.messages[0]?.cards.map(({ status }) => status)).toEqual(["accepted", "pending"]);

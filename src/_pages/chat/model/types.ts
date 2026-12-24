@@ -1,11 +1,11 @@
-import type { SessionKind, SessionShape } from "@/entities/training-day";
+import type { Session, SessionKind, SessionShape } from "@/entities/training-day";
 import type { Rating } from "@/features/rate-coach";
 
 type CardStatus = "pending" | "accepted" | "rejected" | "invalid" | "expired";
 /** Kartu usulan yang bisa muncul di chat (FR-CHT-03). */
-export type ChatCard = { id: string; status: CardStatus } & (
+export type ChatCard = { id: string; status: CardStatus; /** Isi sesi asal, untuk gambarnya; hanya selama usulannya menunggu. */ plan?: Pick<Session, "blocks" | "zoneTarget"> } & (
   | { kind: "geser"; payload: { sessionId: string; from: SessionShape & { date: string }; to: { date: string; swapKind: SessionKind | null } } }
-  | { kind: "ganti"; payload: { sessionId: string; from: SessionShape & { date?: string }; to: SessionShape & { explanation: string } } }
+  | { kind: "ganti"; payload: { sessionId: string; from: SessionShape & { date?: string }; to: Pick<Session, "kind" | "durationMin" | "blocks" | "zoneTarget"> & { explanation: string } } }
   | { kind: "jeda" | "lanjut"; payload: object }
 );
 export type RideContext = { id: string; date: string };

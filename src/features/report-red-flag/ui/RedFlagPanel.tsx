@@ -22,8 +22,8 @@ export function RedFlagPanel({ takesFocus = false }: { takesFocus?: boolean }) {
         <ul className="my-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3">
           {NUMBERS.map(({ number, name }) => (
             <li key={number}>
-              <a href={EXTERNAL_URLS.emergency[number]} aria-label={`Telepon ${number}, ${name.toLowerCase()}`} className="flex min-h-20 flex-col items-center justify-center border-2 border-ground bg-ground px-3 py-2 text-ink hover:underline active:translate-y-px">
-                <span className="flex items-center gap-2 font-data text-4xl leading-none font-bold"><Phone aria-hidden size={26} />{number}</span>
+              <a href={EXTERNAL_URLS.emergency[number]} aria-label={`Telepon ${number}, ${name.toLowerCase()}`} className="key flex min-h-24 flex-col items-center justify-center rounded-control px-3 py-2 hover:underline active:translate-y-px">
+                <span className="flex items-center gap-2 text-4xl leading-none font-extrabold tracking-tight"><Phone aria-hidden size={26} />{number}</span>
                 <span className="mt-1 text-base font-semibold">{name}</span>
               </a>
             </li>

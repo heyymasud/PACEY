@@ -9,7 +9,7 @@ export const componentGalleryMetadata = { title: "Komponen — PACEY" };
 function Example({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-10 flex flex-col gap-4">
-      <h2 className="font-data text-3xl font-semibold">{title}</h2>
+      <h2 className="text-2xl leading-tight font-bold tracking-tight">{title}</h2>
       {children}
     </section>
   );
@@ -20,11 +20,11 @@ export function ComponentGalleryPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <>
-      <h1 className="font-data text-[min(3rem,15vw)] leading-none wrap-anywhere font-bold tracking-tight">Komponen</h1>
+      <h1 className="text-[min(2.25rem,10vw)] leading-tight font-extrabold tracking-tight wrap-anywhere">Komponen</h1>
       <p className="mt-2 max-w-prose text-lg text-muted">Contoh komponen dasar dengan data karangan.</p>
 
       <Example title="Field data">
-        <div className="grid pr-px pb-px sm:grid-cols-2">
+        <div className="well grid gap-4 rounded-card px-5 py-4 sm:grid-cols-2">
           <DataField label="Kebugaran" value="42" info={{ term: "CTL", text: "Rata-rata beban latihanmu sekitar 42 hari terakhir. Makin tinggi, makin terbiasa tubuhmu dengan latihan." }} />
           <DataField label="Kesegaran" value="-12" unit="%" info={{ term: "Form %", text: "Selisih kebugaran dan kelelahan. Minus berarti tubuhmu masih menyerap latihan." }} />
           <DataField label="HR istirahat" value="54" unit="bpm" />
@@ -33,9 +33,9 @@ export function ComponentGalleryPage() {
       </Example>
 
       <Example title="Panel">
-        <div>
+        <div className="flex flex-col gap-5">
           <Panel title="Endurance 90 menit"><p>Jaga napas tetap ringan. Kalau masih bisa ngobrol, kamu di zona yang benar.</p></Panel>
-          <Panel><p>Panel berikutnya berbagi satu garis dengan panel di atasnya.</p></Panel>
+          <Panel><p>Jarak antar kartu diatur pembungkusnya.</p></Panel>
         </div>
       </Example>
 
@@ -51,6 +51,7 @@ export function ComponentGalleryPage() {
       <Example title="Banner status">
         <StatusBanner tone="info" title="Hubungkan intervals.icu" action={<Button>Hubungkan</Button>}>Ride barumu belum bisa masuk sebelum akunnya terhubung.</StatusBanner>
         <StatusBanner tone="perhatian" title="Perhatian">HR istirahatmu naik dua hari berturut. Sesi hari ini dibuat lebih ringan.</StatusBanner>
+        <StatusBanner tone="terkunci" title="Program dikunci dulu">Konsultasikan ke dokter sebelum mulai latihan.</StatusBanner>
         <StatusBanner tone="istirahat" title="Istirahat">Tubuhmu belum pulih. Hari ini tidak ada sesi.</StatusBanner>
         <StatusBanner tone="bahaya" title="Bendera merah" action={<Button>Lihat nomor darurat</Button>}>Berhenti berlatih dan hubungi dokter.</StatusBanner>
         <StatusBanner tone="galat" title="Gagal memuat">Periksa koneksi lalu coba lagi.</StatusBanner>

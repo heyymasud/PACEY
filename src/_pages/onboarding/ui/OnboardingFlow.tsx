@@ -53,7 +53,7 @@ function Flow({ settings, stale, refresh }: FlowProps) {
     <WelcomeStep key={1} {...plain} />,
     <ConnectStep key={2} {...plain} connection={settings.connection} onChanged={refresh} />,
     <DeviceForm key={3} {...form} initial={settings.device} deviceHint={settings.connection.deviceHint} />,
-    <ProfileForm key={4} {...form} initial={settings.profile} />,
+    <ProfileForm key={4} isPaged {...form} initial={settings.profile} />,
     <ScreeningStep key={5} settings={settings} clearance={clearance} refresh={refresh} onNext={() => goTo(step + 1)} />,
     <GoalsForm key={6} {...form} initial={settings.goals} />,
     <ScheduleForm key={7} {...form} initial={settings.schedule} />,
@@ -83,7 +83,7 @@ export function OnboardingFlow() {
     <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
       <div className="h-2 bg-rule" />
       <div className="mt-10 h-12 w-3/4 bg-rule" />
-      <div className="h-40 border border-rule bg-field" />
+      <div className="h-40 surface" />
     </div>
   );
 }

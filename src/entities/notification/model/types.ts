@@ -1,1 +1,1 @@
-export type NotificationItem = { id: string; title: string; body: string; url: string | null; createdAt: string; isNew: boolean };
+export type NotificationItem = { id: string; /** `kind` di server/notification; yang tidak dikenal tetap ditampilkan. */ kind: string; title: string; body: string; url: string | null; createdAt: string; isNew: boolean };

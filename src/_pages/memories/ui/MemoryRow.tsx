@@ -36,7 +36,7 @@ function DeleteConfirm({ memory: { id }, onDone, onCancel }: EditorProps) {
     await onDone("Ingatan dihapus. Coach tidak akan memakainya lagi.");
   });
   return (
-    <div className="mt-3 border-2 border-ink p-3">
+    <div className="well mt-3 rounded-control p-4">
       <p ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Hapus ingatan ini?</p>
       <p className="mt-1 text-base">Coach tidak akan memakainya lagi. {FORGET_NOTE}</p>
       {message && <p role="alert" className="mt-2 text-danger">{message}</p>}
@@ -47,17 +47,22 @@ function DeleteConfirm({ memory: { id }, onDone, onCancel }: EditorProps) {
 
 /** Satu ingatan: lihat, koreksi, atau hapus di tempat (FR-CHT-05). */
 export function MemoryRow({ memory, onDone }: { memory: Memory; onDone: (message: string) => Promise<void> }) {
-  const [mode, setMode] = useState<"koreksi" | "hapus" | null>(null);
+  const [mode, setMode] = useState<"pilih" | "koreksi" | "hapus" | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
   const editor = { memory, onDone, onCancel: () => { setMode(null); rowRef.current?.focus(); } };
   return (
-    <li ref={rowRef} tabIndex={-1} className="border-t border-rule px-4 py-3 outline-none">
-      <p className="max-w-prose text-lg">{memory.content}</p>
-      <p className="text-base text-muted">{dayMonth.format(new Date(memory.updatedAt))}</p>
-      {mode === null && (
-        <div className="flex gap-5">
-          <Button variant="teks" onClick={() => setMode("koreksi")} aria-label={`Koreksi: ${memory.content}`}>Koreksi</Button>
-          <Button variant="teks" onClick={() => setMode("hapus")} aria-label={`Hapus: ${memory.content}`}>Hapus</Button>
+    <li ref={rowRef} tabIndex={-1} className="border-t border-rule px-5 py-3 outline-none">
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <div className="min-w-[min(100%,10rem)] flex-1 wrap-anywhere">
+          <p className="max-w-prose text-lg">{memory.content}</p>
+          <p className="text-base text-muted">{dayMonth.format(new Date(memory.updatedAt))}</p>
+        </div>
+        {(mode === null || mode === "pilih") && <Button variant="teks" className="shrink-0" aria-expanded={mode === "pilih"} aria-label={`${mode ? "Tutup" : "Ubah"}: ${memory.content}`} onClick={() => setMode(mode ? null : "pilih")}>{mode ? "Tutup" : "Ubah"}</Button>}
+      </div>
+      {mode === "pilih" && (
+        <div className="mt-2 flex flex-wrap gap-3 pb-1">
+          <Button onClick={() => setMode("koreksi")} aria-label={`Koreksi: ${memory.content}`}>Koreksi</Button>
+          <Button onClick={() => setMode("hapus")} aria-label={`Hapus: ${memory.content}`}>Hapus</Button>
         </div>
       )}
       {mode === "koreksi" && <CorrectForm {...editor} />}

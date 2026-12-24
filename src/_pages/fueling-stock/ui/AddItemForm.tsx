@@ -31,7 +31,7 @@ export function AddItemForm({ needs, onAdded }: { needs: string[]; onAdded: () =
 
   return (
     <section className="flex flex-col items-start gap-4">
-      <h2 className="font-data text-2xl font-semibold">Tidak ada di daftar?</h2>
+      <h2 className="type-heading">Tidak ada di daftar?</h2>
       <Button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Tutup" : "Tambah item sendiri"}</Button>
       <p role="status" className="text-base font-semibold empty:hidden">{added}</p>
       {open && (

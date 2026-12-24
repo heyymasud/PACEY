@@ -6,11 +6,11 @@ export const todayMetadata = { title: "Hari ini — PACEY" };
 
 export function TodayPage() {
   return (
-    <>
+    <div data-wide>
       <h1 tabIndex={-1} className={`outline-none ${TITLE_CLASS}`}>Hari ini</h1>
       <Suspense>
         <TodayView />
       </Suspense>
-    </>
+    </div>
   );
 }

@@ -7,7 +7,7 @@ export function InstallStep({ pending, submit, message }: SubmitState) {
   return (
     <div className="flex flex-col gap-6">
       <InstallGuide />
-      <PushToggle variant="biasa" hasGuide />
+      <PushToggle hasGuide />
       <form onSubmit={submit}><FormActions submitLabel="Selesai" pending={pending} message={message} /></form>
     </div>
   );

@@ -26,6 +26,8 @@ export type Week = {
   recovery: boolean;
   explanation: string;
   sessions: Session[];
+  /** Tanpa istirahat; sesi terlewat yang dibuat ulang di hari lain dihitung sekali. */
+  sessionCount: { done: number; total: number };
   /** unratedRides = ride tanpa beban (tanpa HR), belum masuk `done`. */
   load: { done: number; planned: number; unratedRides: number };
 };
@@ -57,8 +59,12 @@ export type WeatherCard = {
 };
 
 export type TrendPoint = { date: string; ctl: number; formPct: number | null };
+/** Rekaman detak satu ride; null di `perMinute` = menit tanpa detak. `limits` = batas atas tiap zona. */
+export type RideHr = { perMinute: (number | null)[]; limits: number[]; avgBpm: number | null; maxBpm: number | null };
 /** label null = ride bebas, atau harinya belum selesai dan waktunya belum terpenuhi. */
-export type Ride = { id: string; label: "sesuai" | "sebagian" | "belum_sesuai" | null; date: string; minutes: number; km: number | null; load: number | null };
+export type Ride = { id: string; label: "sesuai" | "sebagian" | "belum_sesuai" | null; date: string; minutes: number; km: number | null; load: number | null;
+  /** null = ride bebas. */
+  kind: SessionKind | null; startTime: string; kmh: number | null; /** Hanya ride terakhir. */ hr: RideHr | null };
 
 type HrSettings = { maxHr: number; zone2Max: number };
 /** Usulan zona HR dari HR maksimum baru di ride tanggal `date`. */

@@ -1,20 +1,34 @@
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
+import { formatDayNumber, SessionBars } from "@/entities/training-day";
 import { DecisionCard } from "@/features/decide-card";
 import { describeCard, describeOutcome } from "../lib/card-texts";
 import type { ChatCard } from "../model/types";
+
+type Rows = { from?: string; to?: string; fromPicture?: ReactNode; toPicture?: ReactNode; toLabel: string; isTitleHidden?: boolean };
+
+/** Baris "Dari" dan tujuannya, bergambar bila isi sesinya diketahui. */
+function describeRows(card: ChatCard): Rows {
+  if (card.kind !== "geser" && card.kind !== "ganti") return { toLabel: "Menjadi" };
+  const { from } = card.payload;
+  const fromPicture = card.plan && <SessionBars session={{ ...card.plan, durationMin: from.durationMin }} />;
+  if (card.kind === "ganti") return { toLabel: "Menjadi", fromPicture, toPicture: <SessionBars session={card.payload.to} /> };
+  return { toLabel: "Pindah ke", from: formatDayNumber(card.payload.from.date), to: formatDayNumber(card.payload.to.date), fromPicture, toPicture: fromPicture, isTitleHidden: true };
+}
 
 /** Usulan coach; setelah diputuskan tinggal satu baris hasilnya, yang menerima fokus dari tombol yang hilang. */
 export function ProposalCard({ card, onDecided }: { card: ChatCard; onDecided: (status: ChatCard["status"]) => Promise<void> }) {
   const ref = useRef<HTMLDivElement>(null);
   const finish = async (status: ChatCard["status"]) => {
     await onDecided(status);
-    ref.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true }); // pengguna mungkin sudah mengetik
   };
+  const { from, to, ...rows } = describeRows(card);
+  const texts = describeCard(card);
   return (
-    <div ref={ref} tabIndex={-1} className="mt-3 outline-none">
+    <div ref={ref} tabIndex={-1} className="outline-none">
       {card.status === "pending"
-        ? <DecisionCard cardId={card.id} {...describeCard(card)} rejectLabel="Tolak" onAccepted={() => finish("accepted")} onRejected={() => finish("rejected")} onInvalid={() => finish("invalid")} />
-        : <p className="border-l border-rule pl-3 text-lg font-semibold">{describeOutcome(card)}</p>}
+        ? <DecisionCard cardId={card.id} {...texts} from={from ?? texts.from} to={to ?? texts.to} rows={rows} rejectLabel="Tolak" onAccepted={() => finish("accepted")} onRejected={() => finish("rejected")} onInvalid={() => finish("invalid")} />
+        : <p className="well rounded-control px-4 py-3 text-base font-semibold">{describeOutcome(card)}</p>}
     </div>
   );
 }

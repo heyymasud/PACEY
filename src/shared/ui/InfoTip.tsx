@@ -19,7 +19,7 @@ export function InfoTip({ label, term, heading: Label = "span", children }: { la
           aria-label={`Apa itu ${label}?`}
           className="-my-3 flex size-11 shrink-0 items-center justify-center text-muted hover:text-ink"
         >
-          <span aria-hidden className="flex size-5 items-center justify-center border border-current text-xs font-semibold">?</span>
+          <span aria-hidden className="flex size-5 items-center justify-center rounded-full border border-current text-xs font-semibold">?</span>
         </button>
       </div>
       <p id={panelId} hidden={!open} className="mt-2 max-w-prose border-t border-rule pt-2 text-base text-ink">

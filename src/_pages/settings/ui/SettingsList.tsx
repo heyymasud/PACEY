@@ -8,19 +8,17 @@ import { DoctorClearance } from "@/features/doctor-clearance";
 import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
 import { PauseForm, ResumeButton } from "@/features/pause-program";
 import { disablePush } from "@/features/push-subscribe";
+import { THEME_LABELS, ThemeChoice, useTheme } from "@/features/switch-theme";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, ChoiceField, LINK_CLASS, LoadError, StaleNotice, StatusBanner } from "@/shared/ui";
+import { Button, LINK_CLASS, LoadError, StaleNotice, StatusBanner } from "@/shared/ui";
 import { CONNECTION_SUMMARY, deviceSummary, goalsSummary, pauseSummary, profileSummary, scheduleSummary } from "../lib/summaries";
-import { SettingsRow } from "./SettingsRow";
+import { SettingsGroup, SettingsLink, SettingsRow } from "./SettingsRow";
 
 const NEXT_WEEK = "Tersimpan. Berlaku mulai program minggu depan; minggu ini tidak berubah."; // BR-PRG-13
-const LATER = { help: "Menyusul", disabled: true };
-const LANGUAGES = [{ value: "id", label: "Indonesia" }, { value: "en", label: "English", ...LATER }];
-const TONES = [{ value: "santai", label: "Santai" }, { value: "formal", label: "Formal", ...LATER }, { value: "tegas", label: "Tegas", ...LATER }];
 
-type RowId = keyof SectionData | "pause" | "connection" | "language" | "tone";
+type RowId = keyof SectionData | "pause" | "connection" | "theme";
 
 function SignOut() {
   const { pending, submit, message } = useSubmit(async () => {
@@ -39,13 +37,14 @@ function SignOut() {
 
 export function SettingsList() {
   const { settings, error, stale, refresh, retry } = useSettings();
+  const theme = useTheme();
   const rowsRef = useRef<HTMLDivElement>(null);
   const [openRow, setOpenRow] = useState<RowId | null>(null);
   const [saved, setSaved] = useState<{ row: RowId; message: string } | null>(null);
 
   if (!settings) {
     if (error) return <LoadError message={error} onRetry={retry} />;
-    return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
+    return <div role="status" aria-label="Memuat" className="h-96 surface" />;
   }
 
   const row = (id: RowId) => ({
@@ -77,27 +76,27 @@ export function SettingsList() {
     <div className="flex flex-col gap-6">
       {stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
       {settings.locked && <DoctorClearance onCleared={async () => { if (await refresh()) rowsRef.current?.focus(); }} />}
-      <div ref={rowsRef} tabIndex={-1} className="outline-none">
-        <SettingsRow title="Jadwal" summary={scheduleSummary(settings.schedule)} {...row("schedule")}><ScheduleForm initial={settings.schedule} {...form("schedule", NEXT_WEEK)} /></SettingsRow>
-        {!settings.locked && (
-          <SettingsRow title="Jeda program" summary={pauseSummary(settings.pausedSince)} {...row("pause")}>
-            {settings.pausedSince ? <ResumeButton onResumed={closePause("Program dilanjutkan. Sisa minggu ini sedang disusun.")} /> : <PauseForm onPaused={closePause("Program dijeda. Istirahat saja dulu.")} />}
-          </SettingsRow>
-        )}
-        <SettingsRow title="Target" summary={goalsSummary(settings.goals)} {...row("goals")}><GoalsForm initial={settings.goals} {...form("goals", NEXT_WEEK)} /></SettingsRow>
-        <SettingsRow title="Profil" summary={profileSummary(settings.profile)} {...row("profile")}><ProfileForm initial={settings.profile} {...form("profile", NEXT_WEEK)} /></SettingsRow>
-        <SettingsRow title="Perangkat" summary={deviceSummary(settings.device)} {...row("device")}><DeviceForm initial={settings.device} deviceHint={settings.connection.deviceHint} {...form("device", "Tersimpan.")} /></SettingsRow>
-        <section className="border border-t-0 border-rule bg-field px-4 py-3">
-          <h2 className="font-data text-2xl leading-tight font-semibold">Stok fueling</h2>
-          <Link href={ROUTES.fuelStock} className={LINK_CLASS}>Atur makanan untuk saat ride</Link>
-        </section>
-        <section className="border border-t-0 border-rule bg-field px-4 py-3">
-          <h2 className="font-data text-2xl leading-tight font-semibold">Ringkasan</h2>
-          <Link href={ROUTES.metrics} className={LINK_CLASS}>Lihat hasil latihan bersama PACEY</Link>
-        </section>
-        <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></SettingsRow>
-        <SettingsRow title="Bahasa" summary="Indonesia" {...row("language")}><ChoiceField legend="Bahasa" options={LANGUAGES} value={[settings.language]} onChange={() => undefined} /></SettingsRow>
-        <SettingsRow title="Nada coach" summary="Santai" {...row("tone")}><ChoiceField legend="Nada coach" options={TONES} value={[settings.tone]} onChange={() => undefined} /></SettingsRow>
+      <div ref={rowsRef} tabIndex={-1} className="flex flex-col gap-5 outline-none">
+        <SettingsGroup title="Latihan">
+          <SettingsRow title="Jadwal" summary={scheduleSummary(settings.schedule)} {...row("schedule")}><ScheduleForm initial={settings.schedule} {...form("schedule", NEXT_WEEK)} /></SettingsRow>
+          <SettingsRow title="Target" summary={goalsSummary(settings.goals)} {...row("goals")}><GoalsForm initial={settings.goals} {...form("goals", NEXT_WEEK)} /></SettingsRow>
+          {!settings.locked && (
+            <SettingsRow title="Jeda program" summary={pauseSummary(settings.pausedSince)} {...row("pause")}>
+              {settings.pausedSince ? <ResumeButton onResumed={closePause("Program dilanjutkan. Sisa minggu ini sedang disusun.")} /> : <PauseForm onPaused={closePause("Program dijeda. Istirahat saja dulu.")} />}
+            </SettingsRow>
+          )}
+          <SettingsLink href={ROUTES.fuelStock} title="Stok fueling" summary="Makanan dan minuman untuk saat ride" />
+          <SettingsLink href={ROUTES.metrics} title="Ringkasan" summary="Hasil latihanmu bersama PACEY" />
+        </SettingsGroup>
+        <SettingsGroup title="Tentang kamu">
+          <SettingsRow title="Profil" summary={profileSummary(settings.profile)} {...row("profile")}><ProfileForm initial={settings.profile} {...form("profile", NEXT_WEEK)} /></SettingsRow>
+          <SettingsRow title="Perangkat" summary={deviceSummary(settings.device)} {...row("device")}><DeviceForm initial={settings.device} deviceHint={settings.connection.deviceHint} {...form("device", "Tersimpan.")} /></SettingsRow>
+        </SettingsGroup>
+        <SettingsGroup title="Aplikasi">
+          <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></SettingsRow>
+          <SettingsRow title="Tampilan" summary={THEME_LABELS[theme]} {...row("theme")}><ThemeChoice /></SettingsRow>
+          <p className="border-t border-rule px-5 py-4 text-base text-muted">PACEY berbahasa Indonesia dengan nada santai. Pilihan lain menyusul.</p>
+        </SettingsGroup>
       </div>
       <div className="flex flex-col items-start gap-4">
         <SignOut />

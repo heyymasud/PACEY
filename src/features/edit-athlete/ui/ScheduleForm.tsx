@@ -14,7 +14,7 @@ function DayRow({ name, invalid, day, onChange }: DayRowProps) {
   return (
     <div className="flex min-h-14 flex-wrap items-center border-rule pr-4 not-first:border-t">
       <label htmlFor={id} className="flex min-h-14 min-w-[min(100%,8rem)] flex-1 cursor-pointer items-center gap-3 pl-4 text-lg font-semibold hover:underline">
-        <input id={id} type="checkbox" checked={day.available} onChange={(e) => onChange({ available: e.target.checked, maxMinutes: day.maxMinutes || DEFAULT_MINUTES })} className="size-5 shrink-0 accent-ink" />
+        <input id={id} type="checkbox" checked={day.available} onChange={(e) => onChange({ available: e.target.checked, maxMinutes: day.maxMinutes || DEFAULT_MINUTES })} className="size-5 shrink-0 accent-mark" />
         {name}
       </label>
       {day.available ? (
@@ -23,7 +23,7 @@ function DayRow({ name, invalid, day, onChange }: DayRowProps) {
           <input
             type="number" aria-invalid={invalid || undefined} inputMode="numeric" min={MIN_MINUTES} max={MAX_MINUTES} step={15} value={Number.isNaN(day.maxMinutes) ? "" : day.maxMinutes}
             onChange={(e) => onChange({ maxMinutes: e.target.valueAsNumber })}
-            className="h-11 w-20 border border-rule bg-ground px-2 aria-invalid:border-2 aria-invalid:border-danger text-right font-data text-2xl font-semibold text-ink"
+            className="my-1.5 h-11 w-20 rounded-control border border-edge bg-field px-2 text-right text-lg font-bold aria-invalid:border-2 aria-invalid:border-danger text-ink"
           />
           menit
         </label>
@@ -46,7 +46,7 @@ export function ScheduleForm({ initial, submitLabel, onSave, onCancel }: FormPro
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       <fieldset className="min-w-0" aria-describedby={daysError ? "galat-hari" : undefined}>
         <legend className="mb-2 text-base">Centang hari yang bisa, lalu isi waktu paling lama untuk gowes.</legend>
-        <div className="border border-rule bg-field">
+        <div className="well rounded-control">
           {WEEKDAYS.map((name, i) => {
             const day = schedule.days[i];
             const invalid = Boolean(daysError && day?.available && !(Number.isInteger(day.maxMinutes) && day.maxMinutes >= MIN_MINUTES && day.maxMinutes <= MAX_MINUTES));

@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
-import { LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
+import { BackLink, LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
 
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
@@ -11,12 +11,24 @@ const OPERATOR = "PT Hanasta Digital Indonesia";
 const CONTACT_EMAIL = "hanastadigital@gmail.com";
 const PROSE_LINK = `${LINK_CLASS} max-w-full font-medium wrap-anywhere`;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+const SECTIONS = ["Siapa pengelolanya", "Data yang kami simpan", "Untuk apa", "Pihak lain", "Berapa lama disimpan", "Hakmu", "Keamanan dan cookie", "Bukan layanan medis", "Perubahan", "English summary"] as const;
+const idOf = (title: string) => title.toLowerCase().replaceAll(" ", "-");
+
+function Section({ title, children }: { title: (typeof SECTIONS)[number]; children: ReactNode }) {
   return (
-    <section className="mt-10 flex flex-col gap-3">
-      <h2 className="font-data text-3xl leading-tight font-semibold">{title}</h2>
+    <section id={idOf(title)} className="mt-10 flex flex-col gap-3">
+      <h2 className="text-2xl leading-tight font-bold tracking-tight">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Contents() {
+  return (
+    <details className="group surface mt-5">
+      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-card px-5 type-heading hover:underline focus-visible:-outline-offset-4">Daftar isi<ChevronDown aria-hidden size={24} className="shrink-0 group-open:rotate-180" /></summary>
+      <ul className="px-5 pb-3">{SECTIONS.map((title) => <li key={title} lang={title === "English summary" ? "en" : undefined}><a href={`#${idOf(title)}`} className={LINK_CLASS}>{title}</a></li>)}</ul>
+    </details>
   );
 }
 
@@ -31,7 +43,7 @@ function ContactLink() {
 export function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
-      <Link href={ROUTES.login} className={`${PROSE_LINK} font-data text-2xl font-bold`}>PACEY</Link>
+      <BackLink href={ROUTES.login}>PACEY</BackLink>
       <h1 className={`mt-6 ${TITLE_CLASS}`}>Kebijakan privasi</h1>
       <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
 
@@ -39,9 +51,12 @@ export function PrivacyPage() {
         <Items>
           <li>PACEY membaca data latihan dan kesehatanmu dari intervals.icu untuk menyusun saran bersepeda.</li>
           <li>Datamu tidak dijual, tidak dipakai untuk iklan, dan tidak terlihat oleh pengguna lain.</li>
+          <li>Program, ulasan ride, dan obrolan dengan coach dibuat oleh penyedia AI di luar negeri. Obrolan memuat data kesehatanmu.</li>
+          <li>PACEY bukan layanan medis.</li>
           <li>Kamu bisa meminta salinan atau penghapusan datamu kapan saja.</li>
         </Items>
       </Panel>
+      <Contents />
 
       <Section title="Siapa pengelolanya">
         <p>PACEY adalah aplikasi pelatih sepeda yang dikelola {OPERATOR}. Akun hanya dibuat oleh pengelola; tidak ada pendaftaran umum.</p>
@@ -52,7 +67,7 @@ export function PrivacyPage() {
         <Items>
           <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
           <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride yang kamu pilih, serta penilaian dan ulasannya.</li>
-          <li><strong>Detak jantung:</strong> waktu per zona dan penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
+          <li><strong>Detak jantung:</strong> waktu per zona, rata-rata tiap menit, rata-rata dan tertinggi per ride, serta penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, rasa badan yang kamu pilih saat check-in, dan jenis sakitnya bila kamu menjawabnya.</li>
           <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
           <li><strong>Makanan:</strong> alergi, vegetarian atau tidak, dan pantangan yang kamu tulis.</li>
@@ -125,7 +140,7 @@ export function PrivacyPage() {
           <p>
             PACEY is an invitation-only cycling coach run by {OPERATOR}. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
             your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
-            you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, program pauses, your conversations with the coach, what it remembers about you, your ratings, and emergency symptoms you report. We store summaries, not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
+            you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, program pauses, your conversations with the coach, what it remembers about you, your ratings, and emergency symptoms you report. We store summaries (including average heart rate per minute of each ride), not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
           </p>
           <p>
             Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, program phase and week, long ride day, available minutes per day and weekly

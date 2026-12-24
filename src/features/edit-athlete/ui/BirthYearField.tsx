@@ -48,7 +48,7 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
   }
 
   return (
-    <div className="relative -mb-px">
+    <div className="relative mb-3">
       <TextField
         ref={inputRef} label="Tahun lahir" help="Ketik atau pilih. PACEY untuk usia 18 tahun ke atas." error={error}
         inputMode="numeric" autoComplete="off" value={value} onChange={(e) => type(e.target.value)}
@@ -64,12 +64,12 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
         }
       />
       {/* key: saringan baru mulai dari atas, bukan dari posisi gulir lama. */}
-      <ul key={value} id={listId} role="listbox" aria-label="Tahun lahir" hidden={!expanded} className="absolute inset-x-0 top-full z-10 max-h-64 overflow-y-auto border border-ink bg-field">
+      <ul key={value} id={listId} role="listbox" aria-label="Tahun lahir" hidden={!expanded} className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto bar rounded-control">
         {expanded && matches.map((year) => (
           <li
             key={year} id={`${listId}-${year}`} ref={year === active ? activeRef : undefined} role="option" aria-selected={year === active}
             onMouseDown={(e) => e.preventDefault()} onClick={() => choose(year)}
-            className="flex min-h-11 cursor-pointer items-center px-4 font-data text-xl font-semibold aria-selected:bg-ink aria-selected:text-ground"
+            className="flex min-h-11 cursor-pointer items-center px-4 text-lg leading-tight font-bold aria-selected:bg-accent aria-selected:text-on-accent"
           >
             {year}
           </li>

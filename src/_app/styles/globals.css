@@ -1,2 +1,15 @@
 @import "tailwindcss";
 @import "./tokens.css";
+
+/* Kerangka saat memuat berdenyut pelan supaya terasa bekerja. */
+@media (prefers-reduced-motion: no-preference) {
+  [role="status"][aria-label="Memuat"] { animation: pulse 1.6s ease-in-out infinite; }
+  /* Panah baris bergeser searah tujuannya. */
+  a.group .lucide-chevron-right { transition: translate .15s; }
+  @media (hover: hover) { a.group:hover .lucide-chevron-right { translate: 3px; } }
+}
+@keyframes pulse { 50% { opacity: .55; } }
+/* Tanpa keyframe akhir: gerak berhenti di nilai aslinya. */
+@keyframes draw-in { from { clip-path: inset(-200% 100% -200% -5%); } to { clip-path: inset(-200% -5% -200% -5%); } }
+@keyframes draw-arc { from { stroke-dasharray: 0 700; } }
+@keyframes fade-in { from { opacity: 0; } }

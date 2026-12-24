@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { type Schedule, WEEKDAYS } from "@/entities/athlete";
-import { useToday, WeekPlan } from "@/entities/training-day";
+import { describeSession, formatLongDate, SessionEffort, useToday, WeekPlan, WeekStrip } from "@/entities/training-day";
 import { useSubmit } from "@/shared/lib";
 import { Button, LoadError, Panel, StatusBanner } from "@/shared/ui";
 import { completeOnboarding } from "../api/complete-onboarding";
@@ -26,7 +26,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
   const skip = useSubmit(() => completeOnboarding().then(onNext)); // terkunci: server mencatat langkah ini tanpa menyusun program
 
   if (error) return <LoadError message={error} onRetry={retry} />;
-  if (!today) return <div role="status" aria-label="Memuat" className="h-40 border border-rule bg-field" />;
+  if (!today) return <div role="status" aria-label="Memuat" className="h-40 surface" />;
   if (clearance) {
     return (
       <div className="flex flex-col gap-6">
@@ -37,8 +37,18 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
     );
   }
   if (today.week) {
+    const { sessions } = today.week;
+    const rides = sessions.filter(({ kind }) => kind !== "istirahat");
+    const first = rides.find(({ status }) => status !== "terlewat");
     return (
       <div className="flex flex-col gap-6">
+        <WeekStrip sessions={sessions} today={today.date} summary={`${rides.length} sesi sampai Minggu`} />
+        {first && (
+          <section>
+            <h2 className="mb-4 type-heading">Sesi pertamamu {first.date === today.date ? "hari ini" : formatLongDate(first.date)}: {describeSession(first)}</h2>
+            <SessionEffort session={first} hrEstimated={today.hrEstimated} hasFeel />
+          </section>
+        )}
         <WeekPlan week={today.week} today={today.date} title="Kenapa programmu begini" />
         <Button variant="utama" onClick={onNext}>Lanjut</Button>
       </div>

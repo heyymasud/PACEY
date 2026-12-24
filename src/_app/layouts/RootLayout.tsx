@@ -1,18 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { THEME_SCRIPT } from "@/features/switch-theme";
 import "../styles/globals.css";
 
-const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-barlow" });
-const barlowCondensed = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-barlow-condensed" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 /* Kontrak arah desain (impeccable); sengaja hanya di sumber, tidak dikirim ke browser.
-THESIS: PACEY dibaca seperti layar data di setang: satu field besar menjawab pertanyaan sekarang, field kecil berlabel di sekitarnya; menolak kartu-kartu metrik + ring progres khas app fitness.
-OWN-WORLD: kaca LCD abu-hijau (terang) / layar berlampu latar hitam (gelap), tinta segmen hitam, label field kecil kapital, grid bergaris 1px, angka Barlow Condensed tabular besar, oranye hanya untuk aksi utama.
+THESIS: PACEY dibaca seperti instrumen yang bisa disentuh: satu dial menjawab "hari ini ngapain", sisanya kartu tenang di sekitarnya.
+OWN-WORLD: "Grafit" (keputusan pemilik 2026-12-24): kaca untuk yang melayang, permukaan timbul untuk yang disentuh, cekungan untuk data; grafit dan emas, Plus Jakarta Sans.
 STORY: pengguna melirik, langsung tahu satu hal yang harus dilakukan, lalu bertindak dengan satu tap.
-FIRST VIEWPORT: login = field nama PACEY di atas, dua field data (email, kata sandi) bergaris grid, tombol Masuk oranye selebar kolom di bawahnya.
-FORM: Layar Data Bike Computer, kandidat #1 daftar saya, seed 093cc20a.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FIRST VIEWPORT: login = nama PACEY, dua isian cekung, satu tombol grafit selebar kolom.
+FORM: konsep D dari docs/shared/design/audits/uiux-menyeluruh.md; susunan tiap layar menyusul per tahap.
 */
 
 export const metadata: Metadata = {
@@ -27,8 +26,10 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={`${barlow.variable} ${barlowCondensed.variable}`}>
-      <body className="min-h-dvh bg-ground pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink antialiased">
+    // data-theme dipasang skrip di bawah sebelum React berjalan.
+    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink antialiased">
         {children}
       </body>
     </html>

@@ -1,11 +1,17 @@
 import { expect, test } from "vitest";
-import { afterRideText, duringRideText, factsText, statusText } from "./texts";
+import { afterRideText, chartPct, duringRideText, factsText, statusText } from "./texts";
 
-const DAY = { label: "sesuai", kind: "endurance", planMin: 60, riddenMin: 60, zonePct: 74, hard: false, soFar: false } as const;
+const DAY = { label: "sesuai", kind: "endurance", planMin: 60, riddenMin: 60, zonePct: 74, hard: false, zoneTarget: 2, soFar: false } as const;
 
 test("fakta penilaian: HR tidak dinilai → tanpa persen; beberapa ride disebut", () => {
   expect(factsText(DAY, 1)).toBe("60 dari 60 menit · 74% di zona target");
   expect(factsText({ ...DAY, zonePct: null }, 2)).toBe("60 dari 60 menit · 2 ride");
+});
+
+test("persen di judul grafik hanya untuk satu ride santai yang punya grafik", () => {
+  const ride = { minutes: 60, km: null, load: null, zoneMin: null, rpe: null, kmh: null, hr: { perMinute: [120, 121], limits: [], avgBpm: 120, maxBpm: 121 } };
+  expect(chartPct({ assessment: DAY, dayRides: 1, ride })).toBe(74);
+  for (const other of [{ dayRides: 2 }, { assessment: { ...DAY, hard: true } }, { ride: { ...ride, hr: null } }, { assessment: null }]) expect(chartPct({ assessment: DAY, dayRides: 1, ride, ...other })).toBeNull();
 });
 
 test("BR-FUE-06: kondisi medis tanpa angka", () => {

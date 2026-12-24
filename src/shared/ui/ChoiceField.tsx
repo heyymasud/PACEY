@@ -16,7 +16,7 @@ type ChoiceFieldProps<T extends string> = {
   onChange: (value: T[]) => void;
 };
 
-/** Pilihan radio/checkbox asli browser sebagai baris bergaris grid; terpilih = tinta terbalik + tanda di kontrolnya. */
+/** Pilihan radio/checkbox asli browser sebagai baris timbul; terpilih = tertekan bergaris emas + tanda di kontrolnya. */
 export function ChoiceField<T extends string>({ legend, hideLegend = false, help, error, options, multiple = false, value, onChange }: ChoiceFieldProps<T>) {
   const id = useId();
   const describedBy = [error && `${id}-galat`, help && `${id}-bantuan`].filter(Boolean).join(" ") || undefined;
@@ -24,13 +24,13 @@ export function ChoiceField<T extends string>({ legend, hideLegend = false, help
     <fieldset className="min-w-0" aria-describedby={describedBy}>
       <legend className={hideLegend ? "sr-only" : `mb-2 ${LABEL_CLASS}`}>{legend}</legend>
       {help && <p id={`${id}-bantuan`} className="mb-2 text-sm text-muted">{help}</p>}
-      <div className="border border-rule bg-field">
+      <div className="flex flex-col gap-3">
         {options.map((option) => {
           const checked = value.includes(option.value);
           const toggled = checked ? value.filter((v) => v !== option.value) : [...value, option.value];
           return (
-            <div key={option.value} className="flex border-rule not-first:border-t has-checked:bg-ink has-checked:text-ground">
-              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 not-has-disabled:hover:underline has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+            <div key={option.value} className="key flex rounded-control has-checked:picked">
+              <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-control px-4 py-2.5 not-has-disabled:hover:underline has-disabled:cursor-not-allowed has-disabled:text-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
                 <input
                   type={multiple ? "checkbox" : "radio"}
                   name={id}
@@ -39,11 +39,11 @@ export function ChoiceField<T extends string>({ legend, hideLegend = false, help
                   disabled={option.disabled}
                   aria-invalid={error ? true : undefined}
                   onChange={() => onChange(multiple ? toggled : [option.value])}
-                  className="size-5 shrink-0 accent-current outline-none"
+                  className="size-5 shrink-0 accent-mark outline-none"
                 />
                 <span className="min-w-0 wrap-anywhere">
-                  <span className="block text-lg leading-tight font-semibold">{option.label}</span>
-                  {option.help && <span className="mt-0.5 block text-base">{option.help}</span>}
+                  <span className="block text-base leading-snug font-semibold">{option.label}</span>
+                  {option.help && <span className="mt-0.5 block text-sm text-muted">{option.help}</span>}
                 </span>
               </label>
               {option.trailing}

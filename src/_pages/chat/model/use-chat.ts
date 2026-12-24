@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Rating } from "@/features/rate-coach";
 import { ApiError } from "@/shared/api";
 import { fetchMessages, sendMessage } from "../api/chat-api";
 import { decideRecovery, findAwaited, mergeLatest, setCardStatus } from "../lib/message-list";
@@ -32,6 +33,9 @@ function toMessages({ question, ride, answer, card }: Draft, { messageId, health
   return [{ ...shared, id: `${messageId}-tanya`, role: "user", content: question, health: false, ride, cards: [] }, { ...shared, id: messageId, role: "assistant", content: answer.trim(), health, ride, cards: card ? [card] : [] }];
 }
 
+/** Riwayat yang sudah dimuat, supaya kembali ke Coach tidak mulai dari awal. Baru tampil setelah disambung dengan yang terbaru dari server: status bendera merah dan penilaiannya tidak boleh basi. Hanya ditulis di browser, dan hilang saat keluar karena halamannya dimuat ulang. */
+let keptPage: MessagePage | null = null;
+
 /** `onUnanswered`: pesan dari kunjungan sebelumnya yang akhirnya tidak terjawab; stabil (useCallback). */
 export function useChat(onUnanswered: (result: SendResult) => void) {
   const [page, setPage] = useState<MessagePage | null>(null);
@@ -47,13 +51,14 @@ export function useChat(onUnanswered: (result: SendResult) => void) {
   const isSending = useRef(false);
 
   const reload = useCallback(() => fetchMessages().then((latest) => {
-    setPage((known) => mergeLatest(known, latest));
+    setPage((known) => mergeLatest(known ?? keptPage, latest));
     setAwaited(findAwaited(latest, Date.now()));
     setLoadError(null);
     return latest;
   }), []);
   const retry = useCallback(() => { reload().catch(setLoadError); }, [reload]);
   useEffect(retry, [retry]);
+  useEffect(() => { if (page) keptPage = page; }, [page]);
   useEffect(() => {
     if (!awaited || draft) return;
     const timer = setInterval(() => {
@@ -64,9 +69,13 @@ export function useChat(onUnanswered: (result: SendResult) => void) {
     return () => clearInterval(timer);
   }, [awaited, draft, reload, onUnanswered]);
 
-  async function loadOlder() {
-    const older = await fetchMessages(page?.messages[0]?.id);
-    setPage((known) => known && { ...known, hasMore: older.hasMore, messages: [...older.messages, ...known.messages] });
+  /** `onArrived` dipanggil tepat sebelum pesannya disisipkan. */
+  async function loadOlder(onArrived: () => void) {
+    const before = page?.messages[0]?.id;
+    const older = await fetchMessages(before);
+    onArrived();
+    // Halamannya bisa sudah diganti muat ulang; menyambung di situ membuat celah.
+    setPage((known) => (known && known.messages[0]?.id === before ? { ...known, hasMore: older.hasMore, messages: [...older.messages, ...known.messages] } : known));
   }
 
   /** Keputusannya sudah tersimpan: gagal memuat ulang tidak boleh tampak sebagai gagal memutuskan. */
@@ -74,6 +83,8 @@ export function useChat(onUnanswered: (result: SendResult) => void) {
     setPage((known) => known && setCardStatus(known, cardId, status));
     await reload().catch(() => undefined);
   }
+
+  const settleRating = (messageId: string, rating: Rating) => setPage((known) => known && { ...known, messages: known.messages.map((message) => (message.id === messageId ? { ...message, rating } : message)) });
 
   async function send({ message, ride }: Outgoing, redFlagDenied = false): Promise<SendResult> {
     if (isSending.current) return { ...SENT, text: message };
@@ -138,5 +149,5 @@ export function useChat(onUnanswered: (result: SendResult) => void) {
     }
   }
 
-  return { page, loadError, draft, isAwaiting: awaited !== null, held, isFlagged, memories, retry, loadOlder, settleCard, send, flag: () => setFlagged(true) };
+  return { page, loadError, draft, isAwaiting: awaited !== null, held, isFlagged, memories, retry, loadOlder, settleCard, settleRating, send, flag: () => setFlagged(true) };
 }

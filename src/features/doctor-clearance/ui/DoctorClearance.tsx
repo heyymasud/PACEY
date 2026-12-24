@@ -15,17 +15,17 @@ export function DoctorClearance({ onCleared, hasCoach = true }: { onCleared: () 
     await onCleared();
   });
   return (
-    <StatusBanner tone="istirahat" title="Program dikunci dulu">
+    <StatusBanner tone="terkunci" title="Program dikunci dulu">
       <p>Konsultasikan ke dokter sebelum mulai latihan. Setelah diizinkan, centang di bawah untuk membuka program.</p>
       {hasCoach && <p className="mt-1">Sambil menunggu, <Link href={ROUTES.chat} className={LINK_CLASS}>Coach</Link> tetap bisa ditanya.</p>}
-      <form onSubmit={submit} className="mt-3 flex flex-col items-start gap-3">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-lg font-semibold">
-          <input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="size-6 shrink-0 accent-ink" />
+      <form onSubmit={submit} className="mt-4 flex flex-col items-stretch gap-3">
+        <label className="key flex min-h-14 cursor-pointer items-center gap-3 rounded-control px-4 py-2 font-semibold hover:underline has-checked:picked">
+          <input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} className="size-6 shrink-0 accent-mark" />
           Saya sudah diizinkan dokter
         </label>
         {message && <p role="alert" className="text-danger">{message}</p>}
         <Button type="submit" disabled={!allowed} pendingLabel={pending && "Membuka…"}>Buka program</Button>
-        <p className="text-base text-muted">Keputusan ini tanggung jawabmu; tanggalnya dicatat. PACEY bukan layanan medis.</p>
+        <p className="text-sm text-muted">{!allowed && "Centang dulu izin dokter untuk membuka program. "}Keputusan ini tanggung jawabmu; tanggalnya dicatat. PACEY bukan layanan medis.</p>
       </form>
     </StatusBanner>
   );

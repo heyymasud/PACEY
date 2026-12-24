@@ -1,23 +1,44 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatShortDate } from "@/entities/training-day";
+import { clockOf, formatShortDate } from "@/entities/training-day";
 import { ROUTES } from "@/shared/config";
-import { LABEL_CLASS, LINK_CLASS } from "@/shared/ui";
+import { LINK_CLASS } from "@/shared/ui";
 import type { RideContext } from "../model/types";
 
 const HEALTH_NOTE = "Ini saran latihan, bukan diagnosis. Kalau ragu, periksa ke dokter.";
 
-type MessageRowProps = { author: "user" | "assistant"; ride?: RideContext | null; text: string; health?: boolean; memories?: string[]; children?: ReactNode };
+const SIDES = {
+  user: { name: "Kamu", bubble: "accent-fill ml-auto w-fit max-w-[85%] rounded-card rounded-br-lg", time: "" },
+  assistant: { name: "Coach", bubble: "glass mr-[6%] rounded-bl-lg", time: "text-muted" },
+} as const;
 
-/** Satu baris obrolan: pengguna di latar, coach di bidang data. */
-export function MessageRow({ author, ride, text, health = false, memories = [], children }: MessageRowProps) {
+type MessageRowProps = {
+  /** Tanpa id dan jam = belum tersimpan. */
+  id?: string; createdAt?: string;
+  author: keyof typeof SIDES; ride?: RideContext | null; text: string; health?: boolean; memories?: string[]; children?: ReactNode;
+  /** Sebaris dengan jam. */
+  foot?: ReactNode;
+  /** Di bawah gelembung. */
+  after?: ReactNode;
+};
+
+/** Satu pesan: pengguna di kanan, coach di kiri. Pembaca layar mendengar namanya. */
+export function MessageRow({ id, createdAt, author, ride, text, health = false, memories = [], children, foot, after }: MessageRowProps) {
+  const { name, bubble, time } = SIDES[author];
   return (
-    <li className={`border-rule px-4 py-3 not-first:border-t ${author === "assistant" ? "bg-field" : ""}`}>
-      <p className={LABEL_CLASS}>{author === "assistant" ? "Coach" : "Kamu"}{ride && ` · soal ride ${formatShortDate(ride.date)}`}</p>
-      {text && <p className="mt-1 max-w-prose text-lg whitespace-pre-line">{text}</p>}
-      {health && <p className="mt-2 max-w-prose text-base text-muted">{HEALTH_NOTE}</p>}
-      {memories.map((memory) => <p key={memory} className="text-base text-muted">Diingat: {memory}. <Link href={ROUTES.memories} className={LINK_CLASS}>Lihat semua</Link></p>)}
-      {children}
+    <li data-message={id} className="wrap-anywhere">
+      <div className={`flex flex-col gap-3 px-4.5 pt-3.5 pb-2.5 ${bubble}`}>
+        <div>
+          <span className="sr-only">{name}. </span>
+          {ride && <p className="text-sm font-medium">Soal ride {formatShortDate(ride.date)}</p>}
+          {text && <p className="max-w-prose text-lg whitespace-pre-line">{text}</p>}
+          {health && <p className="mt-2 max-w-prose text-base text-muted">{HEALTH_NOTE}</p>}
+          {memories.map((memory) => <p key={memory} className="mt-1 text-base text-muted">Diingat: {memory}. <Link href={ROUTES.memories} className={LINK_CLASS}>Lihat semua</Link></p>)}
+        </div>
+        {children}
+        {createdAt && <div className="-mt-2 flex items-end justify-between gap-3">{foot}<time dateTime={createdAt} className={`ml-auto shrink-0 text-sm font-medium ${foot ? "leading-11" : ""} ${time}`}>{clockOf(createdAt)}</time></div>}
+      </div>
+      {after && <div className="mt-3">{after}</div>}
     </li>
   );
 }

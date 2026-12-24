@@ -3,11 +3,13 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-/** `biasa` dan `teks` mewarisi warna sekitarnya, jadi tetap terbaca di blok tinta terbalik. */
+const LIFT = "rounded-full motion-safe:not-disabled:hover:-translate-y-0.5 motion-safe:not-disabled:active:translate-y-px disabled:well disabled:text-muted motion-reduce:transition-none motion-reduce:not-disabled:hover:underline";
+
+/** `biasa` dan `teks` mengikuti blok berwarna di sekitarnya (lihat `key` di tokens.css). */
 const VARIANTS = {
-  /** Satu per layar (DESIGN.md: Satu Oranye). */
-  utama: "not-disabled:hover:underline min-h-14 w-full bg-accent px-4 py-2 text-2xl font-bold tracking-wide text-on-accent uppercase font-data",
-  biasa: "not-disabled:hover:underline min-h-12 border border-current px-4 py-2 text-base font-semibold",
+  /** Satu per layar (DESIGN.md: Satu Aksi Utama). */
+  utama: `${LIFT} accent-fill min-h-14 w-full px-6 py-2 text-lg font-bold`,
+  biasa: `${LIFT} key min-h-12 px-5 py-2 text-base font-semibold aria-expanded:picked`,
   teks: "not-disabled:hover:decoration-2 min-h-11 min-w-11 text-base font-medium underline underline-offset-4",
 } as const;
 
@@ -25,7 +27,7 @@ export function Button({ variant = "biasa", pendingLabel, disabled, type = "butt
       disabled={disabled && !isPending}
       aria-disabled={isPending || undefined}
       onClick={isPending ? (event) => event.preventDefault() : onClick}
-      className={`max-w-full wrap-anywhere transition-transform active:translate-y-px disabled:active:translate-y-0 aria-disabled:cursor-wait aria-disabled:active:translate-y-0 disabled:cursor-not-allowed disabled:border-dashed disabled:line-through ${VARIANTS[variant]} ${className}`}
+      className={`max-w-full wrap-anywhere transition-transform active:translate-y-px disabled:active:translate-y-0 aria-disabled:cursor-wait aria-disabled:active:translate-y-0 disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
       {...rest}
     >
       {pendingLabel || children}

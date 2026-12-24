@@ -10,13 +10,13 @@ type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | "cl
 export function SelectField({ label, error, options, ...select }: SelectFieldProps) {
   const id = useId();
   return (
-    <div className="border border-rule bg-field px-4 pt-3 pb-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink [&+&]:border-t-0">
+    <div className="field-box px-4 pt-2.5 pb-1 [&+&]:mt-3">
       <label htmlFor={id} className={`block ${LABEL_CLASS}`}>{label}</label>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-galat` : undefined}
-        className="mt-1 -ml-1 h-11 w-full min-w-0 bg-field font-data text-2xl font-semibold text-ink outline-none"
+        className="-ml-1 h-11 w-full min-w-0 bg-ground text-lg font-semibold text-ink outline-none"
         {...select}
       >
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

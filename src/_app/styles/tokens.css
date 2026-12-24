@@ -1,27 +1,81 @@
-/* PACEY — dunia "Layar Data Bike Computer". Satu-satunya sumber warna & tipografi.
-   Terang = layar LCD transflektif di bawah matahari; gelap = layar dengan lampu latar sebelum subuh.
-   Kontras teks diuji ≥4,5:1 di kedua mode (lihat DESIGN.md). */
+/* PACEY — dunia "Grafit": kaca untuk yang melayang, permukaan timbul untuk yang disentuh, cekungan untuk data.
+   Satu-satunya sumber warna, tipografi, dan permukaan. Kontras teks ≥4,5:1 di kedua mode (lihat DESIGN.md).
+   data-theme dipasang skrip di <head> (features/switch-theme) dari pilihan pengguna atau pengaturan HP. */
 :root {
-  color-scheme: light dark;
-  --c-ground: #e6e9e2;   /* kaca LCD */
-  --c-field: #f3f5f0;    /* bidang data */
-  --c-ink: #0b0c0d;      /* segmen tinta */
-  --c-muted: #4b5149;    /* label field (7,0:1 di ground) */
-  --c-rule: #7d847a;     /* garis grid field (≥3:1 di ground & field, WCAG 1.4.11) */
-  --c-accent: #ff5a1f;   /* aksi utama saja */
-  --c-on-accent: #0b0c0d;
-  --c-danger: #a3241c;   /* error (6,4:1 di field) */
+  color-scheme: light;
+  --c-ground: #e9e9ea;   /* badan layar */
+  --c-field: #f6f6f7;    /* bidang padat: daftar melayang, pengganti kaca */
+  --c-ink: #1a1b1e;
+  --c-muted: #52555c;    /* 6,1:1 di ground */
+  --c-rule: #c9cbd1;     /* pembagi di dalam kartu, hanya hiasan */
+  --c-edge: #6c7079;     /* tepi isian dan kontrol (≥3:1, WCAG 1.4.11) */
+  --c-accent: #1f2024;   /* aksi utama */
+  --c-accent-hi: #3b3d44;
+  --c-on-accent: #ffffff;
+  --c-mark: #7a5300;     /* emas: terpilih dan hari ini */
+  --c-danger: #a3241c;
+  --c-warn: #933a00;
+  --c-warn-hi: #ae4b0b;
+  --c-on-warn: #ffffff;
+  --c-alarm: #9b1e17;
+  --c-alarm-hi: #bf3226;
+  --c-zone-1: #b9bec8;   /* zona latihan; selalu disertai nama atau angka */
+  --c-zone-2: #737d8e;
+  --c-zone-3: #f4b82e;
+  --c-zone-4: #d8452f;
+  --c-on-zone: #120800;
+  --c-face: #fbfbfb;     /* sisi terang permukaan timbul */
+  --c-light: rgb(255 255 255 / .95);
+  --c-shade: rgb(82 85 92 / .26);
+  --c-glass-hi: rgb(255 255 255 / .77);
+  --c-glass-lo: rgb(255 255 255 / .47);
+  --c-glass-line: rgb(255 255 255 / .85);
+  --c-bar: rgb(246 246 247 / .84);
+  --air-1: #ffe09a;
+  --air-2: #d0d5de;
+  --air:
+    radial-gradient(35rem 26rem at -2rem -2rem, var(--air-1), transparent) no-repeat,
+    radial-gradient(38rem 26rem at 26rem 4rem, var(--air-2), transparent) no-repeat,
+    radial-gradient(26rem 24rem at 22rem 85%, color-mix(in srgb, var(--air-1) 55%, transparent), transparent) no-repeat;
 }
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-ground: #1d1e21;
+  --c-field: #292a2e;
+  --c-ink: #f5f5f6;
+  --c-muted: #b4b6bc;
+  --c-rule: #43454b;
+  --c-edge: #9598a0;
+  --c-accent: #f3be45;
+  --c-accent-hi: #ffd577;
+  --c-on-accent: #211702;
+  --c-mark: #f7cb62;
+  --c-danger: #ffa195;
+  --c-warn: #ff9f63;
+  --c-warn-hi: #ffbc8f;
+  --c-on-warn: #2a1200;
+  --c-zone-1: #6f747f;
+  --c-zone-2: #a3abba;
+  --c-zone-3: #e39a45;
+  --c-zone-4: #ff6b52;
+  --c-face: #2f3033;
+  --c-light: rgb(255 255 255 / .065);
+  --c-shade: rgb(0 0 0 / .5);
+  --c-glass-hi: rgb(255 255 255 / .1);
+  --c-glass-lo: rgb(255 255 255 / .05);
+  --c-glass-line: rgb(255 255 255 / .16);
+  --c-bar: rgb(41 42 46 / .88);
+  --air-1: #3b3018;
+  --air-2: #353943;
+}
+
+/* Layar lebar: cahayanya mengikuti lebar layar, supaya kolom kanan tidak berdiri di latar polos. */
+@media (min-width: 64rem) {
   :root {
-    --c-ground: #0b0c0d;
-    --c-field: #151719;
-    --c-ink: #e9ece6;
-    --c-muted: #a1a79d;  /* 7,4:1 di field */
-    --c-rule: #6b7169;   /* ≥3:1 di ground & field */
-    --c-accent: #ff6a33;
-    --c-on-accent: #0b0c0d;
-    --c-danger: #ff8a7a;
+    --air:
+      radial-gradient(38rem 30rem at -2rem -2rem, var(--air-1), transparent) no-repeat,
+      radial-gradient(48% 34rem at 82% 4rem, var(--air-2), transparent) no-repeat,
+      radial-gradient(45% 60% at 60% 105%, color-mix(in srgb, var(--air-1) 55%, transparent), transparent) no-repeat;
   }
 }
 
@@ -31,18 +85,143 @@
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-rule: var(--c-rule);
+  --color-edge: var(--c-edge);
   --color-accent: var(--c-accent);
   --color-on-accent: var(--c-on-accent);
+  --color-mark: var(--c-mark);
   --color-danger: var(--c-danger);
-  --font-sans: var(--font-barlow), system-ui, sans-serif;
-  --font-data: var(--font-barlow-condensed), var(--font-barlow), system-ui, sans-serif;
+  --color-zone-1: var(--c-zone-1);
+  --color-zone-2: var(--c-zone-2);
+  --color-zone-3: var(--c-zone-3);
+  --color-zone-4: var(--c-zone-4);
+  --color-on-zone: var(--c-on-zone);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --text-xs: .8125rem;
+  --text-lg: 1.0625rem;
+  --tracking-tight: -.015em;
+  --radius-card: 1.75rem;
+  --radius-control: 1.375rem;
+}
+
+/* Huruf berperan tetap. Judul layar: TITLE_CLASS, label: LABEL_CLASS (shared/ui). */
+@utility type-heading { font-size: 1.25rem; line-height: 1.25; font-weight: 700; letter-spacing: var(--tracking-tight); }
+@utility type-value { font-size: 1.875rem; line-height: 1.25; font-weight: 700; letter-spacing: var(--tracking-tight); }
+@utility type-hero { font-size: min(2.5rem, 11vw); line-height: 1; font-weight: 800; letter-spacing: var(--tracking-tight); }
+
+/* Nama hari di strip minggu: tujuh sebaris di layar mana pun. */
+@utility type-day { font-size: min(.875rem, 3.8vw); line-height: 1.25; }
+/* Label navigasi HP: empat sebaris tanpa patah, juga di teks 200%. */
+@utility type-nav { font-size: min(.8125rem, 3.5vw); line-height: 1.35; }
+/* Tulisan di dalam dial, dalam satuan viewBox 280, jadi ikut ukuran dialnya. */
+@utility dial-value { font-size: 58px; font-weight: 800; letter-spacing: -.04em; }
+@utility dial-block { font-size: 21px; font-weight: 800; }
+@utility dial-unit { font-size: 20px; font-weight: 600; }
+
+/* Grafik tergambar sekali saat muncul, dari kiri ke kanan; busur dial searah jarum jam. Keyframes di globals.css. */
+@utility draw-in { @media (prefers-reduced-motion: no-preference) { animation: draw-in .9s cubic-bezier(.22, 1, .36, 1) backwards; } }
+@utility draw-arc { @media (prefers-reduced-motion: no-preference) { animation: draw-arc .9s cubic-bezier(.22, 1, .36, 1) backwards; } }
+@utility fade-in { @media (prefers-reduced-motion: no-preference) { animation: fade-in .4s ease-out .3s backwards; } }
+
+/* Permukaan. Garis transparan menjadi garis nyata di mode kontras tinggi, saat bayangan dihapus browser. */
+@utility surface {
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: linear-gradient(145deg, var(--c-face), var(--c-ground) 75%) border-box;
+  box-shadow: 9px 9px 22px var(--c-shade), -7px -7px 18px var(--c-light), inset 0 1px 0 var(--c-light);
+}
+/* Kaca diam di atas latar polos: tanpa backdrop-filter, karena tidak ada isi yang lewat di belakangnya. */
+@utility glass {
+  border: 1px solid var(--c-glass-line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(135deg, var(--c-glass-hi), var(--c-glass-lo)) border-box;
+  box-shadow: 0 14px 34px -14px var(--c-shade), inset 0 1px 0 var(--c-glass-line);
+}
+/* Latar halaman yang sama, dipakai di atas isi supaya isinya memudar di balik kepala dan nama hari yang menempel.
+   Campuran rem dan px: di teks 200% nama harinya tidak menempel, jadi tingginya tidak ikut dua kali lipat. */
+@utility top-fade {
+  background: var(--air), var(--c-ground);
+  mask-image: linear-gradient(#000 calc(1.875rem + max(1.125rem, env(safe-area-inset-top)) + var(--fade)), transparent calc(1.875rem + max(1.125rem, env(safe-area-inset-top)) + var(--fade) + 20px));
+}
+/* Kaca yang dilewati isi saat menggulir. Cukup padat supaya teksnya terbaca di atas apa pun. */
+@utility bar {
+  border: 1px solid var(--c-glass-line);
+  background: var(--c-bar);
+  box-shadow: 0 14px 34px -10px var(--c-shade), inset 0 1px 0 var(--c-glass-line);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+@utility well {
+  border: 1px solid transparent;
+  background: var(--c-ground);
+  box-shadow: inset 3px 3px 7px var(--c-shade), inset -3px -3px 7px var(--c-light);
+}
+/* Isian: cekungan bergaris jelas (WCAG 1.4.11). */
+@utility field-box {
+  border: 1px solid var(--c-edge);
+  border-radius: var(--radius-control);
+  background: var(--c-ground);
+  box-shadow: inset 3px 3px 7px var(--c-shade), inset -3px -3px 7px var(--c-light);
+  &:focus-within { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+}
+/* Yang bisa ditekan. Di dalam blok berwarna, blok itu mengganti --key-*. */
+@utility key {
+  border: 2px solid var(--key-line, transparent);
+  background: var(--key-face, linear-gradient(145deg, var(--c-face), var(--c-ground) 75%)) border-box;
+  color: var(--key-ink, var(--c-ink));
+  box-shadow: var(--key-shadow, 5px 5px 12px var(--c-shade), -4px -4px 10px var(--c-light), inset 0 1px 0 var(--c-light));
+}
+@utility picked {
+  border: 2px solid var(--c-mark);
+  background: var(--c-ground);
+  color: var(--c-mark);
+  box-shadow: inset 3px 3px 7px var(--c-shade), inset -3px -3px 7px var(--c-light);
+}
+@utility accent-fill {
+  border: 2px solid transparent;
+  background: linear-gradient(160deg, var(--c-accent-hi), var(--c-accent) 62%) border-box;
+  color: var(--c-on-accent);
+  box-shadow: 0 12px 24px -12px var(--c-accent), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+/* Blok peringatan penuh: tinta, fokus, dan tombol di dalamnya ikut berganti. Jangan taruh isian, cekungan, atau tombol nonaktif di dalamnya. */
+@utility warn-block {
+  --c-ink: var(--c-on-warn);
+  --c-muted: var(--c-on-warn);
+  --c-danger: var(--c-on-warn);
+  --key-face: rgb(255 255 255 / .08);
+  --key-line: rgb(255 255 255 / .5);
+  --key-shadow: 0 8px 18px -10px rgb(0 0 0 / .45);
+  border: 1px solid transparent;
+  background: linear-gradient(150deg, var(--c-warn-hi), var(--c-warn) 70%) border-box;
+  color: var(--c-on-warn);
+  box-shadow: 0 16px 30px -14px var(--c-warn), inset 0 1.5px 0 rgb(255 255 255 / .4), inset 0 -2px 5px rgb(0 0 0 / .18);
+}
+@utility alarm-block {
+  --c-ink: #ffffff;
+  --c-muted: #ffffff;
+  --key-face: linear-gradient(150deg, #ffffff, #f3e4e2);
+  --key-ink: #7d150f;
+  --key-shadow: 6px 8px 18px -4px rgb(60 5 0 / .55), inset 0 -3px 6px rgb(125 21 15 / .14);
+  border: 1px solid transparent;
+  background: linear-gradient(150deg, var(--c-alarm-hi), var(--c-alarm) 70%) border-box;
+  color: #ffffff;
+  box-shadow: 0 16px 30px -14px var(--c-alarm), inset 0 1.5px 0 rgb(255 255 255 / .4), inset 0 -2px 5px rgb(0 0 0 / .18);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"] {
+    --c-glass-hi: var(--c-field);
+    --c-glass-lo: var(--c-field);
+    --c-glass-line: var(--c-rule);
+    --c-bar: var(--c-field);
+  }
 }
 
 /* Permukaan browser ikut dunia: seleksi, caret, fokus, angka tabular. */
 ::selection { background: var(--c-ink); color: var(--c-ground); }
-html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-accent); font-variant-numeric: tabular-nums; }
+html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-mark); font-variant-numeric: tabular-nums; word-spacing: .08em; }
 /* Di layer base supaya utilitas outline-* komponen bisa menggantinya. */
 @layer base {
+  /* Cahaya di belakang semua layar, diam saat isi digulir: tanpa ini kaca tidak punya apa pun untuk ditembus. */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--air); }
   :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
   /* Tailwind v4 memberi tombol kursor panah; semua yang bisa diklik memakai pointer. */
   :is(button, select, input:is([type="checkbox"], [type="radio"])):enabled, summary { cursor: pointer; }

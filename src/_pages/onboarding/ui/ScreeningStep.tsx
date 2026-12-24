@@ -34,7 +34,7 @@ export function ScreeningStep({ settings, clearance, refresh, onNext }: Screenin
       {clearance ?? (
         <StatusBanner tone="info" title="Cek kesehatan sudah diisi">{settings.screening.result === "aman" ? "Tidak ada jawaban yang perlu izin dokter." : "Izin dokter sudah dicatat."}</StatusBanner>
       )}
-      <Button variant="utama" onClick={onNext}>Lanjut</Button>
+      {clearance ? <Button onClick={onNext}>Lanjut, program tetap dikunci</Button> : <Button variant="utama" onClick={onNext}>Lanjut</Button>}
       <Button variant="teks" className="self-start" onClick={() => setRefilling(true)}>Isi ulang cek kesehatan</Button>
     </div>
   );

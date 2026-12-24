@@ -1,15 +1,19 @@
-import type { Week } from "@/entities/training-day";
+import { describeSession, formatLongDate, type Session, type Week } from "@/entities/training-day";
 import { InfoTip, Panel } from "@/shared/ui";
 
-/** Beban minggu ini: terjalani dibanding rencana (FR-DSB-02). */
-export function LoadPanel({ load: { done, planned, unratedRides } }: { load: Week["load"] }) {
+type LoadPanelProps = { load: Week["load"]; summary: string; next: Session | null };
+
+/** Kemajuan minggu ini: sesi, beban terjalani dibanding rencana (FR-DSB-02), dan sesi berikutnya. */
+export function LoadPanel({ load: { done, planned, unratedRides }, summary, next }: LoadPanelProps) {
   const share = planned > 0 ? Math.min(100, (done / planned) * 100) : 0;
   return (
-    <Panel>
-      <InfoTip label="Beban minggu ini" term="Training load">Gabungan lama dan beratnya ride menurut detak jantung. Angka rencana adalah perkiraan.</InfoTip>
-      <p className="mt-1 font-data text-4xl font-semibold">{done} <span className="text-lg text-muted">dari {planned} rencana</span></p>
-      {unratedRides > 0 && <p className="text-base text-muted">{unratedRides} ride belum punya angka beban.</p>}
-      <div aria-hidden className="mt-2 h-3 border border-ink"><div className="h-full bg-ink" style={{ width: `${share}%` }} /></div>
+    <Panel title="Minggu ini">
+      <p className="type-value">{summary}</p>
+      <div aria-hidden className="well mt-3 mb-3 h-5 rounded-full p-0.5">{share > 0 && <div className="h-full draw-in min-w-4 rounded-full accent-fill" style={{ width: `${share}%` }} />}</div>
+      <InfoTip label="Beban" term="Training load">Gabungan lama dan beratnya ride menurut detak jantung. Angka rencana adalah perkiraan.</InfoTip>
+      <p className="text-lg"><strong className="font-semibold">{done}</strong> dari {planned} rencana</p>
+      {unratedRides > 0 && <p className="mt-1 text-base text-muted">{unratedRides} ride belum punya angka beban.</p>}
+      {next && <p className="mt-2 text-lg">Berikutnya: <strong className="font-semibold">{describeSession(next)}</strong>, {formatLongDate(next.date)}.</p>}
     </Panel>
   );
 }

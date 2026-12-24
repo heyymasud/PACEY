@@ -59,8 +59,8 @@ export function ChangeSession({ detail, onChanged }: { detail: SessionDetail; on
   return (
     <Panel title="Ubah sesi">
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => toggle("geser")} aria-expanded={mode === "geser"} className="aria-expanded:bg-ink aria-expanded:text-ground">Geser</Button>
-        <Button onClick={() => toggle("ganti")} aria-expanded={mode === "ganti"} className="aria-expanded:bg-ink aria-expanded:text-ground">Ganti sesi</Button>
+        <Button onClick={() => toggle("geser")} aria-expanded={mode === "geser"}>Geser</Button>
+        <Button onClick={() => toggle("ganti")} aria-expanded={mode === "ganti"}>Ganti sesi</Button>
       </div>
       {mode && <div className="mt-5 mb-2">{mode === "geser" ? <MoveForm detail={detail} onChanged={onChanged} /> : <ReplaceForm sessionId={detail.session.id} onProposed={setCard} />}</div>}
     </Panel>

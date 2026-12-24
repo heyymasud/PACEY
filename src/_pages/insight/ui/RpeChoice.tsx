@@ -3,7 +3,7 @@
 import { ChevronsUp, ChevronUp, CircleCheck, Feather, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { ASSESSMENT_LABELS } from "@/entities/assessment";
-import { LABEL_CLASS, TapChoice } from "@/shared/ui";
+import { TapChoice } from "@/shared/ui";
 import { saveRpe } from "../api/insight-api";
 import type { Insight, Rpe } from "../model/types";
 
@@ -36,10 +36,10 @@ export function RpeChoice({ insight, onSaved }: { insight: Insight; onSaved: (up
   }
 
   return (
-    <section aria-labelledby="judul-rasa" className="-mt-px border border-rule bg-field pt-3">
-      <h2 id="judul-rasa" className={`px-4 pb-3 ${LABEL_CLASS}`}>Rasanya bagaimana?</h2>
+    <section aria-labelledby="judul-rasa">
+      <h2 id="judul-rasa" className="mb-3 type-heading">Rasanya bagaimana?</h2>
       <TapChoice options={OPTIONS} chosen={picked ?? insight.ride.rpe} onChoose={choose} />
-      <p role="status" className={result ? `border-t border-rule px-4 py-2 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
+      <p role="status" className={result ? `mt-3 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
     </section>
   );
 }

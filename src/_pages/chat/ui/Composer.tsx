@@ -1,9 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
-import { type KeyboardEvent, type RefObject } from "react";
+import { ArrowUp, LoaderCircle, X } from "lucide-react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { formatShortDate } from "@/entities/training-day";
-import { Button, LABEL_CLASS } from "@/shared/ui";
 import type { RideContext } from "../model/types";
 
 const MAX_LENGTH = 1000;
@@ -16,33 +15,36 @@ type ComposerProps = {
   onDetachRide: () => void;
   error: string | null;
   busy: boolean;
-  /** Ada usulan yang menunggu: oranye milik Setuju (DESIGN.md: Satu Oranye). */
-  isQuiet: boolean;
   onSend: () => void;
+  /** Melayang di atas kotak tulis. */
+  children?: ReactNode;
 };
 
 /** Kotak tulis yang menempel di atas menu. Enter mengirim di komputer, baris baru di HP. */
-export function Composer({ inputRef, text, onText, ride, onDetachRide, error, busy, isQuiet, onSend }: ComposerProps) {
+export function Composer({ inputRef, text, onText, ride, onDetachRide, error, busy, onSend, children }: ComposerProps) {
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || !window.matchMedia("(pointer: fine)").matches) return;
     event.preventDefault();
     onSend();
   }
   return (
-    <form onSubmit={(event) => { event.preventDefault(); onSend(); }} className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-5 -mx-5 -mb-12 border-t border-rule bg-ground px-5 py-3 lg:bottom-0 lg:mx-0 lg:px-0">
-      {error && <p role="alert" className="mb-2 text-base text-danger">{error}</p>}
+    <form onSubmit={(event) => { event.preventDefault(); onSend(); }} className="bar sticky bottom-[calc(5.625rem+env(safe-area-inset-bottom))] z-5 -mx-1.5 -mb-6 rounded-4xl p-1.5 lg:bottom-6 lg:mx-0">
+      {children && <div className="absolute right-0 bottom-full mb-3">{children}</div>}
+      {error && <p role="alert" className="my-2 px-4 text-base text-danger">{error}</p>}
       {ride && (
-        <p className="mb-2 flex items-center gap-1 text-base font-semibold">
+        <p className="flex items-center gap-1 px-4 text-base font-semibold">
           Soal ride {formatShortDate(ride.date)}
-          <button type="button" onClick={onDetachRide} aria-label="Lepas ride ini dari obrolan" className="inline-flex size-11 items-center justify-center hover:bg-field"><X aria-hidden size={20} /></button>
+          <button type="button" onClick={onDetachRide} aria-label="Lepas ride ini dari obrolan" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-field"><X aria-hidden size={20} /></button>
         </p>
       )}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-[min(100%,10rem)] flex-1 cursor-text border border-rule bg-field px-3 pt-2 pb-1 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ink">
-          <span className={LABEL_CLASS}>Tulis ke coach</span>
-          <textarea ref={inputRef} rows={1} maxLength={MAX_LENGTH} value={text} onChange={(event) => onText(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="enter" className="block field-sizing-content max-h-[5lh] min-h-8 w-full resize-none bg-transparent text-lg text-ink outline-none" />
-        </label>
-        <div className="shrink-0"><Button type="submit" variant={isQuiet ? "biasa" : "utama"} pendingLabel={busy && "Mengirim…"}>Kirim</Button></div>
+      <div className="flex flex-wrap items-end justify-end gap-2">
+        <textarea
+          ref={inputRef} rows={1} maxLength={MAX_LENGTH} aria-label="Tulis ke coach" placeholder="Tulis ke coach" value={text} onChange={(event) => onText(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="enter"
+          className="field-box block field-sizing-content max-h-[6lh] min-h-13 min-w-[min(100%,10rem)] flex-1 resize-none !rounded-[1.625rem] px-5 py-3 text-lg text-ink placeholder:text-muted placeholder:opacity-100"
+        />
+        <button type="submit" aria-label={busy ? "Mengirim…" : "Kirim"} title="Kirim" aria-disabled={busy || undefined} className="accent-fill grid size-13 shrink-0 place-items-center rounded-full transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px aria-disabled:cursor-wait">
+          {busy ? <LoaderCircle aria-hidden size={24} className="motion-safe:animate-spin" /> : <ArrowUp aria-hidden size={24} strokeWidth={2.6} />}
+        </button>
       </div>
     </form>
   );

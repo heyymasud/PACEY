@@ -20,7 +20,7 @@ export function OtherNeedsField({ items, draft, onItems, onDraft, error }: Other
     <div role="group" aria-label="Alergi atau pantangan lain" className="flex flex-col items-start gap-3">
       <p className={LABEL_CLASS}>Alergi atau pantangan lain</p>
       {items.length > 0 && (
-        <ul className="w-full border border-rule bg-field">
+        <ul className="well w-full rounded-control">
           {items.map((item) => (
             <li key={item} className="flex min-h-12 items-center justify-between gap-3 border-rule px-4 not-first:border-t">
               <span className="min-w-0 text-lg font-semibold wrap-anywhere">{item}</span>

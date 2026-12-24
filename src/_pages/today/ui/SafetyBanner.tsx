@@ -8,7 +8,7 @@ import { signalSentences } from "../lib/safety-texts";
 
 const REPEATED = 2;
 
-function OverrideButton({ alertId, onOverridden }: { alertId: string; onOverridden: () => Promise<unknown> }) {
+function OverrideButton({ alertId, isRest, onOverridden }: { alertId: string; isRest: boolean; onOverridden: () => Promise<unknown> }) {
   const { pending, submit, message } = useSubmit(async () => {
     await overrideSafety(alertId);
     await onOverridden();
@@ -16,7 +16,7 @@ function OverrideButton({ alertId, onOverridden }: { alertId: string; onOverridd
   return (
     <div className="flex flex-col items-start gap-3">
       {message && <p role="alert" className="text-danger">{message}</p>}
-      <Button onClick={submit} pendingLabel={pending && "Mengembalikan…"}>Tetap jalankan sesi asli</Button>
+      <Button variant={isRest ? "biasa" : "teks"} onClick={submit} pendingLabel={pending && "Mengembalikan…"}>Tetap jalankan sesi asli</Button>
     </div>
   );
 }
@@ -29,7 +29,7 @@ const Emergency = () => (
 export function SafetyBanner({ alert, onOverridden }: { alert: SafetyAlert; onOverridden: () => Promise<unknown> }) {
   const isRest = alert.level === "oranye";
   return (
-    <StatusBanner tone={isRest ? "istirahat" : "perhatian"} title={isRest ? "Istirahat dulu" : "Perhatian"} action={alert.canOverride && <OverrideButton alertId={alert.id} onOverridden={onOverridden} />}>
+    <StatusBanner tone={isRest ? "istirahat" : "perhatian"} title={isRest ? "Istirahat dulu" : "Perhatian"} action={alert.canOverride && <OverrideButton alertId={alert.id} isRest={isRest} onOverridden={onOverridden} />}>
       <p>{signalSentences(alert.signals)}</p>
       {alert.change && <p className="mt-2 font-semibold">{describeSession(alert.change.from)} menjadi {describeSession(alert.change.to)}.</p>}
       {alert.seeDoctor && <p className="mt-2 font-semibold">Sudah lebih dari seminggu. Periksa ke dokter.</p>}

@@ -19,8 +19,8 @@ type StockListProps = { data: FuelItems; opened: Group[]; onOpened: (update: (op
 /** Di atas bilah navigasi HP. Toast berhasil melayang supaya daftar tidak bergeser, dan tidak menghalangi ketukan. */
 function toastClass(status: SaveStatus | null): string {
   if (!status) return "sr-only";
-  if (status.failed) return "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] border border-danger bg-field px-4 py-3 text-lg text-danger lg:bottom-4";
-  return "pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 border border-ground bg-ink px-4 py-3 text-lg font-semibold text-ground lg:bottom-4";
+  if (status.failed) return "bar sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] rounded-control px-5 py-3 text-lg text-danger lg:bottom-4";
+  return "pointer-events-none accent-fill fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-control px-5 py-3 text-base font-semibold lg:bottom-4";
 }
 
 function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: StockListProps) {
@@ -28,7 +28,7 @@ function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: S
   const { stock, status, change, notify } = useStock(items.filter(({ inStock }) => inStock).map(({ id }) => id));
   const keyword = query.trim();
   const searching = keyword !== "";
-  const groups = KINDS.map(({ value, label }) => ({ kind: value, legend: label, options: itemOptions(items, value, query) })).filter(({ options }) => options.length > 0);
+  const groups = KINDS.map(({ value, label, icon }) => ({ kind: value, legend: label, icon, options: itemOptions(items, value, query) })).filter(({ options }) => options.length > 0);
   const hidden = items.filter(({ allowed, name }) => !allowed && name.toLowerCase().includes(keyword.toLowerCase()));
   const matches = groups.reduce((sum, { options }) => sum + options.length, hidden.length);
   const toggleProps = (group: Group) => ({
@@ -54,10 +54,10 @@ function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: S
       {freeText.length > 0 && <StatusBanner tone="perhatian" title="Cek sendiri bahannya">Kami tidak bisa memastikan: {freeText.join(", ")}. Sembunyikan yang tidak cocok untukmu.</StatusBanner>}
       {stock.length === 0 && <p className="text-lg">Belum ada yang dicentang. Rencana memakai contoh dari daftar.</p>}
       <div className="flex flex-col gap-3">
-        {groups.map(({ kind, legend, options }) => (
+        {groups.map(({ kind, legend, icon, options }) => (
           // Kunci memuat kata kunci: tiap pencarian membuka lagi semua yang cocok, dan menghapusnya mengembalikan pilihan buka/tutup semula.
           <StockGroup
-            key={`${kind}-${keyword}`} legend={legend} options={options} stock={stock} searching={searching} onChange={change}
+            key={`${kind}-${keyword}`} legend={legend} icon={icon} options={options} stock={stock} searching={searching} onChange={change}
             onHide={(id) => setHidden(id, true, [])} {...toggleProps(kind)}
           />
         ))}
@@ -76,7 +76,7 @@ export function StockView() {
   const [opened, setOpened] = useState<Group[]>([]);
   // Juga saat muat ulang gagal: daftar lama tidak memuat item baru, dan centang berikutnya akan mengeluarkannya dari stok.
   if (error) return <LoadError message={error.message} onRetry={retry} />;
-  if (!data) return <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
+  if (!data) return <div role="status" aria-label="Memuat" className="h-96 surface" />;
   return (
     <div className="flex flex-col gap-8">
       {data.medical && <StatusBanner tone="perhatian" title="Rencana karbo dimatikan">Kamu mencatat kondisi medis di skrining. Ikuti saran dokter atau ahli gizi untuk makan saat ride.</StatusBanner>}

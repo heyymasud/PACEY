@@ -9,16 +9,16 @@ type TapChoiceProps<T extends string> = {
 /** Pilihan 1 tap yang langsung tersimpan: empat sebaris, turun baris saat teks diperbesar. */
 export function TapChoice<T extends string>({ options, chosen, onChoose }: TapChoiceProps<T>) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-px border-t border-rule bg-rule">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-2 sm:gap-3">
       {options.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           type="button"
           aria-pressed={chosen === value}
           onClick={() => onChoose(value)}
-          className="flex min-h-16 flex-col items-center justify-center gap-1 bg-field px-1 py-2 text-base leading-tight font-semibold hover:underline focus-visible:-outline-offset-4 aria-pressed:bg-ink aria-pressed:text-ground aria-pressed:focus-visible:outline-ground"
+          className="key flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-control px-0.5 py-2 text-sm leading-tight font-semibold transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px motion-reduce:hover:underline aria-pressed:picked forced-colors:aria-pressed:outline-4"
         >
-          <Icon aria-hidden size={22} className="shrink-0" />{label}
+          <Icon aria-hidden size={24} className="shrink-0" />{label}
         </button>
       ))}
     </div>

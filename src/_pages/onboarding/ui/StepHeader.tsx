@@ -21,12 +21,12 @@ export function StepHeader({ step, total, title, intro, onBack }: StepHeaderProp
             <ArrowLeft aria-hidden size={20} />Kembali
           </button>
         ) : (
-          <span className="font-data text-2xl font-bold">PACEY</span>
+          <span className="type-heading">PACEY</span>
         )}
         <p className="text-base text-muted">Langkah {step} dari {total}</p>
       </div>
       <div aria-hidden className="mt-2 flex gap-1">
-        {Array.from({ length: total }, (_, i) => <span key={i} className={`h-2 flex-1 border border-ink ${i < step ? "bg-ink" : ""}`} />)}
+        {Array.from({ length: total }, (_, i) => <span key={i} className={`h-2.5 flex-1 rounded-full ${i < step ? "bg-accent" : "well"}`} />)}
       </div>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-8 text-balance wrap-anywhere outline-none ${TITLE_CLASS}`}>{title}</h1>
       <p className="mt-3 max-w-prose text-lg text-muted">{intro}</p>

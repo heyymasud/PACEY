@@ -6,7 +6,11 @@ export function factsText({ planMin, riddenMin, zonePct, hard }: NonNullable<Ins
   return [`${riddenMin} dari ${planMin} menit`, dayRides > 1 && `${dayRides} ride`, zone].filter(Boolean).join(" · ");
 }
 
-export const rideText = ({ minutes, km }: Insight["ride"]) => [`${minutes} menit`, km !== null && `${km.toLocaleString("id-ID")} km`].filter(Boolean).join(" · ");
+/** Persen zona target untuk judul grafik. null = ditulis di baris fakta: gabungan beberapa ride, hanya blok berat, atau tanpa grafik. */
+export function chartPct({ assessment, dayRides, ride }: Pick<Insight, "assessment" | "dayRides" | "ride">): number | null {
+  if (!assessment || !ride.hr || dayRides > 1 || assessment.hard || assessment.soFar) return null;
+  return assessment.zonePct;
+}
 
 /** Kalimat sistem di bawah ulasan; null = ulasan coach sudah jadi, atau ride lama yang memang tidak diulas. */
 export function statusText(status: Insight["status"]): string | null {

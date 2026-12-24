@@ -1,17 +1,23 @@
 "use client";
 
+import { ArrowDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RateCoach } from "@/features/rate-coach";
-import { RedFlagCheck, RedFlagPanel, RedFlagReport } from "@/features/report-red-flag";
+import { useCallback, useRef, useState } from "react";
+import { localDay } from "@/entities/training-day";
+import { RedFlagCheck, RedFlagDialog, RedFlagPanel } from "@/features/report-red-flag";
 import { ROUTES } from "@/shared/config";
-import { useSubmit } from "@/shared/lib";
-import { Button, ButtonLink, LoadError } from "@/shared/ui";
+import { ButtonLink, LoadError } from "@/shared/ui";
+import { groupByDay } from "../lib/day-groups";
 import type { RideContext } from "../model/types";
 import { type SendResult, useChat } from "../model/use-chat";
+import { useReadingPosition } from "../model/use-reading-position";
+import { AnswerRating, FoldedRating } from "./AnswerRating";
+import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
+import { DaySection } from "./DaySection";
 import { EmptyChat } from "./EmptyChat";
 import { MessageRow } from "./MessageRow";
+import { OlderLoader } from "./OlderLoader";
 import { ProposalCard } from "./ProposalCard";
 
 /** ?ride=<id>&tanggal=<hari> dari halaman ride (FR-INS-05). */
@@ -19,16 +25,6 @@ function readRide(params: URLSearchParams): RideContext | null {
   const [id, date] = [params.get("ride"), params.get("tanggal")];
   return id && /^\d{1,18}$/.test(id) && date && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) ? { id, date } : null;
 }
-
-function OlderButton({ onLoad }: { onLoad: () => Promise<void> }) {
-  const { pending, submit, message } = useSubmit(onLoad);
-  return <div className="flex flex-col items-start gap-2">{message && <p role="alert" className="text-danger">{message}</p>}<Button variant="teks" onClick={submit} pendingLabel={pending && "Memuat…"}>Tampilkan yang lebih lama</Button></div>;
-}
-
-const scrollToEnd = () => window.scrollTo(0, document.documentElement.scrollHeight);
-
-const NEAR_END_PX = 200;
-const isNearEnd = () => document.documentElement.scrollHeight - window.scrollY - window.innerHeight < NEAR_END_PX;
 
 /** Obrolan dengan coach (FR-CHT-01, UF-07). */
 export function ChatView() {
@@ -42,22 +38,22 @@ export function ChatView() {
   }, []);
   const chat = useChat(restore);
   const [announced, setAnnounced] = useState("");
+  /** Jawaban yang sedang dinilai tidak dilipat saat jawaban baru datang: alasannya mungkin sedang ditulis. */
+  const [ratedId, setRatedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<HTMLElement>(null);
   const { page, draft, held } = chat;
-  const lastId = page?.messages.at(-1)?.id;
+  const messages = page?.messages ?? [];
+  const firstId = messages[0]?.id;
   const isRedFlagged = page?.locked === "bendera_merah";
-  // Selama bendera merah, blok 112/119 di atas tidak boleh tergulir lewat saat layar dibuka.
-  useEffect(() => { if (draft?.question || (lastId && !isRedFlagged)) scrollToEnd(); }, [lastId, isRedFlagged, draft?.question]);
-  // Jawaban yang bertambah panjang hanya diikuti bila pengguna memang sedang di bawah.
-  useEffect(() => { if (draft?.answer && isNearEnd()) scrollToEnd(); }, [draft?.answer]);
+  const place = useReadingPosition({ listRef, firstId, lastId: messages.at(-1)?.id, isRedFlagged, question: draft?.question, answer: draft?.answer });
 
-  if (chat.isFlagged) return <div className="mt-6 flex flex-col items-start gap-6"><RedFlagPanel takesFocus /><ButtonLink href={ROUTES.home}>Ke Hari ini</ButtonLink></div>;
-  if (!page) return <div className="mt-6">{chat.loadError ? <LoadError message={chat.loadError.message} onRetry={chat.retry} /> : <div role="status" aria-label="Memuat" className="h-72 border border-rule bg-field" />}</div>;
+  const header = <ChatHeader hasDays={messages.length > 0 && !isRedFlagged && !chat.isFlagged}>{!isRedFlagged && !chat.isFlagged && <RedFlagDialog onReported={async () => chat.flag()} />}</ChatHeader>;
+  if (chat.isFlagged) return <>{header}<div className="mt-3 flex flex-col items-start gap-6"><RedFlagPanel takesFocus /><ButtonLink href={ROUTES.home}>Ke Hari ini</ButtonLink></div></>;
+  if (!page) return <>{header}<div className="mt-3">{chat.loadError ? <LoadError message={chat.loadError.message} onRetry={chat.retry} /> : <div role="status" aria-label="Memuat" className="h-72 surface" />}</div></>;
 
   async function finish(sending: Promise<SendResult>) {
     setError(null);
-    setText("");
     setAnnounced("Coach sedang menulis…");
     requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true })); // tombol yang ditekan nonaktif atau hilang
     const result = await sending;
@@ -67,11 +63,14 @@ export function ChatView() {
   function submit() {
     const message = text.trim();
     if (!message) return inputRef.current?.focus();
-    if (!draft) void finish(chat.send({ message, ride }));
+    if (draft) return;
+    setText("");
+    void finish(chat.send({ message, ride }));
   }
-  async function loadOlder() {
-    await chat.loadOlder();
-    listRef.current?.focus({ preventScroll: true }); // tombolnya hilang di halaman terakhir
+  const focusList = () => listRef.current?.focus({ preventScroll: true });
+  function showLatest() {
+    place.goToEnd();
+    focusList(); // tombolnya hilang
   }
   function detachRide() {
     setRide(null);
@@ -82,27 +81,47 @@ export function ChatView() {
     inputRef.current?.focus();
   }
 
-  const hasOpenCard = page.messages.some(({ cards }) => cards.some(({ status }) => status === "pending"));
+  const latestAnswerId = messages.findLast(({ role, kind }) => role === "assistant" && kind !== "penolakan")?.id;
+  const hasDraftRows = draft !== null || chat.isAwaiting;
+  const days = groupByDay(messages);
+  // Pesan yang sedang dikirim selalu milik hari ini, juga bila obrolan terakhirnya kemarin.
+  const today = localDay(new Date());
+  if (hasDraftRows && days.at(-1)?.day !== today) days.push({ day: today, messages: [] });
   return (
-    <div className="mt-6 flex flex-col gap-6">
-      {isRedFlagged ? <RedFlagPanel /> : <RedFlagReport onReported={async () => chat.flag()} />}
-      {page.messages.length === 0 && !draft && !held && <EmptyChat onPick={pick} />}
-      {page.hasMore && <OlderButton onLoad={loadOlder} />}
-      {(page.messages.length > 0 || draft) && (
-        <ol ref={listRef} tabIndex={-1} aria-label="Obrolan" className="border border-rule outline-none [&_a]:scroll-mb-48 [&_button]:scroll-mb-48">
-          {page.messages.map(({ id, role, kind, content, health, ride: about, cards, rating }) => (
-            <MessageRow key={id} author={role} text={content} health={health} ride={role === "user" ? about : null} memories={chat.memories[id]}>
-              {cards.map((card) => <ProposalCard key={card.id} card={card} onDecided={(status) => chat.settleCard(card.id, status)} />)}
-              {role === "assistant" && kind !== "penolakan" && <div className="mt-2"><RateCoach targetType="chat_message" targetId={id} saved={rating} /></div>}
-            </MessageRow>
-          ))}
-          {draft && !draft.isSaved && <MessageRow author="user" text={draft.question} ride={draft.ride} />}
-          {(draft || chat.isAwaiting) && <MessageRow author="assistant" text={draft?.answer || "Coach sedang menulis…"} />}
-        </ol>
-      )}
-      <p role="status" className="sr-only">{announced}</p>
-      {held ? <RedFlagCheck onConfirmed={chat.flag} onDenied={() => void finish(chat.send(held, true))} />
-        : <Composer inputRef={inputRef} text={text} onText={setText} ride={ride} onDetachRide={detachRide} error={error} busy={draft !== null} isQuiet={hasOpenCard} onSend={submit} />}
-    </div>
+    <>
+      {header}
+      <div className="mt-1 flex flex-col gap-6">
+        {isRedFlagged && <RedFlagPanel />}
+        {days.length === 0 && !held && <EmptyChat onPick={pick} />}
+        {days.length > 0 && (
+          <section ref={listRef} tabIndex={-1} aria-label="Obrolan" className="flex flex-col gap-4 outline-none [overflow-anchor:none] [&_:is(a,button,summary)]:scroll-mt-32 [&_:is(a,button,summary)]:scroll-mb-56">
+            {page.hasMore && <OlderLoader firstId={firstId} isAutomatic={place.isPlaced && !isRedFlagged} onLoad={() => chat.loadOlder(place.hold)} onFocusLost={focusList} />}
+            {days.map(({ day, messages: sameDay }, i) => (
+              <DaySection key={day} day={day}>
+                {sameDay.map((message) => {
+                  const isOpen = message.id === latestAnswerId || message.id === ratedId;
+                  const Rating = isOpen ? AnswerRating : FoldedRating;
+                  const rating = message.role === "assistant" && message.kind !== "penolakan" && <Rating message={message} onStart={() => setRatedId(message.id)} onSaved={(value) => chat.settleRating(message.id, value)} />;
+                  return (
+                  <MessageRow key={message.id} foot={!isOpen && rating} after={isOpen && rating} id={message.id} createdAt={message.createdAt} author={message.role} text={message.content} health={message.health} ride={message.role === "user" ? message.ride : null} memories={chat.memories[message.id]}>
+                    {message.cards.map((card) => <ProposalCard key={card.id} card={card} onDecided={(status) => chat.settleCard(card.id, status)} />)}
+                  </MessageRow>
+                  );
+                })}
+                {i === days.length - 1 && draft && !draft.isSaved && <MessageRow author="user" text={draft.question} ride={draft.ride} />}
+                {i === days.length - 1 && hasDraftRows && <MessageRow author="assistant" text={draft?.answer || "Coach sedang menulis…"} />}
+              </DaySection>
+            ))}
+          </section>
+        )}
+        <p role="status" className="sr-only">{announced}</p>
+        {chat.loadError && <LoadError message={chat.loadError.message} onRetry={chat.retry} />}
+        {held ? <RedFlagCheck onConfirmed={chat.flag} onDenied={() => void finish(chat.send(held, true))} /> : (
+          <Composer inputRef={inputRef} text={text} onText={setText} ride={ride} onDetachRide={detachRide} error={error} busy={draft !== null} onSend={submit}>
+            {place.isAway && <button type="button" onClick={showLatest} className="key inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold hover:underline"><ArrowDown aria-hidden size={20} />{place.hasNew ? "Ada pesan baru" : "Ke terbaru"}</button>}
+          </Composer>
+        )}
+      </div>
+    </>
   );
 }

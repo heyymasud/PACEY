@@ -3,10 +3,12 @@ import type { ChatCard, Message, MessagePage } from "../model/types";
 /** Selama ini jawaban masih mungkin datang; lebih lama dari batas waktu AI di server. */
 const REPLY_WINDOW_MS = 90_000;
 
-/** Halaman terbaru menggantikan yang sama; yang lebih lama dan sudah dimuat tetap ada. */
+/** Halaman terbaru menggantikan yang sama; yang lebih lama dan sudah dimuat tetap ada, kecuali tidak ada pesan yang sama: di antaranya ada celah, atau riwayatnya milik akun lain. */
 export function mergeLatest(known: MessagePage | null, latest: MessagePage): MessagePage {
   const first = latest.messages[0];
-  const older = first ? (known?.messages ?? []).filter(({ id }) => Number(id) < Number(first.id)) : [];
+  const loaded = known?.messages ?? [];
+  const isJoined = first && loaded.some(({ id }) => latest.messages.some((message) => message.id === id));
+  const older = isJoined ? loaded.filter(({ id }) => Number(id) < Number(first.id)) : [];
   return { ...latest, messages: [...older, ...latest.messages], hasMore: older.length > 0 && known ? known.hasMore : latest.hasMore };
 }
 

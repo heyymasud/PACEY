@@ -1,6 +1,9 @@
+export { BackLink } from "./BackLink";
 export { Badge } from "./Badge";
+export { BrandMark } from "./BrandMark";
 export { Button, ButtonLink } from "./Button";
 export { ChoiceField } from "./ChoiceField";
+export { Columns } from "./Columns";
 export { DataField } from "./DataField";
 export { FormActions } from "./FormActions";
 export { InfoTip } from "./InfoTip";

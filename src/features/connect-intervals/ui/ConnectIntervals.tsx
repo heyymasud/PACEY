@@ -50,7 +50,7 @@ export function ConnectIntervals({ connection, onChanged }: { connection: Connec
   return (
     <div className="flex flex-col gap-6">
       {connection.status === "terputus" && <StatusBanner tone="perhatian" title="Koneksi terputus">Hubungkan lagi supaya ride baru masuk. Data lamamu tetap ada.</StatusBanner>}
-      <ol className="border border-rule bg-field">
+      <ol className="well rounded-control">
         <Step icon={UserPlus} title="Buat akun intervals.icu">
           Gratis. Lewati bila sudah punya. <External href={EXTERNAL_URLS.intervals}>Buka intervals.icu</External>
         </Step>
@@ -62,7 +62,7 @@ export function ConnectIntervals({ connection, onChanged }: { connection: Connec
         </Step>
       </ol>
       {connection.oauthAvailable ? (
-        <a href={OAUTH_START_PATH} className="flex min-h-14 items-center justify-center bg-accent px-4 py-2 text-center font-data text-2xl font-bold tracking-wide text-on-accent uppercase hover:underline">Hubungkan</a>
+        <a href={OAUTH_START_PATH} className="accent-fill flex min-h-14 items-center justify-center rounded-full px-6 py-2 text-center text-lg font-bold hover:underline">Hubungkan</a>
       ) : (
         <ApiKeyForm onChanged={onChanged} />
       )}

@@ -3,17 +3,18 @@
 import { type ReactNode } from "react";
 import { formatLongDate } from "@/entities/training-day";
 import { useLoad } from "@/shared/lib";
-import { InfoTip, LABEL_CLASS, LoadError } from "@/shared/ui";
+import { InfoTip, LABEL_CLASS, LoadError, Panel } from "@/shared/ui";
 import { fetchMetrics, type Metrics } from "../api/fetch-metrics";
 
 const formatNumber = (value: number) => value.toLocaleString("id-ID");
 
 /** `value` null = belum ada datanya: kalimatnya saja, bukan 0. */
-function Metric({ title, info, value, children }: { title: string; info?: { term: string; text: string }; value: string | null; children: ReactNode }) {
+function Metric({ title, info, value, bar = null, children }: { title: string; info?: { term: string; text: string }; value: string | null; /** 0–100, digambar sebagai batang. */ bar?: number | null; children: ReactNode }) {
   return (
-    <section className="border border-rule bg-field px-4 py-3 [&+&]:border-t-0">
+    <section className="surface px-5 py-4">
       {info ? <InfoTip heading="h2" label={title} term={info.term}>{info.text}</InfoTip> : <h2 className={LABEL_CLASS}>{title}</h2>}
-      {value && <p className="mt-1 font-data text-5xl leading-none font-bold">{value}</p>}
+      {value && <p className="mt-1 type-hero">{value}</p>}
+      {bar !== null && <div aria-hidden className="well mt-3 h-4 overflow-hidden rounded-full"><div className="draw-in h-full rounded-full bg-accent forced-colors:bg-[CanvasText]" style={{ width: `${bar}%` }} /></div>}
       <p className="mt-2 max-w-prose text-lg">{children}</p>
     </section>
   );
@@ -30,16 +31,15 @@ function describeRamp({ days, maxRamp, rampLimit }: NonNullable<Metrics["fitness
 /** Ringkasan metrik sukses untuk pengguna sendiri (FR-QLT-02). */
 export function MetricsView() {
   const { data, error, retry } = useLoad(fetchMetrics);
-  if (!data) return error ? <LoadError message={error.message} onRetry={retry} /> : <div role="status" aria-label="Memuat" className="h-96 border border-rule bg-field" />;
+  if (!data) return error ? <LoadError message={error.message} onRetry={retry} /> : <div role="status" aria-label="Memuat" className="h-96 surface" />;
   const { since, compliance, helpful, fitness, unsafe } = data;
   return (
     <>
       <p className="mt-2 mb-6 text-lg text-muted">{since ? `Sejak ${formatLongDate(since)}` : "Terisi setelah program pertamamu tersusun."}</p>
-      <div>
-        <Metric title="Sesi yang kamu ikuti" value={percent(compliance.percent)}>{compliance.total === 0 ? "Belum ada sesi yang lewat." : `${compliance.followed} dari ${compliance.total} sesi sesuai atau sebagian sesuai rencana. Target 70%.`}</Metric>
-        <Metric title="Saran coach yang membantu" value={percent(helpful.percent)}>{helpful.total === 0 ? "Belum ada yang kamu nilai. Tombolnya ada di bawah ulasan ride dan jawaban coach." : `${helpful.up} dari ${helpful.total} penilaian. Target 80%.`}</Metric>
+      <div className="flex flex-col gap-5">
         <Metric title="Kebugaran" info={{ term: "CTL", text: "Rata-rata beban latihan sekitar enam minggu. Naik pelan berarti badanmu makin siap." }} value={fitness && (fitness.days > 1 ? `${formatNumber(fitness.start)} → ${formatNumber(fitness.now)}` : formatNumber(fitness.now))}>{fitness ? describeRamp(fitness) : "Belum ada data kebugaran dari intervals.icu."}</Metric>
-        <Metric title="Dinilai tidak aman" value={helpful.total === 0 ? null : String(unsafe)}>{helpful.total === 0 ? "Belum ada penilaian." : `Dari ${helpful.total} penilaian. Target 0.`}</Metric>
+        <Metric title="Sesi yang kamu ikuti" value={percent(compliance.percent)} bar={compliance.percent}>{compliance.total === 0 ? "Belum ada sesi yang lewat." : `${compliance.followed} dari ${compliance.total} sesi sesuai atau sebagian sesuai rencana.`}</Metric>
+        <Panel title="Penilaianmu untuk coach"><p className="max-w-prose text-lg">{helpful.total === 0 ? "Belum ada yang kamu nilai. Tombolnya ada di bawah ulasan ride dan jawaban coach." : `${helpful.up} dari ${helpful.total} membantu (${helpful.percent}%), ${unsafe} dinilai tidak aman.`}</p></Panel>
       </div>
     </>
   );

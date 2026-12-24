@@ -11,21 +11,21 @@ type DataFieldProps = {
   info?: { term: string; text: string };
 };
 
-/** Bergaris grid bersama: bungkus dengan `grid pr-px pb-px` agar garis yang bertemu tidak dobel. */
+/** Label lalu nilai; cekungannya (`well`) milik pembungkusnya. */
 export function DataField({ label, value, unit, emptyText = "Belum ada data", info }: DataFieldProps) {
   return (
-    <div className="-mr-px -mb-px min-w-0 border border-rule bg-field px-4 pt-3 pb-2">
+    <div className="min-w-0">
       {info ? (
         <InfoTip label={label} term={info.term}>{info.text}</InfoTip>
       ) : (
         <span className={`block ${LABEL_CLASS}`}>{label}</span>
       )}
       {value === null ? (
-        <p className="mt-2 text-base text-muted">{emptyText}</p>
+        <p className="mt-1 text-base text-muted">{emptyText}</p>
       ) : (
-        <p className="mt-1 font-data text-4xl font-semibold wrap-anywhere">
+        <p className="mt-0.5 text-2xl font-bold tracking-tight wrap-anywhere">
           {value}
-          {unit && <> <span className="inline-block text-lg text-muted">{unit}</span></>}
+          {unit && <span className="text-sm font-semibold tracking-normal text-muted"> <span className="inline-block">{unit}</span></span>}
         </p>
       )}
     </div>

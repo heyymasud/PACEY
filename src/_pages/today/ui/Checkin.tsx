@@ -4,7 +4,7 @@ import { Activity, CircleMinus, Droplets, type LucideIcon, Sun, Thermometer } fr
 import { useRef, useState } from "react";
 import type { Feeling, Illness, Today } from "@/entities/training-day";
 import { RedFlagReport } from "@/features/report-red-flag";
-import { LABEL_CLASS, TapChoice } from "@/shared/ui";
+import { TapChoice } from "@/shared/ui";
 import { saveCheckin } from "../api/actions";
 
 const FEELINGS: { value: Feeling; label: string; icon: LucideIcon }[] = [
@@ -63,18 +63,18 @@ export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved:
   }
 
   return (
-    <section aria-labelledby="judul-checkin" className="-mt-px border border-rule bg-field pt-3">
-      <h2 id="judul-checkin" className={`px-4 pb-3 ${LABEL_CLASS}`}>Badanmu hari ini?</h2>
+    <section aria-labelledby="judul-checkin" >
+      <h2 id="judul-checkin" className="mb-3 type-heading">Badanmu hari ini?</h2>
       <TapChoice options={FEELINGS} chosen={chosen.feeling} onChoose={(value) => choose(value)} />
       {chosen.feeling === "sakit" && (
-        <div role="group" aria-labelledby="judul-sakit" className="border-t border-rule pt-3">
-          <h3 id="judul-sakit" className="px-4 pb-3 text-lg font-semibold">Sakitnya seperti apa?</h3>
-          <p className="px-4 pb-3 text-base text-muted">Kalau tidak dijawab, hari ini istirahat dulu.</p>
+        <div role="group" aria-labelledby="judul-sakit" className="mt-5">
+          <h3 id="judul-sakit" className="mb-1 text-lg font-semibold">Sakitnya seperti apa?</h3>
+          <p className="mb-3 text-base text-muted">Kalau tidak dijawab, hari ini istirahat dulu.</p>
           <TapChoice options={ILLNESSES} chosen={chosen.illness} onChoose={(value) => choose("sakit", value)} />
-          {onRedFlag && <div className="border-t border-rule px-4 py-3"><p className="mb-3 text-lg">Nyeri dada, mau pingsan, jantung tidak teratur, atau sesak?</p><RedFlagReport onReported={onRedFlag} /></div>}
+          {onRedFlag && <div className="mt-4 border-t border-rule pt-4"><p className="mb-3 text-lg">Nyeri dada, mau pingsan, jantung tidak teratur, atau sesak?</p><RedFlagReport onReported={onRedFlag} /></div>}
         </div>
       )}
-      <p role="status" className={result ? `border-t border-rule px-4 py-2 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
+      <p role="status" className={result ? `mt-3 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
     </section>
   );
 }
