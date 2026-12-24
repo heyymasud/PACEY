@@ -8,7 +8,7 @@ type: design-audit
 
 Tanggal: 24 Desember 2026, sekitar pukul 19.30. Yang diperiksa: aplikasi lokal dengan akun uji, terang dan gelap, lebar 375 px dan 1280 px. Pembandingnya mockup Grafit di kanvas pemilik. Tidak ada kode, token, atau mockup yang diubah.
 
-> **Status perbaikan, 24 Desember 2026:** temuan 1 sampai 5, 7 sampai 18, dan bagian Hari ini di temuan 6 sudah dikerjakan di kode, belum di-commit. Temuan 1 di layar pendek: tombolnya naik ke atas cakram, jadi terlihat utuh mulai 360 × 640; di 320 × 568 tertutup 5 px saat ada peringatan "Hati-hati". Tawaran "Sudah gowes?" di temuan 4 juga sudah dibuat. Isi di bawah ini adalah keadaan saat audit.
+> **Status perbaikan, 24 Desember 2026:** temuan 1 sampai 5, 7 sampai 18, dan bagian Hari ini di temuan 6 sudah dikerjakan di kode, sudah tayang di produksi (commit 782e438, 2026-12-24). Temuan 1 di layar pendek: tombolnya naik ke atas cakram, jadi terlihat utuh mulai 360 × 640; di 320 × 568 tertutup 5 px saat ada peringatan "Hati-hati". Tawaran "Sudah gowes?" di temuan 4 juga sudah dibuat. Isi di bawah ini adalah keadaan saat audit.
 
 ## Putusan singkat
 
