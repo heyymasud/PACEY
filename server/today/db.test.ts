@@ -6,6 +6,7 @@ import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveSection } from "../profile";
 import { planWeek } from "../program";
 import { reevaluateSafety } from "../daily";
+import { MISSED_CAUSE, repeatSession } from "../session/apply";
 import { saveCheckin } from "../wellness/checkin";
 import { loadToday } from "./index";
 
@@ -54,7 +55,21 @@ test("program minggu: rentang HR dari zona intervals.icu, beban rencana & terjal
   expect(week?.sessions.find((s) => s.zoneTarget === 2)?.hrRange).toEqual({ min: 141, max: 156 });
   expect(week?.load.done).toBe(42);
   expect(week?.load.planned).toBeGreaterThan(0);
-  expect(rides).toEqual([{ id: expect.any(String), label: null, date: TODAY, minutes: 60, km: 21.3, load: 42 }]);
+  expect(rides).toEqual([{ kind: null, startTime: "07:30", kmh: null, hr: null, id: expect.any(String), label: null, date: TODAY, minutes: 60, km: 21.3, load: 42 }]);
+});
+
+test("jumlah sesi: yang terlewat lalu dibuat ulang dihitung sekali", async () => {
+  await plan();
+  const before = (await loadToday(userId, NOW)).week;
+  const [first] = before?.sessions.filter(({ kind }) => kind !== "istirahat") ?? [];
+  if (!first) throw new Error("program tanpa sesi");
+  await withUser(userId, async (trx) => {
+    await trx.updateTable("session").set({ status: "terlewat" }).where("id", "=", first.id).execute();
+    await repeatSession(trx, first.id, "2026-12-27", { kind: "endurance", durationMin: 45, zoneTarget: 2, blocks: [], explanation: "" }, { changedBy: "sistem", cause: MISSED_CAUSE, now: NOW });
+  });
+  const after = (await loadToday(userId, NOW)).week;
+  expect(after?.sessions).toHaveLength((before?.sessions.length ?? 0) + 1);
+  expect(after?.sessionCount).toEqual({ done: 0, total: before?.sessionCount.total });
 });
 
 test("BR-PRG-16: tanpa zona intervals.icu → perkiraan dari usia, ditandai", async () => {

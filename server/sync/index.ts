@@ -1,6 +1,6 @@
 // Sinkronisasi aktivitas: polling, rekonsiliasi, impor riwayat, webhook (arsitektur § 4.1).
 import type { PgBoss } from "pg-boss";
-import { findOutdated, findUnlisted, findUnstored, isStoredBefore, saveActivities } from "../activities";
+import { findChartless, findOutdated, findUnlisted, findUnstored, isStoredBefore, saveActivities } from "../activities";
 import { getSystemDb, withUser } from "../db";
 import { readLocalClock } from "../db/local-clock";
 import type { IntervalsActivity } from "../intervals/client";
@@ -13,6 +13,8 @@ const RECONCILE_DAYS = 7; // NFR-REL-01
 const REFRESH_DAYS = 42; // beban & penghapusan dicek sejauh jendela kebugaran (CTL); tetap 1 request
 // ponytail: sisanya dicek malam berikutnya; tiap kandidat 1 request prioritas, jadi hapus massal tidak menghabiskan jatah polling
 const MAX_DELETION_CHECKS = 10;
+// ponytail: 2 request per ride, di dalam sisa anggaran mode polling (±14). Ride yang streamnya selalu gagal dicoba lagi tiap malam; tandai bila jumlahnya mendekati 5
+const MAX_CHARTS = 5;
 const HISTORY_WELLNESS_DAYS = 42; // arsitektur § 4.1
 const HISTORY_OLDEST = "2000-01-01"; // "sejauh tersedia" (FR-DAT-03)
 const WEBHOOK_SILENCE_MS = 24 * 3600_000; // BR-DAT-01
@@ -57,6 +59,8 @@ export async function reconcileActivities(boss: PgBoss, userId: string, now = ne
     const outdated = await findOutdated(userId, recent);
     const moved = await saveActivities(userId, ready.filter((a) => !outdated.includes(a.id))); // yang outdated disimpan activity.process
     await enqueueProcess(boss, userId, [...outdated, ...moved, ...unlisted.slice(0, MAX_DELETION_CHECKS)], "polling");
+    const chartless = await findChartless(userId, listed.map((a) => a.id).filter((id) => !outdated.includes(id) && !moved.includes(id)), MAX_CHARTS); // yang lain mendapat grafiknya dari activity.process
+    for (const intervalsId of chartless) await enqueueForUser(boss, JOBS.chart, userId, intervalsId, { intervalsId });
     if (unstored.length === 0) return;
     const silentSince = new Date(now.getTime() - WEBHOOK_SILENCE_MS);
     await withUser(userId, (trx) =>
@@ -67,7 +71,7 @@ export async function reconcileActivities(boss: PgBoss, userId: string, now = ne
 
 /**
  * Impor saat koneksi pertama atau tersambung lagi: 3 request (daftar aktivitas, wellness 42 hari, zona). Idempoten, jadi bila anggaran habis
- * job diulang besok dari awal. Ringkasan HR hanya dihitung untuk 7 hari terakhir, lewat rekonsiliasi.
+ * job diulang besok dari awal. Ride 7 hari terakhir diproses lewat rekonsiliasi; ringkasan dan grafik detak ride 42 hari dicicil tiap malam.
  */
 export async function importHistory(boss: PgBoss, userId: string, now = new Date()): Promise<void> {
   const today = await localToday(userId, now);

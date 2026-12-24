@@ -1,6 +1,6 @@
 // Fakta satu ride dari DB → input kalimat insight dan prompt AI (arsitektur § 3.4). Dihitung ulang tiap dibaca, jadi label selalu yang terkini.
 import type { Transaction } from "kysely";
-import { isOffroadWrist, isWristSensor, toHrSummary } from "../assessment";
+import { isOffroadWrist, isWristSensor, toHrSummary, viewHrChart } from "../assessment";
 import { getNumberConfig } from "../config";
 import type { DB } from "../db/types";
 import { asDate, dateText } from "../db/dates";
@@ -17,6 +17,7 @@ const PARTS: { until: number; part: DayPart }[] = [{ until: 10 * 60, part: "pagi
 
 const toMinutes = (seconds: number) => Math.round(seconds / 60);
 const toKm = (meters: string | null) => (meters === null ? null : Math.round(Number(meters) / 100) / 10);
+export const toKmh = (metersPerSecond: string) => Math.round(Number(metersPerSecond) * 36) / 10;
 const toLoad = (load: string | null) => (load === null ? null : Math.round(Number(load)));
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -27,7 +28,7 @@ function toZoneMinutes(zoneS: number[]): number[] | null {
 }
 
 const selectRide = (trx: Transaction<DB>) => trx.selectFrom("activity").where("is_cycling", "=", true)
-  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "elapsed_time_s", "distance_m", "load", "ride_kind", "hr_quality", "hr_summary", "rpe"]);
+  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "elapsed_time_s", "distance_m", "avg_speed_ms", "load", "ride_kind", "hr_quality", "hr_summary", "rpe"]);
 type RideRow = Awaited<ReturnType<ReturnType<typeof selectRide>["executeTakeFirstOrThrow"]>>;
 
 function toDayRides(rows: RideRow[], current: RideRow, { zoneTarget, timezone, wrist }: { zoneTarget: number | null; timezone: string; wrist: boolean }): DayRide[] {
@@ -88,5 +89,5 @@ export async function readInsightFacts(trx: Transaction<DB>, activityId: string)
     similar: await readSimilar(trx, ride),
     overrodeAlert: (await trx.selectFrom("safety_alert").select("id").where("date", "=", asDate(ride.date)).where("overridden", "=", true).limit(1).executeTakeFirst()) !== undefined,
   };
-  return { ride, facts };
+  return { ride, facts, timezone, hr: viewHrChart(ride, wrist) };
 }

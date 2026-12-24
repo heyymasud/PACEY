@@ -1,6 +1,6 @@
 // Data halaman Hari ini (FR-DSB-01…04; arsitektur § 8.2). Satu transaksi baca; UI hanya menampilkan.
 import { sql, type Transaction } from "kysely";
-import { isSoFar } from "../assessment";
+import { isSoFar, isWristSensor, viewHrChart } from "../assessment";
 import { getNumberConfig } from "../config";
 import { loadProgramConfig } from "../config/program";
 import { withUser } from "../db";
@@ -13,12 +13,13 @@ import { mondayOf } from "../program/week";
 import { freshnessLabel, freshnessPct } from "../rules/freshness";
 import { estimateLoad, type ProgramConfig } from "../rules/program";
 import { readAlert, readEvaluation } from "../safety";
+import { toKmh } from "../insight/facts";
 import { MISSED_CAUSE } from "../session/apply";
 import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
 import { oldestValidCard } from "../session/context";
 import { readWeatherCard } from "../session/weather-card";
 import { readZoneCard } from "../session/zone-card";
-import { addDays } from "../time";
+import { addDays, formatTimeOfDay, localClock } from "../time";
 import { type ForecastOptions, loadUserForecast, readRideStart, SCREEN_TIMEOUT_MS, viewWeather } from "../weather";
 
 const TREND_DAYS = 42; // sepanjang jendela CTL
@@ -61,16 +62,20 @@ async function readWeek(trx: Transaction<DB>, userId: string, date: string, zone
     .where("date_local", ">=", asDate(sessions[0]?.date ?? weekStart)).where("date_local", "<=", asDate(date)).executeTakeFirst();
   return {
     phase: week.phase, recovery: week.week_in_cycle === 4, explanation: week.explanation, sessions,
+    sessionCount: { done: planned.filter((s) => s.status === "selesai").length, total: planned.length },
     load: { done: Math.round(Number(ridden?.load ?? 0)), unratedRides: Number(ridden?.unrated ?? 0), planned: Math.round(planned.reduce((sum, s) => sum + estimateLoad(s, loadPerHour), 0)) },
   };
 }
 
-async function readRides(trx: Transaction<DB>, today: string) {
+async function readRides(trx: Transaction<DB>, today: string, timezone: string) {
+  const wrist = await isWristSensor(trx);
   const okRatio = await getNumberConfig("ins.duration_ok_ratio");
-  const rows = await trx.selectFrom("activity as a").leftJoin("session_assessment as s", "s.session_id", "a.session_id")
-    .select(["a.id", dateText("a.date_local").as("date"), "a.moving_time_s", "a.distance_m", "a.load", "s.label", "s.duration_ratio"])
+  const rows = await trx.selectFrom("activity as a").leftJoin("session_assessment as s", "s.session_id", "a.session_id").leftJoin("session as p", "p.id", "a.session_id")
+    .select(["a.id", dateText("a.date_local").as("date"), "a.moving_time_s", "a.distance_m", "a.load", "a.start_at", "a.avg_speed_ms", "a.hr_quality", "a.hr_summary", "a.ride_kind", "p.kind", "s.label", "s.duration_ratio"])
     .where("a.is_cycling", "=", true).orderBy("a.start_at", "desc").limit(RECENT_RIDES).execute();
-  return rows.map((row) => ({ id: row.id, date: row.date, label: isSoFar({ date: row.date, today, isDurationOk: Number(row.duration_ratio) >= okRatio }) ? null : row.label, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
+  return rows.map((row, i) => ({ id: row.id, kind: row.kind, startTime: formatTimeOfDay(localClock(row.start_at, timezone).minutes), kmh: row.avg_speed_ms === null ? null : toKmh(row.avg_speed_ms),
+    hr: i === 0 ? viewHrChart(row, wrist) : null, // hanya ride terakhir yang bergambar
+    date: row.date, label: isSoFar({ date: row.date, today, isDurationOk: Number(row.duration_ratio) >= okRatio }) ? null : row.label, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
 }
 
 /** Cuaca jam gowes hari ini dan usulan untuk sesi hari ini atau besok. */
@@ -107,7 +112,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       alert,
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
       uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],
-      rides: await readRides(trx, date),
+      rides: await readRides(trx, date, timezone),
       connection: connection?.status ?? "belum",
       lastSyncAt: connection?.last_sync_at ?? null,
     };

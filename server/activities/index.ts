@@ -4,7 +4,7 @@ import { assessDay, findRideSession, linkRide } from "../assessment";
 import { getNumberConfig } from "../config";
 import { easeNextHardSession } from "../daily/missed";
 import { lockAthlete, withUser } from "../db";
-import type { IntervalsActivity } from "../intervals/client";
+import type { IntervalsActivity, IntervalsClient } from "../intervals/client";
 import { withConnection } from "../intervals/connection";
 import { readZones } from "../program/session-view";
 import { readLocalClock } from "../db/local-clock";
@@ -99,6 +99,14 @@ export async function isStoredBefore(userId: string, intervalsId: string, date: 
   return row !== undefined;
 }
 
+/** Ride di daftar yang belum punya bahan grafik detak, terbaru dulu: ride sebelum akun terhubung, atau diproses sebelum grafiknya ada. */
+export async function findChartless(userId: string, listedIds: string[], limit: number): Promise<string[]> {
+  if (listedIds.length === 0) return [];
+  const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("is_cycling", "=", true).where("intervals_id", "in", listedIds)
+    .where(sql<boolean>`(hr_summary is null or (hr_quality = 'ok' and not hr_summary ? 'chart'))`).orderBy("start_at", "desc").limit(limit).execute());
+  return rows.map((row) => row.intervals_id);
+}
+
 async function loadHrThresholds(): Promise<HrThresholds> {
   const [movingSpeedMinMs, dropoutRatioMax, jumpBpmPerS, jumpCountMax, maxSampleGapS] = await Promise.all([
     getNumberConfig("hr.moving_speed_min_ms"),
@@ -125,7 +133,28 @@ async function readHrContext(userId: string, activity: IntervalsActivity, now: D
     const stored = await trx.selectFrom("activity").select("session_id").where("intervals_id", "=", activity.id).executeTakeFirst();
     const date = activity.start_date_local.slice(0, 10);
     const session = await findRideSession(trx, { date, sessionId: stored?.session_id ?? null, isCycling: true }, now);
-    return { limits: activity.icu_hr_zones ?? (await readZones(trx, date)).limits, targetZone: session?.zone_target ?? null };
+    return { limits: activity.icu_hr_zones?.length ? activity.icu_hr_zones : (await readZones(trx, date)).limits, targetZone: session?.zone_target ?? null };
+  });
+}
+
+/** Ambil stream lalu ringkas; stream mentahnya tidak disimpan. */
+async function readHr(client: IntervalsClient, userId: string, activity: IntervalsActivity, now: Date) {
+  const streams = await client.getStreams(activity.id);
+  const { limits, targetZone } = await readHrContext(userId, activity, now);
+  return summarizeHr({ time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth }, limits, targetZone, await loadHrThresholds());
+}
+
+/** Job activity.chart: lengkapi grafik detak ride lama. Label, zona, dan jadwal yang sudah dihitung tidak disentuh, dan tidak memakai jatah prioritas. Batas zonanya yang berlaku sekarang, jadi bisa berbeda dari menit per zona yang dihitung dulu. */
+export async function addHrChart(userId: string, intervalsId: string, now = new Date()): Promise<void> {
+  await withConnection(userId, {}, async ({ client }) => {
+    const activity = await client.getActivity(intervalsId);
+    if (!activity || activity === "terhapus" || !RIDE_KINDS[activity.type]) return; // yang terhapus diurus rekonsiliasi
+    const { quality, summary, chart } = await readHr(client, userId, activity, now);
+    await withUser(userId, (trx) => trx.updateTable("activity").set({
+      hr_quality: sql`case when hr_summary is null then ${quality} else hr_quality end`,
+      hr_summary: sql`coalesce(hr_summary, ${JSON.stringify(summary)}::jsonb) || ${JSON.stringify({ chart })}::jsonb`,
+    }).where("intervals_id", "=", intervalsId).where("is_cycling", "=", true)
+      .where(sql<boolean>`(hr_summary is null or not hr_summary ? 'chart')`).execute()); // activity.process bisa selesai lebih dulu dengan data yang lebih baru
   });
 }
 
@@ -148,15 +177,8 @@ export async function processActivity(userId: string, intervalsId: string, now =
     let hr = {};
     let peak: Pick<HrPeak, "maxBpm" | "quality"> | null = null;
     if (RIDE_KINDS[activity.type]) {
-      const streams = await client.getStreams(intervalsId);
-      const { limits, targetZone } = await readHrContext(userId, activity, now);
-      const { quality, summary, maxBpm } = summarizeHr(
-        { time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth },
-        limits,
-        targetZone,
-        await loadHrThresholds(),
-      );
-      hr = { hr_quality: quality, hr_summary: JSON.stringify(summary) };
+      const { quality, summary, maxBpm, chart } = await readHr(client, userId, activity, now);
+      hr = { hr_quality: quality, hr_summary: JSON.stringify({ ...summary, chart }) };
       peak = { maxBpm, quality };
     }
     const forecast = RIDE_KINDS[activity.type] ? await loadUserForecast(userId, { now }) : null;

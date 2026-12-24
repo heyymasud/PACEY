@@ -1,6 +1,6 @@
 // Pendaftaran handler job di proses worker.
 import type { PgBoss } from "pg-boss";
-import { processActivity } from "../activities";
+import { addHrChart, processActivity } from "../activities";
 import { checkInactivity, reevaluateSafety, runEvening, runMorning } from "../daily";
 import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
 import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jobs";
@@ -29,6 +29,10 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
     await processActivity(userId, intervalsId);
     await enqueuePendingInsights(boss, userId);
   },
+  [JOBS.chart]: (_boss, { userId, intervalsId }) => {
+    if (!intervalsId) throw new Error("activity.chart tanpa intervalsId");
+    return addHrChart(userId, intervalsId);
+  },
   [JOBS.insight]: (boss, { userId, activityId, attempt }) => {
     if (!activityId) throw new Error("insight.write tanpa activityId");
     return writeInsight(boss, userId, { activityId, attempt: attempt ?? 0 });
@@ -44,7 +48,7 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
 };
 
 /** Job yang tidak boleh hilang saat ditunda. Polling & wellness punya slot berikutnya sendiri. */
-const DEFERRABLE: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.importHistory, JOBS.reconcile]);
+const DEFERRABLE: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.chart, JOBS.importHistory, JOBS.reconcile]);
 
 /** Job apa pun bisa menulis notifikasi. Gagal kirim tidak mengulang job-nya. */
 async function pushNotifications(userId: string): Promise<void> {

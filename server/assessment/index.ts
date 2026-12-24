@@ -10,7 +10,7 @@ import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
 import { mondayOf } from "../program/week";
 import { rest } from "../rules/session-change";
 import { assessSession, type ComplianceThresholds, type PlanFacts, type RideFacts, type Rpe, RULES_VERSION } from "../rules/compliance";
-import type { HrQuality, HrSummary } from "../rules/hr-summary";
+import type { HrChart, HrQuality, HrSummary } from "../rules/hr-summary";
 import { type Block, estimateLoad } from "../rules/program";
 
 const OFFROAD = ["mtb", "gravel"];
@@ -33,6 +33,15 @@ export const isOffroadWrist = (rideKind: string | null, wrist: boolean) => wrist
 
 /** Ringkasan yang tersimpan sebelum 005k belum punya `inTarget`. */
 export const toHrSummary = (value: unknown): HrSummary | null => (value === null ? null : { inTarget: [], ...(value as Omit<HrSummary, "inTarget">) });
+
+type RideHr = { hr_quality: string | null; hr_summary: unknown; ride_kind: string | null };
+
+/** Grafik detak untuk layar; null = belum ada, atau detaknya tidak bisa dipercaya (BR-INS-05, BR-INS-06). Tidak dikirim ke AI. */
+export function viewHrChart(ride: RideHr, wrist: boolean): HrChart | null {
+  if (ride.hr_quality !== "ok" || isOffroadWrist(ride.ride_kind, wrist)) return null;
+  const chart = (ride.hr_summary as { chart?: HrChart } | null)?.chart;
+  return chart && chart.perMinute.some((bpm, i) => bpm !== null && chart.perMinute[i + 1] != null) ? chart : null; // tanpa dua menit berurutan tidak ada garis
+}
 
 /** Harinya belum selesai dan waktunya belum terpenuhi: labelnya belum ditampilkan, karena ride berikutnya masih dihitung. */
 export const isSoFar = ({ date, today, isDurationOk }: { date: string; today: string; isDurationOk: boolean }) => date === today && !isDurationOk;

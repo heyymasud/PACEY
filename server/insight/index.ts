@@ -2,6 +2,9 @@
 import type { Transaction } from "kysely";
 import { z } from "zod";
 import type { InsightDraft } from "../ai/insight-check";
+import type { Block } from "../rules/program";
+import { formatTimeOfDay, localClock } from "../time";
+import { readRideStart } from "../weather";
 import { assessDay, isSoFar, markInsightPending } from "../assessment";
 import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
@@ -12,7 +15,7 @@ import { readRating } from "../rating";
 import { OPEN_STATUSES } from "../session/status";
 import { RPE_VALUES, type Rpe } from "../rules/compliance";
 import { describeLimits, describeNotes, type InsightText, templateInsight } from "../rules/insight";
-import { readInsightFacts } from "./facts";
+import { readInsightFacts, toKmh } from "./facts";
 
 export class RideNotFoundError extends Error {}
 
@@ -21,9 +24,9 @@ export const rpeSchema = z.object({ rpe: z.enum(RPE_VALUES) });
 /** Sesi berikutnya setelah hari ride itu dan mulai hari ini; null = tidak ada, atau program terkunci. */
 async function readNextSession(trx: Transaction<DB>, rideDate: string, today: string) {
   const from = rideDate >= today ? rideDate : today;
-  const row = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min"]).where("status", "in", OPEN_STATUSES).where("category", "!=", "istirahat")
+  const row = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min", "blocks", "zone_target", "ride_time"]).where("status", "in", OPEN_STATUSES).where("category", "!=", "istirahat")
     .where("date", ">=", asDate(from)).where("date", ">", asDate(rideDate)).orderBy("date").orderBy("id").limit(1).executeTakeFirst();
-  return row ? { id: row.id, date: row.date, kind: row.kind, durationMin: row.duration_min } : null;
+  return row ? { id: row.id, date: row.date, kind: row.kind, durationMin: row.duration_min, blocks: row.blocks as unknown as Block[], zoneTarget: row.zone_target, rideTime: formatTimeOfDay(await readRideStart(trx, row.ride_time)) } : null;
 }
 
 /** Sesi berat yang diganti santai karena ride ini (BR-PRG-06). */
@@ -44,7 +47,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
   return withUser(userId, async (trx) => {
     const found = await readInsightFacts(trx, activityId);
     if (!found) throw new RideNotFoundError();
-    const { ride, facts } = found;
+    const { ride, facts, timezone, hr } = found;
     const stored = await trx.selectFrom("insight").select(["status", "sections"]).where("activity_id", "=", activityId).executeTakeFirst();
     const { date: today } = await readLocalClock(trx, now);
     const { session } = facts;
@@ -53,16 +56,17 @@ export async function loadInsight(userId: string, activityId: string, now = new 
     const text = pickText(stored, session?.label ?? null, templateInsight(facts));
     return {
       id: ride.id, intervalsId: ride.intervals_id, date: ride.date,
+      startTime: formatTimeOfDay(localClock(ride.start_at, timezone).minutes),
       /** null = ride sebelum akun terhubung: tidak menunggu ulasan coach. */
       status: (stored?.status ?? null) as "pending" | "ai_ok" | "fallback" | null,
       assessment: session && {
-        label: session.label, kind: session.kind, planMin: session.planMin, riddenMin: session.riddenMin, zonePct: session.zonePct, hard: session.hard, soFar,
+        label: session.label, kind: session.kind, planMin: session.planMin, riddenMin: session.riddenMin, zonePct: session.zonePct, hard: session.hard, zoneTarget: session.zoneTarget, soFar,
       },
       // Selama harinya belum selesai, sarannya tidak boleh soal waktu yang kurang.
       text: soFar ? { ...text, improve: templateInsight({ ...facts, session: { ...session, durationOk: true } }).improve } : text,
       limitations: describeLimits(facts),
       notes: describeNotes(facts),
-      ride: facts.ride,
+      ride: { ...facts.ride, kmh: ride.avg_speed_ms === null ? null : toKmh(ride.avg_speed_ms), hr },
       dayRides: facts.day.length,
       fueling: await readRideFueling(trx, facts.ride.minutes),
       programChange: await readProgramChange(trx, activityId),

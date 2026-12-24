@@ -11,6 +11,7 @@ export const JOBS = {
   importHistory: "import.history",
   wellness: "wellness.fetch",
   process: "activity.process",
+  chart: "activity.chart",
   weeklyPlan: "weekly.plan",
   insight: "insight.write",
   push: "push.send",

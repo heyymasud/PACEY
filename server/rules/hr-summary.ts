@@ -24,6 +24,16 @@ export type HrSummary = {
   inTarget: Segment[];
 };
 
+/** Bahan grafik ride; disimpan bersama ringkasannya. */
+export type HrChart = {
+  /** Rata-rata bpm tiap menit bergerak; null = tidak terekam. */
+  perMinute: (number | null)[];
+  /** Batas zona yang berlaku saat ride itu dihitung. */
+  limits: number[];
+  avgBpm: number | null;
+  maxBpm: number | null;
+};
+
 type Sample = { startS: number; durationS: number; moving: boolean; bpm: number | null; beforeStop: boolean };
 
 /** Rekaman "smart recording" tidak per detik: tiap titik mewakili waktu sampai titik berikutnya, kecuali jeda panjang (perekaman berhenti). */
@@ -93,8 +103,27 @@ function findMaxBpm(samples: Sample[]): number | null {
   return held.reduce((max, bpm) => Math.max(max, bpm), 0) || null;
 }
 
+/** Rata-rata berbobot detik; null bila tidak ada detak yang terekam. */
+function averageBpm(samples: Sample[]): number | null {
+  const valid = samples.filter((s) => s.bpm !== null);
+  const seconds = sumSeconds(valid);
+  return seconds === 0 ? null : Math.round(valid.reduce((total, s) => total + (s.bpm ?? 0) * s.durationS, 0) / seconds);
+}
+
+function averagePerMinute(moving: Sample[]): (number | null)[] {
+  const minutes: Sample[][] = [];
+  let elapsedS = 0;
+  for (const sample of moving) {
+    const index = Math.floor(elapsedS / 60);
+    while (minutes.length <= index) minutes.push([]);
+    minutes[index]?.push(sample);
+    elapsedS += sample.durationS;
+  }
+  return minutes.map(averageBpm);
+}
+
 /** zoneLimits = batas atas tiap zona (bpm, inklusif) dari intervals.icu; targetZone mulai 1, null untuk ride bebas. */
-export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary; maxBpm: number | null } {
+export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary; maxBpm: number | null; chart: HrChart } {
   const samples = toSamples(streams, thresholds);
   const moving = samples.filter((s) => s.moving);
   const movingS = sumSeconds(moving);
@@ -115,8 +144,10 @@ export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], t
     inTarget: targetZone === null || targetLimit === undefined ? [] : findMovingRuns(moving, zoneLimits[targetZone - 2] ?? 0),
   };
 
-  if (samples.every((s) => s.bpm === null)) return { quality: "tidak_ada", summary, maxBpm: null };
+  const maxBpm = findMaxBpm(samples);
+  const chart = { perMinute: averagePerMinute(moving), limits: [...zoneLimits], avgBpm: averageBpm(moving), maxBpm };
+  if (samples.every((s) => s.bpm === null)) return { quality: "tidak_ada", summary, maxBpm: null, chart };
   const withoutHrS = sumSeconds(moving.filter((s) => s.bpm === null));
   const broken = withoutHrS > thresholds.dropoutRatioMax * movingS || countJumps(samples, thresholds.jumpBpmPerS) > thresholds.jumpCountMax;
-  return { quality: broken ? "rusak" : "ok", summary, maxBpm: findMaxBpm(samples) };
+  return { quality: broken ? "rusak" : "ok", summary, maxBpm, chart };
 }

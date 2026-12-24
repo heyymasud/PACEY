@@ -17,6 +17,12 @@ test("detik per zona: batas atas inklusif, di atas HR maks masuk zona tertinggi"
   expect(summary).toEqual({ movingS: 7, zoneS: [1, 2, 2, 2], aboveTarget: [], inTarget: [] });
 });
 
+test("grafik: rata-rata per menit bergerak; berhenti tidak dihitung, menit tanpa detak = null", () => {
+  const bpm = [...fill(30, 120), ...fill(30, 140), ...fill(30, 90), ...fill(60, null), ...fill(20, 150)];
+  const speed = bpm.map((_, i) => (i >= 60 && i < 90 ? 0 : 5));
+  expect(summarizeHr(fakeRide(bpm, { speed }), ZONES, null, T).chart).toEqual({ perMinute: [130, null, 150], limits: ZONES, avgBpm: 135, maxBpm: 150 });
+});
+
 test("BR-INS-01: detik berhenti tidak dihitung", () => {
   const { summary } = summarizeHr(fakeRide(fill(10, 130), { speed: [5, 5, 5, 0, 0, 0.4, 0.5, 5, 5, 5] }), ZONES, null, T);
   expect(summary.movingS).toBe(7);

@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { processActivity, saveActivities } from "../activities";
+import { addHrChart, processActivity, saveActivities } from "../activities";
 import { closeDb, withUser } from "../db";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { needsHistory, saveConnection } from "../intervals/connection";
@@ -54,7 +54,7 @@ test("ride diproses: sumber, perangkat, detik per zona, hr_quality; pemrosesan k
   await processActivity(userId, "a1");
   expect(await readActivity("a1")).toMatchObject({
     source: "HUAWEI", device_name: "Jam Uji", ride_kind: "road", is_cycling: true, hr_quality: "ok",
-    hr_summary: { movingS: 60, zoneS: [0, 40, 20, 0, 0], aboveTarget: [] },
+    hr_summary: { movingS: 60, zoneS: [0, 40, 20, 0, 0], aboveTarget: [], chart: { perMinute: [137], avgBpm: 137, maxBpm: 150 } },
   });
   await processActivity(userId, "a1");
   expect(calls.map((c) => c.url.pathname.split("/").at(-1))).toEqual(["a1", "streams.json", "a1"]);
@@ -142,6 +142,26 @@ test("ride yang hilang dari daftar dihapus hanya setelah API menjawab 404", asyn
   expect(await readActivity("hapus")).toBeUndefined();
   expect(await readActivity("ada")).toBeDefined();
   expect(await readActivity("tua")).toBeDefined();
+});
+
+test("grafik detak ride lama dicicil: label dan zona yang sudah ada tidak berubah", async () => {
+  const day = (n: number) => `${addDays(TODAY, -n)}T06:00:00`;
+  const rides = [fakeActivity("impor", { start_date_local: day(30) }), fakeActivity("lama", { start_date_local: day(20) }), fakeActivity("rusak", { start_date_local: day(12) }), fakeActivity("jadi", { start_date_local: day(10) })];
+  await saveActivities(userId, rides);
+  const store = (id: string, hr_quality: string, summary: object) => withUser(userId, (trx) => trx.updateTable("activity").set({ hr_quality, hr_summary: JSON.stringify(summary), processed_at: NOW }).where("intervals_id", "=", id).execute());
+  const old = { movingS: 99, zoneS: [99, 0, 0, 0, 0], aboveTarget: [], inTarget: [] };
+  await store("lama", "ok", old);
+  await store("rusak", "rusak", old);
+  await store("jadi", "ok", { ...old, chart: {} });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: rides, "/activity/lama": rides[1], "/activity/lama/streams.json": streams, "/activity/impor": rides[0], "/activity/impor/streams.json": streams });
+  await reconcileActivities(boss, userId, NOW);
+  const queued = jobsNamed(JOBS.chart).map((j) => String(j.data.intervalsId));
+  expect(queued.sort()).toEqual(["impor", "lama"]);
+  for (const id of queued) await addHrChart(userId, id);
+  expect(await readActivity("lama")).toMatchObject({ hr_quality: "ok", processed_at: NOW, hr_summary: { ...old, chart: { perMinute: [137] } } });
+  expect(await readActivity("impor")).toMatchObject({ hr_quality: "ok", processed_at: null, session_id: null, hr_summary: { movingS: 60, chart: { perMinute: [137] } } });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.chart)).toHaveLength(2);
 });
 
 test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling", async () => {
