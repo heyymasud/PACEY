@@ -1,10 +1,13 @@
-import type { Transaction } from "kysely";
+import { sql, type Transaction } from "kysely";
 import { withUser } from "../db";
+import { asDate } from "../db/dates";
 import type { DB } from "../db/types";
+import { weekdayOf } from "../program/week";
 import { checkPlacement } from "../rules/session-change";
 import { readAlert, readEvaluation } from "../safety";
+import { addDays } from "../time";
 import { expireSessionCards } from "./apply";
-import { assertChangeable, hasRidden, lockForChange, moveOptions, readContext, type SessionContext } from "./context";
+import { assertChangeable, hasRidden, lockForChange, moveOptions, readChosenRest, readContext, type SessionContext } from "./context";
 import { RuleViolationError, SessionStateError } from "./errors";
 
 /** Susunan setelah sesi pindah; sesi yang sudah ada di hari tujuan bertukar tempat (BR-PRG-07). */
@@ -42,6 +45,19 @@ export async function assertCanMove(trx: Transaction<DB>, context: SessionContex
   await assertNoAlertToday(trx, context, date);
   const { violations } = planMove(context, date);
   if (violations.length > 0) throw new RuleViolationError(violations);
+}
+
+/** Hari kosong lain di minggu itu yang lolos BR-PRG-02 dan BR-PRG-09. */
+export async function readFreeDays(trx: Transaction<DB>, { session, sessions, eased, today, monday }: SessionContext): Promise<string[]> {
+  const schedule = await trx.selectFrom("schedule_day").select(["available", "max_minutes"]).orderBy("weekday").execute();
+  const ridden = await trx.selectFrom("activity").select(sql<string>`date_local::text`.as("date")).where("is_cycling", "=", true).where("date_local", ">=", asDate(monday)).execute();
+  const chosenRest = await readChosenRest(trx, today);
+  const others = [...sessions.filter(({ id }) => id !== session.id), ...eased.filter(({ replacementId }) => replacementId !== session.id)];
+  return [0, 1, 2, 3, 4, 5, 6].map((day) => addDays(monday, day)).filter((date) => {
+    const day = schedule[weekdayOf(date)];
+    return date > today && date !== session.date && day?.available === true && day.max_minutes >= session.durationMin && !chosenRest.includes(date) && !ridden.some((ride) => ride.date === date)
+      && !others.some((other) => other.date === date && other.kind !== "istirahat") && checkPlacement([...others, { ...session, date }]).length === 0;
+  });
 }
 
 /** Hari yang lolos semua syarat geser. */

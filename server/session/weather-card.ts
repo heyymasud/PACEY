@@ -2,18 +2,16 @@
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { getNumberConfig } from "../config";
-import { asDate } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { type Block, SESSION_LIBRARY, type SessionKind } from "../rules/program";
-import { checkPlacement, rest } from "../rules/session-change";
+import { rest } from "../rules/session-change";
 import { explainChange, findProblems, headline, type Problem, proposeForWeather, type RideWeather, type WeatherChange } from "../rules/weather";
 import { addDays, formatTimeOfDay, type LocalClock, parseTimeOfDay } from "../time";
 import { type Forecast, loadThresholds, readRideStart, weatherAt } from "../weather";
-import { weekdayOf } from "../program/week";
 import { expireSessionCards, replaceSession, WEATHER_CAUSE } from "./apply";
-import { isChangeable, readChosenRest, readContext, type SessionContext } from "./context";
-import { applyMove } from "./move";
+import { isChangeable, readContext, type SessionContext } from "./context";
+import { applyMove, readFreeDays } from "./move";
 
 /** Jam gowes yang ditawarkan: terang, dan selesai sebelum gelap. */
 const FIRST_START = 5 * 60;
@@ -42,19 +40,6 @@ type Payload = z.infer<typeof weatherPayloadSchema>;
 
 /** Semua usulan untuk tanggal itu, juga dari sesi yang sudah diganti: penolakan tetap diingat. */
 const cardsOf = (trx: Transaction<DB>, date: string) => trx.selectFrom("action_card").select(["id", "status", "payload"]).where("kind", "=", "cuaca").where(sql`payload->'from'->>'date'`, "=", date);
-
-/** Hari kosong lain di minggu itu yang lolos BR-PRG-02 dan BR-PRG-09. */
-async function readFreeDays(trx: Transaction<DB>, { session, sessions, eased, today, monday }: SessionContext): Promise<string[]> {
-  const schedule = await trx.selectFrom("schedule_day").select(["available", "max_minutes"]).orderBy("weekday").execute();
-  const ridden = await trx.selectFrom("activity").select(sql<string>`date_local::text`.as("date")).where("is_cycling", "=", true).where("date_local", ">=", asDate(monday)).execute();
-  const chosenRest = await readChosenRest(trx, today);
-  const others = [...sessions.filter(({ id }) => id !== session.id), ...eased.filter(({ replacementId }) => replacementId !== session.id)];
-  return [0, 1, 2, 3, 4, 5, 6].map((day) => addDays(monday, day)).filter((date) => {
-    const day = schedule[weekdayOf(date)];
-    return date > today && date !== session.date && day?.available === true && day.max_minutes >= session.durationMin && !chosenRest.includes(date) && !ridden.some((ride) => ride.date === date)
-      && !others.some((other) => other.date === date && other.kind !== "istirahat") && checkPlacement([...others, { ...session, date }]).length === 0;
-  });
-}
 
 export type SessionWeather = { weather: RideWeather; problems: Problem[]; proposal: WeatherChange | null; rideTime: string };
 
