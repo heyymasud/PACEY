@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { type SaveResult, saveSection, type SectionData, useSettings } from "@/entities/athlete";
 import { ConnectIntervals } from "@/features/connect-intervals";
@@ -24,12 +23,11 @@ const TONES = [{ value: "santai", label: "Santai" }, { value: "formal", label: "
 type RowId = keyof SectionData | "pause" | "connection" | "language" | "tone";
 
 function SignOut() {
-  const router = useRouter();
   const { pending, submit, message } = useSubmit(async () => {
     await disablePush().catch(() => { /* tidak boleh menahan keluar */ });
     const { error } = await authClient.signOut();
     if (error) throw new Error("Belum bisa keluar. Periksa koneksi lalu coba lagi.");
-    router.replace(ROUTES.login);
+    window.location.replace(ROUTES.login); // dokumen baru: cache halaman akun ini tidak boleh terbawa ke akun berikutnya
   });
   return (
     <>
