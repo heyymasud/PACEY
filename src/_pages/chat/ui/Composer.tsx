@@ -28,8 +28,8 @@ export function Composer({ inputRef, text, onText, ride, onDetachRide, error, bu
     onSend();
   }
   return (
-    <form onSubmit={(event) => { event.preventDefault(); onSend(); }} className="bar sticky bottom-[calc(5.625rem+env(safe-area-inset-bottom))] z-5 -mx-1.5 -mb-6 rounded-4xl p-1.5 lg:bottom-6 lg:mx-0">
-      {children && <div className="absolute right-0 bottom-full mb-3">{children}</div>}
+    <form onSubmit={(event) => { event.preventDefault(); onSend(); }} className="bar sticky bottom-[calc(5.625rem+env(safe-area-inset-bottom))] z-5 -mx-1.5 mt-auto -mb-6 rounded-4xl p-1.5 lg:bottom-6 lg:mx-0">
+      {children && <div className="pointer-events-none absolute inset-x-0 bottom-full mb-3 flex justify-center *:pointer-events-auto">{children}</div>}
       {error && <p role="alert" className="my-2 px-4 text-base text-danger">{error}</p>}
       {ride && (
         <p className="flex items-center gap-1 px-4 text-base font-semibold">

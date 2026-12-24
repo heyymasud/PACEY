@@ -106,12 +106,12 @@
 /* Huruf berperan tetap. Judul layar: TITLE_CLASS, label: LABEL_CLASS (shared/ui). */
 @utility type-heading { font-size: 1.25rem; line-height: 1.25; font-weight: 700; letter-spacing: var(--tracking-tight); }
 @utility type-value { font-size: 1.875rem; line-height: 1.25; font-weight: 700; letter-spacing: var(--tracking-tight); }
-@utility type-hero { font-size: min(2.5rem, 11vw); line-height: 1; font-weight: 800; letter-spacing: var(--tracking-tight); }
+@utility type-hero { font-size: min(2.5rem, 13vw); line-height: 1; font-weight: 800; letter-spacing: var(--tracking-tight); }
 
 /* Nama hari di strip minggu: tujuh sebaris di layar mana pun. */
 @utility type-day { font-size: min(.875rem, 3.8vw); line-height: 1.25; }
-/* Label navigasi HP: empat sebaris tanpa patah, juga di teks 200%. */
-@utility type-nav { font-size: min(.8125rem, 3.5vw); line-height: 1.35; }
+/* Label navigasi HP: empat sebaris tanpa patah; membesar bersama teks selama masih muat. */
+@utility type-nav { font-size: min(.8125rem, 4.4vw); line-height: 1.35; }
 /* Tulisan di dalam dial, dalam satuan viewBox 280, jadi ikut ukuran dialnya. */
 @utility dial-value { font-size: 58px; font-weight: 800; letter-spacing: -.04em; }
 @utility dial-block { font-size: 21px; font-weight: 800; }
@@ -141,6 +141,13 @@
 @utility top-fade {
   background: var(--air), var(--c-ground);
   mask-image: linear-gradient(#000 calc(1.875rem + max(1.125rem, env(safe-area-inset-top)) + var(--fade)), transparent calc(1.875rem + max(1.125rem, env(safe-area-inset-top)) + var(--fade) + 20px));
+}
+/* Isi obrolan memudar di balik kotak tulis Coach, jadi tidak muncul lagi di sela dan di bawah navigasi. */
+@utility bottom-fade {
+  --fade: calc(7.125rem + env(safe-area-inset-bottom));
+  @media (width >= 64rem) { --fade: 3rem; }
+  background: var(--air), var(--c-ground);
+  mask-image: linear-gradient(to top, #000 calc(var(--fade) + var(--fade-extra, 0rem)), transparent calc(var(--fade) + var(--fade-extra, 0rem) + 1.25rem));
 }
 /* Kaca yang dilewati isi saat menggulir. Cukup padat supaya teksnya terbaca di atas apa pun. */
 @utility bar {
@@ -215,14 +222,31 @@
   }
 }
 
-/* Permukaan browser ikut dunia: seleksi, caret, fokus, angka tabular. */
+/* Permukaan browser ikut dunia: seleksi, caret, fokus. Tanpa tabular-nums: angka 1-nya berkaki lebar, seperti dari huruf lain. */
 ::selection { background: var(--c-ink); color: var(--c-ground); }
-html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-mark); font-variant-numeric: tabular-nums; word-spacing: .08em; }
+html { background: var(--c-ground); color: var(--c-ink); caret-color: var(--c-mark); word-spacing: .08em; }
 /* Di layer base supaya utilitas outline-* komponen bisa menggantinya. */
 @layer base {
   /* Cahaya di belakang semua layar, diam saat isi digulir: tanpa ini kaca tidak punya apa pun untuk ditembus. */
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--air); }
   :focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
+  /* Kotak centang dan radio cekung; terpilih = emas penanda. Di kontras tinggi kembali ke bawaan browser. */
+  @media not (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]) {
+      display: inline-grid;
+      place-content: center;
+      appearance: none;
+      border: 1.5px solid var(--c-edge);
+      border-radius: .4rem;
+      background: var(--c-ground);
+      box-shadow: inset 2px 2px 4px var(--c-shade), inset -2px -2px 4px var(--c-light);
+      &[type="radio"] { border-radius: 50%; }
+      &:checked { border-color: var(--c-mark); background: var(--c-mark); box-shadow: none; }
+      &:checked::before { content: ""; width: .8rem; height: .8rem; background: var(--c-ground); clip-path: polygon(12% 48%, 0 61%, 38% 95%, 100% 20%, 87% 9%, 37% 70%); }
+      &[type="radio"]:checked::before { width: .55rem; height: .55rem; border-radius: 50%; clip-path: none; }
+      &:disabled { opacity: .5; }
+    }
+  }
   /* Tailwind v4 memberi tombol kursor panah; semua yang bisa diklik memakai pointer. */
   :is(button, select, input:is([type="checkbox"], [type="radio"])):enabled, summary { cursor: pointer; }
   :disabled { cursor: not-allowed; }

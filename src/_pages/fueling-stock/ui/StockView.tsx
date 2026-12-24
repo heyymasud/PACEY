@@ -4,7 +4,7 @@ import { useState } from "react";
 import { fetchFuelItems, type FuelItem, type FuelItems, saveFuelVisibility } from "@/entities/fuel-item";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
-import { LINK_CLASS, LoadError, StatusBanner, TextField } from "@/shared/ui";
+import { INLINE_LINK_CLASS, LoadError, StatusBanner, TextField } from "@/shared/ui";
 import { KINDS } from "../config/kinds";
 import { itemOptions } from "../lib/item-options";
 import type { SaveStatus } from "../lib/stock-saver";
@@ -20,7 +20,7 @@ type StockListProps = { data: FuelItems; opened: Group[]; onOpened: (update: (op
 function toastClass(status: SaveStatus | null): string {
   if (!status) return "sr-only";
   if (status.failed) return "bar sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] rounded-control px-5 py-3 text-lg text-danger lg:bottom-4";
-  return "pointer-events-none accent-fill fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-control px-5 py-3 text-base font-semibold lg:bottom-4";
+  return "pointer-events-none accent-fill fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-control px-5 py-3 text-base font-semibold lg:bottom-4 lg:left-[calc(50%+8rem)]";
 }
 
 function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: StockListProps) {
@@ -83,7 +83,7 @@ export function StockView() {
       {/* Item baru = daftar baru: urutan dan centang dibaca ulang dari server. */}
       <StockList key={data.items.map(({ id }) => id).join()} data={data} opened={opened} onOpened={setOpened} onChanged={() => reload().catch(retry)} />
       <AddItemForm needs={data.needs} onAdded={() => reload().catch(retry)} />
-      <p className="text-base text-muted">Sumber angka: <a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={LINK_CLASS}>TKPI Kementerian Kesehatan</a> dan label produk.</p>
+      <p className="text-base text-muted">Sumber angka: <a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={INLINE_LINK_CLASS}>TKPI Kementerian Kesehatan</a> dan label produk.</p>
     </div>
   );
 }

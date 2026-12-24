@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
-import { BackLink, LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
+import { BackLink, INLINE_LINK_CLASS, LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
 
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
@@ -9,7 +9,7 @@ export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 const EFFECTIVE_DATE = "24 Desember 2026";
 const OPERATOR = "PT Hanasta Digital Indonesia";
 const CONTACT_EMAIL = "hanastadigital@gmail.com";
-const PROSE_LINK = `${LINK_CLASS} max-w-full font-medium wrap-anywhere`;
+const PROSE_LINK = `${INLINE_LINK_CLASS} font-medium wrap-anywhere`;
 
 const SECTIONS = ["Siapa pengelolanya", "Data yang kami simpan", "Untuk apa", "Pihak lain", "Berapa lama disimpan", "Hakmu", "Keamanan dan cookie", "Bukan layanan medis", "Perubahan", "English summary"] as const;
 const idOf = (title: string) => title.toLowerCase().replaceAll(" ", "-");

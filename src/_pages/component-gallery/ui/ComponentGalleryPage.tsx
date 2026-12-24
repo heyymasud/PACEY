@@ -1,7 +1,7 @@
 import { Check, CircleDashed, HeartPulse, Minus } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Badge, Button, DataField, Panel, SelectField, StatusBanner, TextField } from "@/shared/ui";
+import { Badge, Button, DataField, Panel, SelectField, StatusBanner, TextField, TITLE_CLASS } from "@/shared/ui";
 import { ChoiceExamples } from "./ChoiceExamples";
 
 export const componentGalleryMetadata = { title: "Komponen — PACEY" };
@@ -20,14 +20,14 @@ export function ComponentGalleryPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <>
-      <h1 className="text-[min(2.25rem,10vw)] leading-tight font-extrabold tracking-tight wrap-anywhere">Komponen</h1>
+      <h1 className={`wrap-anywhere ${TITLE_CLASS}`}>Komponen</h1>
       <p className="mt-2 max-w-prose text-lg text-muted">Contoh komponen dasar dengan data karangan.</p>
 
       <Example title="Field data">
         <div className="well grid gap-4 rounded-card px-5 py-4 sm:grid-cols-2">
           <DataField label="Kebugaran" value="42" info={{ term: "CTL", text: "Rata-rata beban latihanmu sekitar 42 hari terakhir. Makin tinggi, makin terbiasa tubuhmu dengan latihan." }} />
           <DataField label="Kesegaran" value="-12" unit="%" info={{ term: "Form %", text: "Selisih kebugaran dan kelelahan. Minus berarti tubuhmu masih menyerap latihan." }} />
-          <DataField label="HR istirahat" value="54" unit="bpm" />
+          <DataField label="Detak istirahat" value="54" unit="bpm" />
           <DataField label="Tidur" value={null} emptyText="Data tidur belum masuk" />
         </div>
       </Example>
@@ -50,7 +50,7 @@ export function ComponentGalleryPage() {
 
       <Example title="Banner status">
         <StatusBanner tone="info" title="Hubungkan intervals.icu" action={<Button>Hubungkan</Button>}>Ride barumu belum bisa masuk sebelum akunnya terhubung.</StatusBanner>
-        <StatusBanner tone="perhatian" title="Perhatian">HR istirahatmu naik dua hari berturut. Sesi hari ini dibuat lebih ringan.</StatusBanner>
+        <StatusBanner tone="perhatian" title="Perhatian">Detak istirahatmu naik dua hari berturut. Sesi hari ini dibuat lebih ringan.</StatusBanner>
         <StatusBanner tone="terkunci" title="Program dikunci dulu">Konsultasikan ke dokter sebelum mulai latihan.</StatusBanner>
         <StatusBanner tone="istirahat" title="Istirahat">Tubuhmu belum pulih. Hari ini tidak ada sesi.</StatusBanner>
         <StatusBanner tone="bahaya" title="Bendera merah" action={<Button>Lihat nomor darurat</Button>}>Berhenti berlatih dan hubungi dokter.</StatusBanner>

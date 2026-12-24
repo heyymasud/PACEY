@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import type { Connection } from "@/entities/athlete";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
-import { Button, LINK_CLASS, StatusBanner, TextField } from "@/shared/ui";
+import { Button, INLINE_LINK_CLASS, StatusBanner, TextField } from "@/shared/ui";
 import { connectWithApiKey, OAUTH_START_PATH } from "../api/connection-api";
 import { ConnectionStatus } from "./ConnectionStatus";
 
@@ -22,7 +22,7 @@ function Step({ icon: Icon, title, children }: { icon: typeof Bike; title: strin
 }
 
 function External({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} target="_blank" rel="noreferrer" className={`${LINK_CLASS} font-medium`}>{children}</a>;
+  return <a href={href} target="_blank" rel="noreferrer" className={`${INLINE_LINK_CLASS} font-medium`}>{children}</a>;
 }
 
 function ApiKeyForm({ onChanged }: { onChanged: () => Promise<unknown> }) {

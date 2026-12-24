@@ -20,8 +20,8 @@ export function InsightHeader({ insight }: { insight: Insight }) {
   const { title, icon: Icon } = pickTitle(assessment);
   return (
     <header>
-      <div className="flex items-center gap-3.5">
-        <span aria-hidden className="accent-fill grid size-13 shrink-0 place-items-center rounded-full"><Icon size={28} strokeWidth={2.75} /></span>
+      <div className="flex items-center gap-[min(.875rem,4vw)]">
+        <span aria-hidden className="accent-fill grid size-[min(3.25rem,15vw)] shrink-0 place-items-center rounded-full"><Icon size={28} strokeWidth={2.75} /></span>
         <h1 className={`min-w-0 wrap-anywhere ${TITLE_CLASS}`}>{title}</h1>
       </div>
       <p className="mt-3 text-base">{assessment ? SESSION_LABELS[assessment.kind] : "Di luar program"}, {formatShortDate(date)}, {formatTime(startTime)}</p>

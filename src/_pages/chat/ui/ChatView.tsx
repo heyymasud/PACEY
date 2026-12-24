@@ -90,11 +90,12 @@ export function ChatView() {
   return (
     <>
       {header}
-      <div className="mt-1 flex flex-col gap-6">
+      {/* Setinggi layar dikurangi kepala dan ruang navigasi: di obrolan kosong atau pendek, kotak tulis tetap di bawah. */}
+      <div className="mt-1 flex min-h-[calc(100dvh-13.625rem-env(safe-area-inset-top))] flex-col gap-6 lg:min-h-[calc(100dvh-9.125rem)]">
         {isRedFlagged && <RedFlagPanel />}
         {days.length === 0 && !held && <EmptyChat onPick={pick} />}
         {days.length > 0 && (
-          <section ref={listRef} tabIndex={-1} aria-label="Obrolan" className="flex flex-col gap-4 outline-none [overflow-anchor:none] [&_:is(a,button,summary)]:scroll-mt-32 [&_:is(a,button,summary)]:scroll-mb-56">
+          <section ref={listRef} tabIndex={-1} aria-label="Obrolan" className="flex flex-col gap-4 outline-none [overflow-anchor:none] [&_:is(a,button,summary)]:scroll-mt-32 [&_:is(a,button,summary)]:scroll-mb-34 lg:[&_:is(a,button,summary)]:scroll-mb-56">
             {page.hasMore && <OlderLoader firstId={firstId} isAutomatic={place.isPlaced && !isRedFlagged} onLoad={() => chat.loadOlder(place.hold)} onFocusLost={focusList} />}
             {days.map(({ day, messages: sameDay }, i) => (
               <DaySection key={day} day={day}>
@@ -116,11 +117,13 @@ export function ChatView() {
         )}
         <p role="status" className="sr-only">{announced}</p>
         {chat.loadError && <LoadError message={chat.loadError.message} onRetry={chat.retry} />}
-        {held ? <RedFlagCheck onConfirmed={chat.flag} onDenied={() => void finish(chat.send(held, true))} /> : (
+        {held ? <RedFlagCheck onConfirmed={chat.flag} onDenied={() => void finish(chat.send(held, true))} /> : <>
+          {/* Lebih tinggi selama "Ke terbaru" tampil, supaya tombolnya tidak menutup pesan. */}
+          <div aria-hidden className={`bottom-fade pointer-events-none fixed inset-0 z-5 ${place.isAway ? "[--fade-extra:6.25rem]" : ""}`} />
           <Composer inputRef={inputRef} text={text} onText={setText} ride={ride} onDetachRide={detachRide} error={error} busy={draft !== null} onSend={submit}>
             {place.isAway && <button type="button" onClick={showLatest} className="key inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold hover:underline"><ArrowDown aria-hidden size={20} />{place.hasNew ? "Ada pesan baru" : "Ke terbaru"}</button>}
           </Composer>
-        )}
+        </>}
       </div>
     </>
   );

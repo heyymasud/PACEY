@@ -8,8 +8,8 @@ const LIFT = "rounded-full motion-safe:not-disabled:hover:-translate-y-0.5 motio
 /** `biasa` dan `teks` mengikuti blok berwarna di sekitarnya (lihat `key` di tokens.css). */
 const VARIANTS = {
   /** Satu per layar (DESIGN.md: Satu Aksi Utama). */
-  utama: `${LIFT} accent-fill min-h-14 w-full px-6 py-2 text-lg font-bold`,
-  biasa: `${LIFT} key min-h-12 px-5 py-2 text-base font-semibold aria-expanded:picked`,
+  utama: `${LIFT} accent-fill min-h-14 w-full px-[min(1.5rem,7.5vw)] py-2 text-lg font-bold`,
+  biasa: `${LIFT} key min-h-12 px-[min(1.25rem,6.25vw)] py-2 text-base font-semibold aria-expanded:picked`,
   teks: "not-disabled:hover:decoration-2 min-h-11 min-w-11 text-base font-medium underline underline-offset-4",
 } as const;
 

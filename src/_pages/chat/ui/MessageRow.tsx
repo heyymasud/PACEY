@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { clockOf, formatShortDate } from "@/entities/training-day";
 import { ROUTES } from "@/shared/config";
-import { LINK_CLASS } from "@/shared/ui";
+import { INLINE_LINK_CLASS } from "@/shared/ui";
 import type { RideContext } from "../model/types";
 
 const HEALTH_NOTE = "Ini saran latihan, bukan diagnosis. Kalau ragu, periksa ke dokter.";
@@ -33,7 +33,7 @@ export function MessageRow({ id, createdAt, author, ride, text, health = false, 
           {ride && <p className="text-sm font-medium">Soal ride {formatShortDate(ride.date)}</p>}
           {text && <p className="max-w-prose text-lg whitespace-pre-line">{text}</p>}
           {health && <p className="mt-2 max-w-prose text-base text-muted">{HEALTH_NOTE}</p>}
-          {memories.map((memory) => <p key={memory} className="mt-1 text-base text-muted">Diingat: {memory}. <Link href={ROUTES.memories} className={LINK_CLASS}>Lihat semua</Link></p>)}
+          {memories.map((memory) => <p key={memory} className="mt-1 text-base text-muted">Diingat: {memory}. <Link href={ROUTES.memories} className={INLINE_LINK_CLASS}>Lihat semua</Link></p>)}
         </div>
         {children}
         {createdAt && <div className="-mt-2 flex items-end justify-between gap-3">{foot}<time dateTime={createdAt} className={`ml-auto shrink-0 text-sm font-medium ${foot ? "leading-11" : ""} ${time}`}>{clockOf(createdAt)}</time></div>}

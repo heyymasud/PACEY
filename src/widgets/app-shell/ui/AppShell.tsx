@@ -3,7 +3,7 @@ import { MainNav } from "./MainNav";
 
 const CONTENT_ID = "konten";
 
-/** Kerangka semua layar setelah login: navigasi dan kolom baca. Layar bertanda `data-wide` melebar untuk dua kolom. */
+/** Kerangka semua layar setelah login: navigasi dan kolom baca di tengah ruang yang tersisa. Layar bertanda `data-wide` melebar untuk dua kolom. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -11,7 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Lewati ke konten
       </a>
       <MainNav />
-      <main id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[40rem] wrap-break-word px-5 pt-7 pb-34 outline-none lg:mx-0 lg:has-data-wide:max-w-[70rem] lg:px-8 xl:px-10 lg:pb-16">
+      <main id={CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[40rem] wrap-break-word px-5 pt-7 pb-34 outline-none lg:has-data-wide:max-w-[70rem] lg:px-8 xl:px-10 lg:pb-16">
         {children}
       </main>
     </div>

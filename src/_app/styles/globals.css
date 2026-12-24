@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Yang terfokus tidak berhenti di balik navigasi bawah HP. */
+@media (width < 64rem) { html:has([data-bottom-nav]) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } }
+
 /* Kerangka saat memuat berdenyut pelan supaya terasa bekerja. */
 @media (prefers-reduced-motion: no-preference) {
   [role="status"][aria-label="Memuat"] { animation: pulse 1.6s ease-in-out infinite; }
