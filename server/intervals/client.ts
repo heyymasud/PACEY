@@ -78,14 +78,15 @@ function parseActivity(raw: unknown): IntervalsActivity | null {
 export function createIntervalsClient(userId: string, auth: IntervalsAuth, options: { priority?: boolean } = {}) {
   const authorization = auth.method === "oauth" ? `Bearer ${auth.token}` : `Basic ${Buffer.from(`API_KEY:${auth.token}`).toString("base64")}`;
 
-  async function get<T>(path: string, schema: z.ZodType<T>, query: Record<string, string> = {}): Promise<T> {
+  async function request<T>(path: string, schema: z.ZodType<T>, query: Record<string, string> = {}, update?: object): Promise<T> {
     const blocked = blockedUntil.get(userId) ?? 0;
     if (blocked > Date.now()) throw new IntervalsDeferredError(new Date(blocked), "masih dalam Retry-After");
     await reserveRequest(userId, options.priority ?? false);
     await waitForSlot();
     const search = new URLSearchParams(query).toString();
     const response = await fetch(`${BASE_URL}${path}${search && `?${search}`}`, {
-      headers: { authorization, "user-agent": USER_AGENT, accept: "application/json" },
+      headers: { authorization, "user-agent": USER_AGENT, accept: "application/json", ...(update && { "content-type": "application/json" }) },
+      ...(update && { method: "PUT", body: JSON.stringify(update) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch((cause: unknown) => {
       throw new IntervalsUnavailableError(`intervals.icu tidak terjangkau untuk ${path}`, { cause });
@@ -106,15 +107,15 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
 
   return {
     async getAthleteId(athleteId: string): Promise<string> {
-      return (await get(`/athlete/${encodeURIComponent(athleteId)}`, athleteSchema)).id;
+      return (await request(`/athlete/${encodeURIComponent(athleteId)}`, athleteSchema)).id;
     },
     async listActivities(athleteId: string, oldest: string, limit?: number): Promise<IntervalsActivity[]> {
-      const raw = await get(`/athlete/${encodeURIComponent(athleteId)}/activities`, z.array(z.unknown()), { oldest, fields: ACTIVITY_FIELDS, ...(limit ? { limit: String(limit) } : {}) });
+      const raw = await request(`/athlete/${encodeURIComponent(athleteId)}/activities`, z.array(z.unknown()), { oldest, fields: ACTIVITY_FIELDS, ...(limit ? { limit: String(limit) } : {}) });
       return raw.flatMap((item) => parseActivity(item) ?? []);
     },
     async getActivity(id: string): Promise<IntervalsActivity | "terhapus" | null> {
       try {
-        return parseActivity(await get(`/activity/${encodeURIComponent(id)}`, z.unknown()));
+        return parseActivity(await request(`/activity/${encodeURIComponent(id)}`, z.unknown()));
       } catch (error) {
         if (error instanceof IntervalsHttpError && error.status === 404) return "terhapus";
         throw error;
@@ -122,7 +123,7 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
     },
     /** Stream yang tidak tersedia menjadi larik kosong (mis. aktivitas manual). */
     async getStreams(id: string): Promise<IntervalsStreams> {
-      const raw = await get(`/activity/${encodeURIComponent(id)}/streams.json`, z.array(streamSchema), { types: "time,heartrate,velocity_smooth" }).catch((error: unknown) => {
+      const raw = await request(`/activity/${encodeURIComponent(id)}/streams.json`, z.array(streamSchema), { types: "time,heartrate,velocity_smooth" }).catch((error: unknown) => {
         if (error instanceof IntervalsHttpError && error.status === 404) return [];
         throw error;
       });
@@ -130,11 +131,15 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
       return { time: byType.get("time") ?? [], heartrate: byType.get("heartrate") ?? [], velocity_smooth: byType.get("velocity_smooth") ?? [] };
     },
     async listWellness(athleteId: string, oldest: string, newest: string): Promise<IntervalsWellness[]> {
-      return get(`/athlete/${encodeURIComponent(athleteId)}/wellness`, z.array(wellnessSchema), { oldest, newest });
+      return request(`/athlete/${encodeURIComponent(athleteId)}/wellness`, z.array(wellnessSchema), { oldest, newest });
     },
     async getRideHrZones(athleteId: string): Promise<{ zones: number[]; maxHr: number | null }> {
-      const settings = await get(`/athlete/${encodeURIComponent(athleteId)}/sport-settings/Ride`, rideSettingsSchema);
+      const settings = await request(`/athlete/${encodeURIComponent(athleteId)}/sport-settings/Ride`, rideSettingsSchema);
       return { zones: settings.hr_zones ?? [], maxHr: settings.max_hr ?? null };
+    },
+    /** Kolom lain (FTP, LTHR, zona power) tidak berubah bila tidak dikirim (V-06, diuji pada akun nyata 2026-12-24). */
+    async updateRideHrZones(athleteId: string, { zones, maxHr }: { zones: number[]; maxHr: number }): Promise<void> {
+      await request(`/athlete/${encodeURIComponent(athleteId)}/sport-settings/Ride`, rideSettingsSchema, { recalcHrZones: "false" }, { max_hr: maxHr, hr_zones: zones });
     },
   };
 }

@@ -7,8 +7,8 @@ import { withUser } from "../db";
 import type { DB } from "../db/types";
 import { logger } from "../logger";
 import { checkReplacement, proposeReplacement, type ReplaceReason, type Replacement } from "../rules/session-change";
-import { insertCard, oldestValidCard, replacePayloadSchema } from "./cards";
-import { assertChangeable, lockForChange, readContext } from "./context";
+import { insertCard, replacePayloadSchema } from "./cards";
+import { assertChangeable, lockForChange, oldestValidCard, readContext } from "./context";
 import { RuleViolationError } from "./errors";
 
 /** Pengguna menunggu di layar: lewat dari ini dipakai pengganti dari mesin aturan. */

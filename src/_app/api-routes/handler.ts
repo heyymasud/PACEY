@@ -1,7 +1,7 @@
 // Pembungkus route handler (arsitektur § 8): sesi, cek Origin non-GET (CSRF § 10.1), format error seragam.
 import { auth } from "@server/auth";
 import { requireEnv } from "@server/db";
-import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
+import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsDeniedError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
 import { UnknownFuelItemError } from "@server/fueling";
 import { RideNotFoundError } from "@server/insight";
 import { logger } from "@server/logger";
@@ -27,6 +27,7 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof RuleViolationError) return apiError(422, "RULE_VIOLATION", error.message, { rules: error.rules });
   if (error instanceof OnboardingOrderError) return apiError(409, "ONBOARDING_ORDER", "Selesaikan layar sebelumnya dulu.");
   if (error instanceof IntervalsAuthError) return apiError(422, "INTERVALS_REJECTED", "intervals.icu menolak kredensial ini. Periksa lagi isinya.");
+  if (error instanceof IntervalsDeniedError) return apiError(422, "INTERVALS_DENIED", error.message);
   if (error instanceof AthleteConflictError) return apiError(409, "ATHLETE_CONFLICT", "Akun intervals.icu ini tidak bisa dipakai: PACEY sudah terhubung ke akun lain.");
   if (error instanceof NotConnectedError) return apiError(409, "NOT_CONNECTED", "Hubungkan intervals.icu dulu.");
   if (error instanceof IntervalsDeferredError) {

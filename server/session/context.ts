@@ -1,4 +1,5 @@
 import type { Transaction } from "kysely";
+import { getNumberConfig } from "../config";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
@@ -39,6 +40,9 @@ export const readChosenRest = async (trx: Transaction<DB>, from: string) =>
   (await trx.selectFrom("session").select(dateText("date").as("date")).where("category", "=", "istirahat").where("status", "in", OPEN_STATUSES).where("replaces_session_id", "is not", null).where("date", ">=", asDate(from)).execute()).map(({ date }) => date);
 
 export const isChangeable = ({ session, today }: Pick<SessionContext, "session" | "today">) => session.date >= today && session.status !== "selesai" && session.kind !== "istirahat";
+
+/** Kartu yang dibuat lebih awal dari ini sudah tidak berlaku. */
+export const oldestValidCard = async (now: Date) => new Date(now.getTime() - (await getNumberConfig("cht.card_ttl_h")) * 3_600_000);
 
 /** Kunci baris atlet: geser, ganti, dan penyusunan ulang tidak berjalan bersamaan. */
 export async function lockForChange(trx: Transaction<DB>): Promise<void> {

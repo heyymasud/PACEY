@@ -2,7 +2,8 @@
 import { sql } from "kysely";
 import { withUser } from "../db";
 import { dateText } from "../db/dates";
-import { oldestValidCard, parseCard } from "../session/cards";
+import { parseCard } from "../session/cards";
+import { oldestValidCard } from "../session/context";
 import type { CardView } from "./proposals";
 
 export const PAGE_SIZE = 30;

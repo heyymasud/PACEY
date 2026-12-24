@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatLongDate, useToday, WeekPlan } from "@/entities/training-day";
 import { WeatherPanel } from "@/entities/weather";
-import { WeatherDecision } from "@/features/decide-card";
+import { WeatherDecision, ZoneDecision } from "@/features/decide-card";
 import { LoadError, StaleNotice } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
@@ -32,7 +32,7 @@ export function TodayView() {
     if (!error) return <Skeleton />;
     return <div className="mt-6"><LoadError message={error} onRetry={retry} /></div>;
   }
-  const { week, weatherCard } = today;
+  const { week, weatherCard, zoneCard } = today;
   /** Laporan yang sudah tersimpan mengunci layar tanpa menunggu muat ulang. */
   const locked = hasReported ? "bendera_merah" : today.locked;
   const isLockPending = hasReported && today.locked !== "bendera_merah";
@@ -59,6 +59,8 @@ export function TodayView() {
       <div className="mt-6 flex flex-col gap-6">
         <TodayBanners today={today} hasReported={hasReported} onChanged={showChange} />
         {weatherCard && !locked && <WeatherDecision card={weatherCard} onDecided={showChange} />}
+        {/* Satu usulan sekaligus: satu tombol oranye per layar. */}
+        {zoneCard && !weatherCard && !locked && <ZoneDecision card={zoneCard} onDecided={showChange} />}
         <div>
           {!locked && <SessionPanel today={today} />}
           <Checkin saved={today.body} onSaved={saveBody} onRedFlag={locked === "bendera_merah" ? null : reportRedFlag} />

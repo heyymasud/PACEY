@@ -5,6 +5,9 @@ export class IntervalsAuthError extends Error {
   }
 }
 
+/** intervals.icu menolak tindakan ini. Pesan siap tampil. */
+export class IntervalsDeniedError extends Error {}
+
 /** Belum boleh meminta sekarang (429 atau anggaran harian habis); coba lagi setelah retryAt (EC-DAT-06, NFR-API-01). */
 export class IntervalsDeferredError extends Error {
   constructor(readonly retryAt: Date, reason: string) {

@@ -1,7 +1,7 @@
 // AI menyusun minggu di dalam pagar mesin aturan (arsitektur § 2.3, § 3.4; BR-PRG-14, NFR-AIS-01).
 import { z } from "zod";
 import { logger } from "../logger";
-import { type Constraints, estimateLoad, fallbackWeek, type Goal, type PlannedSession, SESSION_LIBRARY, validateWeek } from "../rules/program";
+import { type Constraints, estimateLoad, fallbackWeek, type Goal, type PlannedSession, SESSION_KINDS, SESSION_LIBRARY, validateWeek } from "../rules/program";
 import { AiInvalidOutputError, type GenerateJson } from "./client";
 
 /** Semua yang dikirim ke LLM (NFR-PRV-02): tanpa nama, umur, berat, lokasi, atau data kesehatan. */
@@ -24,7 +24,7 @@ const draftSchema = z.object({
   review: text.nullable(),
   sessions: z.array(z.object({
     weekday: z.number().int().min(0).max(6),
-    kind: z.enum(["istirahat", "pemulihan", "endurance", "ride_panjang", "tempo", "interval"]),
+    kind: z.enum(SESSION_KINDS),
     durationMin: z.number().int().min(0).max(600),
     blocks: z.array(z.object({ minutes: z.number().int().min(1).max(60), zone: z.union([z.literal(3), z.literal(4)]) })),
     explanation: text,

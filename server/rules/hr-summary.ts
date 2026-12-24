@@ -87,8 +87,14 @@ function findMovingRuns(moving: Sample[], floorBpm: number): Segment[] {
   return runs;
 }
 
+/** HR tertinggi yang bertahan di dua titik berurutan: satu titik melonjak sendirian adalah salah baca sensor. */
+function findMaxBpm(samples: Sample[]): number | null {
+  const held = samples.map((s, i) => Math.min(s.bpm ?? 0, samples[i + 1]?.bpm ?? 0));
+  return held.reduce((max, bpm) => Math.max(max, bpm), 0) || null;
+}
+
 /** zoneLimits = batas atas tiap zona (bpm, inklusif) dari intervals.icu; targetZone mulai 1, null untuk ride bebas. */
-export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary } {
+export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary; maxBpm: number | null } {
   const samples = toSamples(streams, thresholds);
   const moving = samples.filter((s) => s.moving);
   const movingS = sumSeconds(moving);
@@ -109,8 +115,8 @@ export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], t
     inTarget: targetZone === null || targetLimit === undefined ? [] : findMovingRuns(moving, zoneLimits[targetZone - 2] ?? 0),
   };
 
-  if (samples.every((s) => s.bpm === null)) return { quality: "tidak_ada", summary };
+  if (samples.every((s) => s.bpm === null)) return { quality: "tidak_ada", summary, maxBpm: null };
   const withoutHrS = sumSeconds(moving.filter((s) => s.bpm === null));
   const broken = withoutHrS > thresholds.dropoutRatioMax * movingS || countJumps(samples, thresholds.jumpBpmPerS) > thresholds.jumpCountMax;
-  return { quality: broken ? "rusak" : "ok", summary };
+  return { quality: broken ? "rusak" : "ok", summary, maxBpm: findMaxBpm(samples) };
 }

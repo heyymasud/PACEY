@@ -1,21 +1,21 @@
 // Kartu aksi: menyimpan usulan dan keputusannya. Program baru berubah setelah pengguna menyetujui (BR-CHT-02, BR-PRG-14; arsitektur § 6.3).
-import { sql, type Transaction } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
-import { getNumberConfig } from "../config";
-import { getSystemDb, withUser } from "../db";
+import { getSystemDb, lockAthlete, withUser } from "../db";
 import type { DB } from "../db/types";
 import { applyPause, applyResume, pauseSchema } from "../program/pause";
+import { SESSION_KINDS } from "../rules/program";
 import { checkReplacement, violatedRules } from "../rules/session-change";
 import { replaceSession } from "./apply";
-import { isChangeable, lockForChange, readContext, type SessionContext } from "./context";
+import { isChangeable, lockForChange, oldestValidCard, readContext, type SessionContext } from "./context";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
 import { applyMove, assertCanMove } from "./move";
 import { acceptWeatherCard, weatherPayloadSchema } from "./weather-card";
+import { saveZones, writeZones } from "./zone-card";
 
-const HOUR_MS = 3_600_000;
 const UNCHANGED_RULE = "BR-PRG-14";
 
-const kindSchema = z.enum(["istirahat", "pemulihan", "endurance", "ride_panjang", "tempo", "interval"]);
+const kindSchema = z.enum(SESSION_KINDS);
 const sizeSchema = z.object({ kind: kindSchema, durationMin: z.number() });
 export const replacePayloadSchema = z.object({
   sessionId: z.string(),
@@ -30,9 +30,6 @@ export type CardContent =
   | { kind: "geser"; payload: z.infer<typeof movePayloadSchema> }
   | { kind: "jeda"; payload: z.infer<typeof pauseSchema> }
   | { kind: "lanjut"; payload: Record<string, never> };
-
-/** Kartu yang dibuat lebih awal dari ini sudah tidak berlaku. */
-export const oldestValidCard = async (now: Date) => new Date(now.getTime() - (await getNumberConfig("cht.card_ttl_h")) * HOUR_MS);
 
 export const parseCard = ({ kind, payload }: { kind: string; payload: unknown }): CardContent | null => {
   if (kind === "ganti") return { kind, payload: replacePayloadSchema.parse(payload) };
@@ -98,24 +95,44 @@ async function acceptCard(trx: Transaction<DB>, userId: string, row: { kind: str
   }
 }
 
-export async function decideCard(userId: string, cardId: string, decision: "accept" | "reject", now = new Date()): Promise<Decision> {
-  const oldest = await oldestValidCard(now);
+async function readOpenCard(trx: Transaction<DB>, cardId: string, oldest: Date) {
+  await lockForChange(trx);
+  const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut", "zona"]).executeTakeFirst();
+  if (!card) throw new SessionNotFoundError();
+  if (card.status !== "pending" || card.created_at < oldest) throw new SessionStateError("Usulan ini sudah tidak berlaku. Minta usulan baru.");
+  return card;
+}
+
+async function closeCard(trx: Transaction<DB>, cardId: string, outcome: Decision, now: Date): Promise<Decision> {
+  const rules = outcome.status === "invalid" ? outcome.rules : [];
+  await trx.updateTable("action_card").set({ status: outcome.status, decided_at: now, validation: JSON.stringify({ rules }) }).where("id", "=", cardId).execute();
+  return outcome;
+}
+
+/** Zona ditulis ke intervals.icu di antara dua transaksi. Yang sudah tertulis selalu dicatat, walau kartunya berubah selama menunggu jaringan. */
+async function acceptZones(userId: string, cardId: string, payload: unknown, now: Date): Promise<Decision> {
+  const written = await writeZones(userId, payload);
   return withUser(userId, async (trx) => {
-    await lockForChange(trx);
-    const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut"]).executeTakeFirst();
-    if (!card) throw new SessionNotFoundError();
-    if (card.status !== "pending" || card.created_at < oldest) throw new SessionStateError("Usulan ini sudah tidak berlaku. Minta usulan baru.");
-    const outcome: Decision = decision === "reject" ? { status: "rejected" } : await acceptCard(trx, userId, card, now);
-    const rules = outcome.status === "invalid" ? outcome.rules : [];
-    await trx.updateTable("action_card").set({ status: outcome.status, decided_at: now, validation: JSON.stringify({ rules }) }).where("id", "=", cardId).execute();
-    return outcome;
+    await lockAthlete(trx);
+    if (written) await saveZones(trx, written);
+    return closeCard(trx, cardId, written ? accepted(null) : invalid(), now);
   });
 }
 
+export async function decideCard(userId: string, cardId: string, decision: "accept" | "reject", now = new Date()): Promise<Decision> {
+  const oldest = await oldestValidCard(now);
+  const decided = await withUser(userId, async (trx) => {
+    const card = await readOpenCard(trx, cardId, oldest);
+    if (decision === "reject") return closeCard(trx, cardId, { status: "rejected" }, now);
+    return card.kind === "zona" ? { zones: card.payload } : closeCard(trx, cardId, await acceptCard(trx, userId, card, now), now);
+  });
+  return "zones" in decided ? acceptZones(userId, cardId, decided.zones, now) : decided;
+}
+
 /** Dipanggil `tick`: umur melebihi batas, atau tanggal sesinya sudah lewat di zona waktu pengguna (§ 6.3). */
-export async function expireCards(now = new Date()): Promise<void> {
+export async function expireCards(now = new Date(), db: Kysely<DB> = getSystemDb()): Promise<void> {
   const oldest = await oldestValidCard(now);
   await sql`update action_card c set status = 'expired' from athlete a
     where a.user_id = c.user_id and c.status = 'pending' and (c.created_at < ${oldest} or exists (
-      select 1 from session s where s.user_id = c.user_id and s.id = (c.payload->>'sessionId')::bigint and s.date < (${now}::timestamptz at time zone a.timezone)::date))`.execute(getSystemDb());
+      select 1 from session s where s.user_id = c.user_id and s.id = (c.payload->>'sessionId')::bigint and s.date < (${now}::timestamptz at time zone a.timezone)::date))`.execute(db);
 }

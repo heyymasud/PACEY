@@ -117,15 +117,18 @@ test("BR-PRG-12: program terkunci tidak bisa diubah", async () => {
   await expect(moveSession(userId, idOf("24"), "2026-12-25", NOW)).rejects.toBeInstanceOf(SessionStateError);
 });
 
+/** Lewat RLS: kartu milik uji lain yang berjalan bersamaan tidak ikut tertutup. */
+const expireOwn = (now: Date) => withUser(userId, (trx) => expireCards(now, trx));
+
 test("§ 6.3: kartu kedaluwarsa setelah 48 jam atau setelah tanggal sesi lewat", async () => {
   const today = await requestReplacement(userId, idOf("22"), "capek", NOW);
   const later = await requestReplacement(userId, idOf("26"), "capek", NOW);
-  await expireCards(new Date("2026-12-22T16:59:00Z")); // 23.59 WIB
+  await expireOwn(new Date("2026-12-22T16:59:00Z")); // 23.59 WIB
   expect([await cardStatus(today.id), await cardStatus(later.id)]).toEqual(["pending", "pending"]);
-  await expireCards(new Date("2026-12-22T17:01:00Z")); // 00.01 WIB
+  await expireOwn(new Date("2026-12-22T17:01:00Z")); // 00.01 WIB
   expect([await cardStatus(today.id), await cardStatus(later.id)]).toEqual(["expired", "pending"]);
   const late = new Date("2026-12-24T00:31:00Z");
   await expect(decideCard(userId, later.id, "accept", late)).rejects.toBeInstanceOf(SessionStateError);
-  await expireCards(late);
+  await expireOwn(late);
   expect(await cardStatus(later.id)).toBe("expired");
 });

@@ -4,13 +4,13 @@ import { z } from "zod";
 import { getNumberConfig } from "../config";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
-import { type Block, SESSION_LIBRARY, type SessionKind } from "../rules/program";
+import { type Block, SESSION_KINDS, SESSION_LIBRARY, type SessionKind } from "../rules/program";
 import { rest } from "../rules/session-change";
 import { explainChange, findProblems, headline, type Problem, proposeForWeather, type RideWeather, type WeatherChange } from "../rules/weather";
 import { addDays, formatTimeOfDay, type LocalClock, parseTimeOfDay } from "../time";
 import { type Forecast, loadThresholds, readRideStart, weatherAt } from "../weather";
 import { expireSessionCards, replaceSession, WEATHER_CAUSE } from "./apply";
-import { isChangeable, readContext, type SessionContext } from "./context";
+import { isChangeable, oldestValidCard, readContext, type SessionContext } from "./context";
 import { applyMove, readFreeDays } from "./move";
 
 /** Jam gowes yang ditawarkan: terang, dan selesai sebelum gelap. */
@@ -23,7 +23,7 @@ const PROBLEMS = ["petir", "hujan_lebat", "panas_bahaya", "udara_buruk", "panas"
 
 const UNSAFE: Problem[] = ["petir", "hujan_lebat", "panas_bahaya"];
 
-const kindSchema = z.enum(["istirahat", "pemulihan", "endurance", "ride_panjang", "tempo", "interval"]);
+const kindSchema = z.enum(SESSION_KINDS);
 const blockSchema = z.object({ minutes: z.number(), zone: z.union([z.literal(3), z.literal(4)]) });
 export const weatherPayloadSchema = z.object({
   sessionId: z.string(),
@@ -107,7 +107,7 @@ const isTooLate = ({ from, to }: Payload, clock: LocalClock) => from.date === cl
 export async function readWeatherCard(trx: Transaction<DB>, sessionIds: string[], now: Date) {
   if (sessionIds.length === 0) return null;
   const clock = await readLocalClock(trx, now);
-  const oldest = new Date(now.getTime() - (await getNumberConfig("cht.card_ttl_h")) * 3_600_000);
+  const oldest = await oldestValidCard(now);
   const card = await trx.selectFrom("action_card").select(["id", "payload"]).where("kind", "=", "cuaca").where("status", "=", "pending").where("created_at", ">", oldest)
     .where(sql<string>`payload->>'sessionId'`, "in", sessionIds).orderBy(sql`payload->'from'->>'date'`).limit(1).executeTakeFirst();
   if (!card) return null;

@@ -1,7 +1,8 @@
 // Pustaka sesi & validasi minggu (FR-PRG-02, BR-PRG-14).
 import type { Constraints, ProgramConfig } from "./program-constraints";
 
-export type SessionKind = "istirahat" | "pemulihan" | "endurance" | "ride_panjang" | "tempo" | "interval";
+export const SESSION_KINDS = ["istirahat", "pemulihan", "endurance", "ride_panjang", "tempo", "interval"] as const;
+export type SessionKind = (typeof SESSION_KINDS)[number];
 export type Block = { minutes: number; zone: 3 | 4 };
 export type PlannedSession = { weekday: number; kind: SessionKind; durationMin: number; zoneTarget: number | null; blocks: Block[] };
 export type RuleId = "BR-PRG-01" | "BR-PRG-02" | "BR-PRG-03" | "BR-PRG-08" | "BR-PRG-09" | "BR-PRG-10" | "BR-PRG-12" | "BR-PRG-16" | "BR-SAF-01" | "BR-SAF-04" | "FR-PRG-02";

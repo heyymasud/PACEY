@@ -3,14 +3,16 @@ import { sql } from "kysely";
 import { assessDay, findRideSession, linkRide } from "../assessment";
 import { getNumberConfig } from "../config";
 import { easeNextHardSession } from "../daily/missed";
-import { withUser } from "../db";
+import { lockAthlete, withUser } from "../db";
 import type { IntervalsActivity } from "../intervals/client";
 import { withConnection } from "../intervals/connection";
 import { readZones } from "../program/session-view";
 import { readLocalClock } from "../db/local-clock";
+import { proposeZoneCard } from "../session/zone-card";
 import { nearestHeatIndex } from "../rules/weather";
 import { loadUserForecast } from "../weather";
 import { type HrThresholds, summarizeHr } from "../rules/hr-summary";
+import type { HrPeak } from "../rules/zones";
 
 /** Tipe sepeda intervals.icu (V-03) → ride_kind. Tipe lain = bukan sepeda (EC-DAT-02). */
 const RIDE_KINDS: Record<string, "road" | "mtb" | "gravel" | "lainnya"> = {
@@ -111,7 +113,7 @@ async function loadHrThresholds(): Promise<HrThresholds> {
 /** Ride dihapus di intervals.icu: sesi harinya dinilai ulang dari ride yang tersisa. */
 async function removeActivity(userId: string, intervalsId: string): Promise<void> {
   await withUser(userId, async (trx) => {
-    await trx.selectFrom("athlete").select("user_id").forUpdate().execute();
+    await lockAthlete(trx);
     const removed = await trx.deleteFrom("activity").where("intervals_id", "=", intervalsId).returning("session_id").executeTakeFirst();
     if (removed?.session_id) await assessDay(trx, userId, removed.session_id);
   });
@@ -144,25 +146,28 @@ export async function processActivity(userId: string, intervalsId: string, now =
     if ((await findOutdated(userId, [activity])).length === 0) return;
 
     let hr = {};
+    let peak: Pick<HrPeak, "maxBpm" | "quality"> | null = null;
     if (RIDE_KINDS[activity.type]) {
       const streams = await client.getStreams(intervalsId);
       const { limits, targetZone } = await readHrContext(userId, activity, now);
-      const { quality, summary } = summarizeHr(
+      const { quality, summary, maxBpm } = summarizeHr(
         { time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth },
         limits,
         targetZone,
         await loadHrThresholds(),
       );
       hr = { hr_quality: quality, hr_summary: JSON.stringify(summary) };
+      peak = { maxBpm, quality };
     }
     const forecast = RIDE_KINDS[activity.type] ? await loadUserForecast(userId, { now }) : null;
     const heatIndex = forecast && forecast !== "tanpa_kelurahan" ? nearestHeatIndex(forecast.slots, new Date(activity.start_date)) : null;
     if (heatIndex !== null) hr = { ...hr, heat_index_c: heatIndex.toFixed(1) }; // di luar ±3 jam: nilai lama dibiarkan
     await withUser(userId, async (trx) => {
-      await trx.selectFrom("athlete").select("user_id").forUpdate().execute(); // dua ride di hari yang sama tidak dinilai bersamaan
+      await lockAthlete(trx); // dua ride di hari yang sama tidak dinilai bersamaan
       const { id } = await trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).returning("id").executeTakeFirstOrThrow();
       await linkRide(trx, userId, id, now);
       await easeNextHardSession(trx, userId, id, (await readLocalClock(trx, now)).date, now);
+      if (peak) await proposeZoneCard(trx, userId, { ...peak, rideKind: RIDE_KINDS[activity.type] ?? null, date: activity.start_date_local.slice(0, 10) }, now);
     });
   });
 }

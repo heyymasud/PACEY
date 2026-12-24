@@ -15,7 +15,9 @@ import { estimateLoad, type ProgramConfig } from "../rules/program";
 import { readAlert, readEvaluation } from "../safety";
 import { MISSED_CAUSE } from "../session/apply";
 import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
+import { oldestValidCard } from "../session/context";
 import { readWeatherCard } from "../session/weather-card";
+import { readZoneCard } from "../session/zone-card";
 import { addDays } from "../time";
 import { type ForecastOptions, loadUserForecast, readRideStart, SCREEN_TIMEOUT_MS, viewWeather } from "../weather";
 
@@ -101,6 +103,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       week,
       pause: pause ?? null,
       ...(await readWeather(trx, week?.sessions ?? [], forecast, { date, timezone, now, isStopped: week === null })),
+      zoneCard: locked ? null : await readZoneCard(trx, await oldestValidCard(now)),
       alert,
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
       uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],

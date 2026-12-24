@@ -79,3 +79,8 @@ test("fixture ride nyata: waktu bergerak & detik per zona dalam 2% dari hitungan
   expect(Math.abs(summary.movingS / ride.expected.movingS - 1)).toBeLessThan(0.02);
   ride.expected.zoneS.forEach((seconds, i) => expect(Math.abs((summary.zoneS[i] ?? 0) - seconds)).toBeLessThanOrEqual(0.02 * seconds));
 });
+
+test("FR-DAT-06: HR maksimum = yang bertahan di dua titik berurutan; satu titik yang melonjak sendirian diabaikan", () => {
+  expect(summarizeHr(fakeRide([150, 185, 186, 160, 205, 150]), ZONES, null, T).maxBpm).toBe(185);
+  expect(summarizeHr(fakeRide([0, 0, 0]), ZONES, null, T).maxBpm).toBeNull();
+});

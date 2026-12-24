@@ -60,6 +60,10 @@ export type TrendPoint = { date: string; ctl: number; formPct: number | null };
 /** label null = ride bebas, atau harinya belum selesai dan waktunya belum terpenuhi. */
 export type Ride = { id: string; label: "sesuai" | "sebagian" | "belum_sesuai" | null; date: string; minutes: number; km: number | null; load: number | null };
 
+type HrSettings = { maxHr: number; zone2Max: number };
+/** Usulan zona HR dari HR maksimum baru di ride tanggal `date`. */
+export type ZoneCard = { id: string; date: string; from: HrSettings; to: HrSettings };
+
 /** Jawaban GET /api/today; data yang belum ada = null. */
 export type Today = {
   date: string;
@@ -76,6 +80,7 @@ export type Today = {
   uncheckedSignals: Signal[];
   weather: WeatherView;
   weatherCard: WeatherCard | null;
+  zoneCard: ZoneCard | null;
   rides: Ride[];
   connection: "belum" | "terhubung" | "terputus";
   lastSyncAt: string | null;
