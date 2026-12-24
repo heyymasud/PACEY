@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.15 |
+| Versi dokumen | 1.16 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.16 | 2026-12-24 | Grafik detak: `hr_summary.chart` (rata-rata per menit bergerak, batas zona, rata-rata, tertinggi; tanpa migrasi) dan job `activity.chart` untuk ride lama (§ 4.1, § 5) |
 | 1.15 | 2026-12-24 | Sprint 8: usulan zona HR seperti dibangun (§ 3.3g, § 8.2 `zoneCard`), V-06 diuji pada akun nyata; koreksi ingatan menolak gejala darurat (§ 8.4) |
 | 1.14 | 2026-12-24 | Sprint 7: chat, bendera merah, ingatan, penilaian, dan ringkasan seperti dibangun (§ 2.4, § 3.4, § 8.4, § 8.5; migrasi 005o–005r). `get_activity_detail` tidak dibuat: ride yang ditanyakan ikut di konteks |
 | 1.13 | 2026-12-23 | Sprint 6: keselamatan, cuaca, penyesuaian harian, dan jeda seperti dibangun (§ 3.3d, § 3.3f, § 4.2, § 5, § 6.2, § 6.3, § 8.2, § 8.3, § 8.5; migrasi 005l, 005m, 005n). `safety.reevaluate` berjalan langsung, bukan job. OQ-19 ditutup |
@@ -106,7 +107,7 @@ Fakta (data intervals.icu, cuaca, profil, riwayat)
 | Agen otonom (Hermes, Agent SDK) | Bertentangan dengan BR-PRG-14 |
 | Kubernetes, load balancer, CDN | Satu VPS; trafik puluhan pengguna |
 | Mode offline PWA | Tidak ada di PRD; data selalu dari server |
-| Penyimpanan stream HR mentah | Hanya ringkasan per aktivitas yang disimpan (privasi + ukuran); stream bisa diambil ulang dari intervals.icu |
+| Penyimpanan stream HR mentah | Hanya ringkasan per aktivitas (termasuk rata-rata per menit) yang disimpan (privasi + ukuran); stream bisa diambil ulang dari intervals.icu |
 | Staging environment di R0 | Hanya pemilik; ditambah sebelum R1 (§ 9.1) |
 | Menulis program ke kalender intervals.icu | Di luar lingkup PRD § 4.2 |
 
@@ -446,12 +447,12 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Sync sekarang | `POST /api/sync` (FR-DAT-10): ambil daftar aktivitas 2 hari terakhir + wellness hari ini, segera, juga di luar jendela polling. Maks 1× per 5 menit per pengguna; tunduk batas lunak request harian |
 | API key → OAuth | Setelah OAuth app disetujui, pemilik menjalankan `/api/oauth/intervals/start`; callback menimpa baris `connection` (`method='oauth'`, token baru; `intervals_athlete_id` wajib sama, bila beda ditolak). Polling berhenti otomatis (filter `api_key`/`poll_fallback`); riwayat tidak diimpor ulang |
 | Rekonsiliasi | Harian 03.00 lokal: satu request daftar aktivitas 42 hari dibanding tabel `activity`. 7 hari terakhir: yang belum tersimpan, belum selesai diproses, atau dihitung ulang intervals.icu di-enqueue (NFR-REL-01). 42 hari: metrik (mis. beban) diperbarui; yang hilang dari daftar dicek `activity.process` dan dihapus hanya bila `GET /activity/{id}` menjawab 404, maks 10 per malam (tertua dulu) |
-| Impor riwayat | Saat koneksi pertama: daftar aktivitas sejauh tersedia (Huawei maks 1 tahun, C3) + wellness 42 hari; 3 request (daftar aktivitas dalam satu panggilan, wellness, zona) lewat job `import.history`. Idempoten: bila anggaran habis, job diulang setelah 00.00 lokal; bila gagal permanen, dicoba lagi tiap 03.00. Diulang juga setelah koneksi `terputus` tersambung lagi (rekonsiliasi hanya melihat 7 hari). Ringkasan HR (stream) hanya dihitung untuk 7 hari terakhir lewat rekonsiliasi; aktivitas lama tetap `hr_quality` null. `connection.history_imported_at` mencegah impor ulang dan dikosongkan saat `terputus` |
+| Impor riwayat | Saat koneksi pertama: daftar aktivitas sejauh tersedia (Huawei maks 1 tahun, C3) + wellness 42 hari; 3 request (daftar aktivitas dalam satu panggilan, wellness, zona) lewat job `import.history`. Idempoten: bila anggaran habis, job diulang setelah 00.00 lokal; bila gagal permanen, dicoba lagi tiap 03.00. Diulang juga setelah koneksi `terputus` tersambung lagi (rekonsiliasi hanya melihat 7 hari). Ride 7 hari terakhir diproses penuh lewat rekonsiliasi; ringkasan dan grafik detak ride sampai 42 hari dicicil `activity.chart`; yang lebih lama tetap `hr_quality` null. `connection.history_imported_at` mencegah impor ulang dan dikosongkan saat `terputus` |
 | Zona | Dibaca dari pengaturan olahraga (sport settings) jenis Ride sekali sehari bersama wellness pagi → `connection.hr_zones` (batas atas tiap zona) & `max_hr`; usulan yang disetujui ditulis kembali (FR-DAT-06) |
 | Anggaran request | Tabel `api_usage(user_id, date, count)` dinaikkan **sebelum** tiap request. Batas lunak `intervals.daily_soft_limit` = 90: di atas itu hanya job prioritas (`activity.process`) yang jalan sampai batas resmi 100, polling & impor ditunda ke besok. Global: maks 8 request/detik per IP (token bucket di worker), 429 → tidak ada request lagi untuk pengguna itu sampai `Retry-After` lewat; `activity.process`, `import.history`, `reconcile` dijadwalkan ulang, polling & wellness menunggu slot berikutnya (EC-DAT-06, NFR-API-01) |
 | Strava | Aktivitas bersumber Strava tidak dikembalikan API untuk app pihak ketiga; bila tetap muncul dengan `source` Strava, diabaikan (BR-DAT-02) |
 
-**Perkiraan request per pengguna per hari** (mode OAuth): aktivitas 2 ride × 3 (detail, streams, cadangan) = 6; wellness pagi 2 + buka app ±6 = 8; rekonsiliasi 1; zona 1 → **±16/hari**. Mode polling R0: 64 polling + ±12 lainnya = **±76/hari**, di bawah 90; sisa ±14 cukup untuk ±4 kali Sync sekarang (3 request/kali). Bila batas lunak tercapai, tombol Sync menampilkan "batas sinkronisasi hari ini tercapai, coba besok" dan polling berhenti sampai 00.00 lokal.
+**Perkiraan request per pengguna per hari** (mode OAuth): aktivitas 2 ride × 3 (detail, streams, cadangan) = 6; wellness pagi 2 + buka app ±6 = 8; rekonsiliasi 1; zona 1 → **±16/hari**. Mode polling R0: 64 polling + ±12 lainnya = **±76/hari**, di bawah 90; sisa ±14 cukup untuk ±4 kali Sync sekarang (3 request/kali). Selama grafik ride lama dicicil, `activity.chart` memakai sampai 10 dari sisa itu per hari. Bila batas lunak tercapai, tombol Sync menampilkan "batas sinkronisasi hari ini tercapai, coba besok" dan polling berhenti sampai 00.00 lokal.
 
 **Wajib diverifikasi terhadap dokumentasi API intervals.icu saat implementasi** (tidak boleh diasumsikan):
 
@@ -501,6 +502,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `import.history` | Event (koneksi pertama atau tersambung lagi); 03.00 bila belum berhasil | Impor riwayat § 4.1, lalu `reconcile` | FR-DAT-03 |
 | `activity.route` | Event webhook | Petakan `athlete_id` → pengguna (role sistem) → `activity.process` | FR-DAT-01 |
 | `activity.process` | Event (webhook/polling) | § 2.2, lalu antrekan semua insight `pending` | S1 |
+| `activity.chart` | Rekonsiliasi malam, maks 5 ride per malam | Lengkapi grafik detak ride 42 hari terakhir yang belum punya; 2 request per ride, bukan prioritas, label dan jadwal tidak disentuh | FR-INS-02 |
 | `insight.write` | Event; gagal → +30 menit maks 3×, lalu satu percobaan terakhir +`ai.final_retry_h` (12) jam (limit harian model gratis) | Tulis ulasan AI. `pending` sampai percobaan terakhir, lalu `fallback`; kalimat bawaan tampil sejak awal. Notifikasi "Analisa ride-mu siap" ditulis setelah percobaan pertama, sekali per ride, untuk ride ≤ `ins.notify_max_age_days` (7) hari | FR-INS-01, NFR-REL-02 |
 | `push.send` | Event (perangkat baru) | Kirim notifikasi uji | AC-NTF-01 |
 | `retention.daily` (R1) | 02.00 | Proses semua `account_deletion` dengan `completed_at is null` (target selesai ≤30 hari sejak `requested_at`); ringkas chat >12 bulan ke memori lalu hapus isinya | BR-ADM-03, BR-ADM-04 |
@@ -1319,7 +1321,7 @@ Contoh payload internal job:
     "sessions": [ { "id": "812", "date": "2026-12-22", "kind": "endurance", "durationMin": 60, "blocks": [], "zoneTarget": 2, "hrRange": { "min": 141, "max": 156 }, "status": "terjadwal", "rideTime": null, "explanation": "…" } ],
     "load": { "done": 140, "planned": 210 }
   },
-  "weather": { "available": true, "rideTime": "05:30", "tempC": 27, "heatIndexC": 30, "windKmh": 6, "desc": "Hujan Ringan", "aqi": 92, "tip": "…" },
+  "weather": { "available": true, "rideTime": "05:30", "tempC": 27, "heatIndexC": 30, "windKmh": 6, "desc": "Hujan Ringan", "aqi": 92, "level": "hati_hati", "tip": "…" },
   "weatherCard": { "id": "95", "title": "Petir di jam gowes besok", "reason": "…", "from": { "kind": "tempo", "durationMin": 60, "date": "2026-12-23", "rideTime": "05:30" }, "to": { "type": "jam", "rideTime": "07:00" } },
   "zoneCard": { "id": "96", "date": "2026-12-21", "from": { "maxHr": 183, "zone2Max": 140 }, "to": { "maxHr": 188, "zone2Max": 144 } },
   "alert": { "id": "31", "level": "kuning", "signals": ["hr_istirahat"], "overridden": false, "canOverride": true, "seeDoctor": false, "overrides": 0, "change": { "from": { "kind": "tempo", "durationMin": 60 }, "to": { "kind": "endurance", "durationMin": 60 } } },
@@ -1334,7 +1336,7 @@ Contoh payload internal job:
 
 Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye` = "Istirahat", `merah` = "Bendera merah"; `form.label` dari Kesegaran % yang sudah dibulatkan: > 5 "Segar", −10…5 "Seimbang", −30…−10 "Sedikit lelah", < −30 "Lelah" (batas bawah inklusif; teks final mengikuti PRD § 12 bila berbeda).
 
-`GET /api/reports/weekly/:weekStart` → `{ "weekStart": "2026-12-14", "content": {…}, "source": "ai" }` dari `weekly_report`; `content.overrides` = jumlah peringatan yang diabaikan minggu itu (EC-SAF-01) — UF-05, BR-NTF-01
+`GET /api/reports/weekly/:weekStart` → `{ "weekStart": "2026-12-14", "content": {…}, "source": "ai", "days": [{ "id", "date", "kind", "status" }] }` dari `weekly_report`; `days` = sesi minggu itu dengan status terkini; `content.overrides` = jumlah peringatan yang diabaikan minggu itu (EC-SAF-01) — UF-05, BR-NTF-01
 
 `GET /api/sessions/:id` — kartu Sebelum ride, FR-PRG-05, FR-FUE-01, FR-FUE-02
 ```json

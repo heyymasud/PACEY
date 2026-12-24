@@ -5,6 +5,21 @@ type: design-brief
 status: disetujui pemilik 2026-12-23
 ---
 
+> 2026-12-24 (perombakan UI/UX tahap 4; mockup Grafit dan "satu obrolan" disetujui pemilik): § 2 butir 1, 2, dan 7 serta letak penilaian di § 5 diganti susunan di bawah ini. Istilah lama dibaca lewat tabel di DESIGN.md.
+
+## Obrolan sejak 2026-12-24
+- **Kepala** selalu terlihat: lambang PACEY, "Coach", tombol "Darurat", dan tombol bundar ke "Yang coach ingat". Isi yang digulir memudar di baliknya. Tombol "Darurat" menempati letak ikon kalender di mockup, karena lompat ke tanggal ditunda.
+- **Siapa:** pesan pengguna di kanan berwarna tombol utama; jawaban coach di kiri di gelembung kaca, tanpa nama yang terlihat. Pembaca layar mendengar "Kamu" atau "Coach".
+- **Kapan:** tiap hari diawali penanda ("Hari ini", "Kemarin", "Selasa, 22 Desember", tahun ditulis bila berbeda) di tengah, yang menempel di bawah kepala selama harinya dibaca. Tiap pesan punya jam di kanan bawah. Hari dan jam mengikuti HP.
+- **Riwayat:** satu obrolan. Pesan lama dimuat sendiri 30 per 30 sebelum pengguna sampai di atas, dan pesan yang sedang dibaca tidak bergeser. Tombol "Muat pesan lama" tetap ada untuk keyboard; bila gagal menjadi "Coba lagi" dan berhenti memuat sendiri.
+- **Posisi:** dibuka di pesan terbaru. Setelah pindah halaman lalu kembali, riwayat dan posisinya masih sama; memuat ulang halaman atau keluar mengosongkannya.
+- **"Ke terbaru"** melayang di atas kotak tulis saat menjauh dari bawah, dan menjadi "Ada pesan baru" bila ada yang masuk. Pesan baru tidak menarik layar selama riwayat dibaca.
+- **"Darurat"** (dibacakan "Lapor gejala darurat") selalu ada di kepala; formulirnya terbuka di atas layar, sama isinya dengan yang di Hari ini. Selama bendera merah, tombol ini diganti blok 112/119 di atas, layar dibuka dari atas, dan pesan lama hanya dimuat lewat tombol.
+- **Penilaian:** Membantu/Tidak tampil sebagai dua tombol di bawah gelembung jawaban terakhir. Di jawaban lama terlipat di balik "Nilai jawaban ini", atau tertulis penilaiannya.
+- **Usulan** menyatu dengan gelembungnya: baris "Dari" dan "Pindah ke" (atau "Menjadi") dengan gambar kecil sesinya, satu kalimat akibatnya, lalu Setuju dan Tolak sebaris. Tanpa data blok, gambarnya tidak ditampilkan.
+- **Kotak tulis:** satu baris berbentuk pil, "Tulis ke coach" sebagai petunjuk di dalamnya, dan tombol panah bundar bernama "Kirim". Selalu berwarna utama, juga saat ada usulan (disamakan dengan mockup atas permintaan pemilik 2026-12-24).
+- Menyusul bila riwayat makin panjang: lompat ke tanggal dan pencarian (butuh tambahan server).
+
 # Brief: Coach (Sprint 7) — PACEY
 
 Task: S7-01, S7-02, S7-03, S7-04, S7-05, S7-06. Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
@@ -45,6 +60,8 @@ Menu Coach muncul lagi, di antara Hari ini dan Notifikasi.
 - Pesan sistem (bendera merah, penolakan aturan) tidak dinilai.
 
 ## 6. Ringkasan (`/ringkasan`, dibuka dari Pengaturan)
+> 2026-12-24: urutannya Kebugaran, sesi yang diikuti (dengan batang), lalu satu kartu kecil "Penilaianmu untuk coach" (membantu dan tidak aman). Angka target produk (70%, 80%, 0) tidak ditampilkan lagi; tetap berlaku di PRD.
+
 Sejak program pertama: sesi yang dijalankan sesuai atau sebagian (target 70%), jawaban yang membantu (target 80%), Kebugaran awal → sekarang, kenaikan tercepat per minggu beserta batasnya, jumlah penilaian "tidak aman" (target 0). Tiap angka menyebut dasarnya ("dari 12 sesi"). Data belum ada = kalimat, bukan 0.
 
 ## 7. State

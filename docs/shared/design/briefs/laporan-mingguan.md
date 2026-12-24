@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-23
 ---
 
+> 2026-12-24 (Tahap 7 Grafit): § 2 nomor 2 diganti "4 ride" sebagai tulisan terbesar, "221 menit gowes saat laporan ini dibuat. Rencananya 4 sesi, 235 menit.", lalu minggu itu sebagai lingkaran per hari (`days` dari API, status terkini). "Peringatan lelah" memakai banner perhatian. "Lihat program di Hari ini" menjadi tombol utama. Tab Notifikasi menyala.
+
 # Brief: Laporan mingguan (`/laporan/[weekStart]`) — PACEY
 
 Task: S5-05 (UF-05, BR-NTF-01). Halaman sendiri: keputusan pemilik 2026-12-23. Mode: **Read**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.

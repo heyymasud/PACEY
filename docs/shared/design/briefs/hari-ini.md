@@ -6,6 +6,23 @@ status: disetujui pemilik 2026-12-22 (susunan sesi dulu; program pertama disusun
 ---
 
 > 2026-12-24 (Sprint 7): ditambah blok 112/119 selama bendera merah dan "Lapor gejala darurat" setelah check-in "Sakit"; rinciannya di [brief Coach](coach.md).
+> 2026-12-24 (audit UI/UX, disetujui pemilik): putusan cuaca tampil di bidang sesi, tepat di bawah nama sesi: "Cuaca aman", "Hati-hati", atau "Jangan berangkat jam 16.00". Hilang setelah jam gowes lewat; sarannya pindah ke panel cuaca. Sama di halaman Sesi.
+> 2026-12-24 (perombakan UI/UX tahap 3, mockup Grafit disetujui pemilik): § 2 diganti susunan baru di bawah ini. Istilah lama dibaca lewat tabel di DESIGN.md.
+
+## Susunan sejak 2026-12-24 (atas → bawah)
+1. **Judul** dan tanggal, lalu peringatan atau usulan bila ada (paling banyak dua peringatan; aturannya tetap).
+2. **Strip minggu**: satu lingkaran per hari program (kurang dari tujuh bila program mulai di tengah minggu). Terisi + centang = selesai, cincin emas = hari ini, cincin = terjadwal, silang = terlewat, titik = istirahat. Seluruh strip satu target sentuh ke "Rencana minggu ini".
+3. **Sesi**: nama + jam mulai–selesai (atau label "Selesai") → dial → "2 × 10 menit sedang, detak 134–152" dan rasanya ("Napas mulai berat, masih bisa ngobrol pendek") → tombol → alasan → "HR target ?".
+   - Dial: satu putaran = durasi; busur tebal = blok inti dengan menitnya bila muat (blok pendek hanya ditulis di bawah dial). Letak menit santai hanya gambaran karena program tidak menyimpan urutannya.
+   - Cuaca **hati-hati atau tunda** tampil di atas dial; **aman** di bawahnya. Setelah sesi selesai, putusan cuaca tidak tampil.
+   - "Lihat rencana ride" = tombol utama, juga saat sesi diringankan karena lelah. Menjadi tombol biasa bila ada usulan yang menunggu, intervals.icu belum terhubung, atau cuacanya tunda. Sesi selesai yang ride-nya sudah masuk: "Lihat hasil ride".
+   - Peringatan Perhatian: "Tetap jalankan sesi asli" berupa tombol teks, supaya versi ringan yang menonjol.
+4. **Badanmu hari ini?**, kondisi tubuh, cuaca.
+5. **Minggu ini**: jumlah sesi selesai (sesi terlewat yang dipindah dihitung sekali), batang dan angka beban, sesi berikutnya. **Rencana minggu ini**: penjelasan coach dan daftar hari.
+6. **Ride terakhir**: yang terbaru ditonjolkan (jenis sesi, grafik detak, jarak, waktu, kecepatan, sesuai mockup; bebannya di Insight), sisanya baris dengan beban.
+7. **Tren 6 minggu**: Kebugaran dan Kesegaran, masing-masing angka, arah, satu kalimat arti, dan grafik area. Kalimatnya hanya menjelaskan arah, tidak menilai aman atau tidak.
+   Saat terkunci atau bendera merah, butir 2, 3, dan 5 tidak tampil, juga selama layar memuat ulang.
+8. Kaki: sinkron dan tautan intervals.icu.
 
 # Brief: Hari ini (`/hari-ini`), check-in pagi, hasil program — PACEY
 
@@ -15,7 +32,7 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 - Subuh, di HP, sebentar: "hari ini ngapain, dan badanku siap tidak?" Terjawab tanpa menggulir.
 - Malam/akhir pekan: melihat sisa minggu, tren, dan ride terakhir.
 
-## 2. Susunan (atas → bawah)
+## 2. Susunan lama (diganti 2026-12-24)
 1. **Judul**: "Hari ini" + tanggal ("Selasa, 22 Desember").
 2. **Peringatan** (hanya bila ada): bendera merah / terkunci (+ centang izin dokter) / istirahat / koneksi terputus. Paling banyak dua, yang paling gawat di atas.
 3. **Sesi hari ini**, bidang terbesar di layar: nama awam sesi (Barlow Condensed besar) → durasi + rentang HR target → satu kalimat kenapa. Sesi berat menampilkan bloknya ("2 × 10 menit di Zona 3").
@@ -27,7 +44,7 @@ Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-0
 9. Kaki: "Terakhir sinkron 05.10" + tombol **Sync sekarang** + tautan intervals.icu.
 10. (S4) Sesi hari ini punya tombol "Lihat rencana ride"; setiap baris sesi di "Minggu ini" membuka `/sesi/[id]` ([brief Sesi](sesi.md)).
 
-- Desktop: kolom baca yang sama, bidang data berdampingan.
+- Desktop: dua kolom. Strip minggu selebar layar; sesi di kiri, tubuh, cuaca, dan Minggu ini di kanan; lalu Rencana minggu ini di samping Ride terakhir; Tren selebar layar.
 - **Oranye** hanya untuk "Hubungkan intervals.icu" saat belum terhubung. Selain itu layar ini tidak punya aksi utama, jadi tidak ada oranye.
 - Navigasi: Hari ini, Coach, Notifikasi, Pengaturan.
 

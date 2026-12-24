@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-22
 ---
 
+> 2026-12-24 (Tahap 7 Grafit): pilihan bahasa di layar 1 dihapus sampai ada bahasa kedua. Layar 4 dibagi dua di tempat: "tubuh dan tempat tinggal", lalu "sepeda dan makanan"; tetap satu langkah dan dikirim sekaligus. Bila terkunci, tombolnya "Lanjut, program tetap dikunci" dengan bentuk biasa. Layar 8 dibuka dengan minggu dan dial sesi pertama.
+
 # Brief: Onboarding & skrining (`/onboarding`) — PACEY
 
 Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06, BR-SAF-08, BR-PRG-12). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.

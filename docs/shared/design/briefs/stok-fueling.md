@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-23
 ---
 
+> 2026-12-24 (Tahap 7 Grafit): tombol kembali ke Pengaturan, atau ke sesinya bila dibuka dari sana (`?sesi=`); tiap kelompok punya ikon.
+
 # Brief: Stok fueling saya (`/stok-fueling`) — PACEY
 
 Task: S4-04 (FR-FUE-05, FR-FUE-08). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.

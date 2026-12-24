@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-23
 
 > 2026-12-24 (Sprint 7): ditambah tombol "Tanya coach soal ride ini" dan penilaian Membantu/Tidak; rinciannya di [brief Coach](coach.md).
 
+> 2026-12-24 (Tahap 8 Grafit): desktop dua kolom: angka dan grafik ride serta rasa ride di kiri; Kata coach, sesi berikutnya, dan Detail di kanan.
+
 # Brief: Insight (`/insight/[id]`) — PACEY
 
 Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-04). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
@@ -15,7 +17,17 @@ Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-
 - Baru selesai gowes, masih berkeringat, membuka dari notifikasi: "tadi sesuai rencana tidak, dan apa satu hal yang harus kuperbaiki?" Terjawab tanpa menggulir di 375 px.
 - Malam, lebih santai: membaca data, makan apa setelah ride, dan sesi berikutnya.
 
-## 2. Susunan (atas → bawah)
+## 2. Susunan sejak 2026-12-24 (mockup Grafit)
+1. Tombol **Hari ini**, lalu judul layar = hasilnya: ikon + "Sesuai rencana" / "Sebagian sesuai" / "Belum sesuai" / "Ride bebas" / "30 dari 60 menit sejauh ini". Di bawahnya jenis sesi, tanggal, jam, dan "52 dari 60 menit". Catatan mesin aturan menyusul di sini.
+2. **Detak jantung** (kaca): rata-rata per menit bergerak, diwarnai zonanya, dengan garis batas zona target (ride bebas: terendah dan tertinggi). Menit tanpa detak memutus garis. "88% di target" di judulnya bila ride-nya satu dan sesinya santai; selain itu di baris fakta. Keterbatasan data tampil di kartu yang sama. Tanpa grafik dan tanpa keterbatasan, kartunya tidak tampil.
+3. **Angka ride** (cekungan): jarak, waktu, kecepatan, beban, detak tertinggi, detak rata-rata.
+4. **Waktu di tiap zona**, 5. **Rasanya bagaimana?**
+6. **Kata coach**: penilaian, yang bagus, satu hal yang diperbaiki, "Tanya coach soal ride ini" (aksi utama), lalu Membantu/Tidak.
+7. **Dampak ke program** dan sesi berikutnya dengan gambar kecilnya, 8. **Detail** tertutup, 9. "Buka di intervals.icu".
+
+Ride yang diproses sebelum grafik ini ada dilengkapi 5 per malam, sampai 42 hari ke belakang. Isi tiap bagian dan keadaan di bawah tetap berlaku; urutan lama di bawah ini diganti urutan di atas.
+
+## 2a. Susunan lama (sampai 2026-12-24)
 1. Tautan **Hari ini** (kembali), judul "Ride Selasa, 22 Desember", di bawahnya durasi · jarak.
 2. **Penilaian**, bidang terbesar: ikon + label besar **Sesuai / Sebagian / Belum sesuai**, lalu "52 dari 60 menit · 74% di zona target". Satu kalimat penjelas. Ride bebas: "Ride bebas", beban dihitung, tanpa label.
 3. **Keterbatasan data** (bila ada), menempel di bawah penilaian: rekaman HR putus-putus, tidak ada HR, atau sensor pergelangan di MTB/gravel. Kalimat dari mesin aturan, bukan AI.

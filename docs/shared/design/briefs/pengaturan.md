@@ -7,6 +7,10 @@ status: disetujui pemilik 2026-12-22
 
 > 2026-12-24 (Sprint 7): ditambah baris Ringkasan (`/ringkasan`); rinciannya di [brief Coach](coach.md).
 
+> 2026-12-24 (Tahap 2 Grafit): ditambah baris **Tampilan** (Ikuti HP, Terang, Gelap). Langsung berlaku saat dipilih, tanpa Simpan, dan hanya di perangkat ini.
+
+> 2026-12-24 (Tahap 7 Grafit): dikelompokkan **Latihan** (Jadwal, Target, Jeda program, Stok fueling, Ringkasan), **Tentang kamu** (Profil, Perangkat), dan **Aplikasi** (Koneksi, Tampilan). Baris Bahasa dan Nada coach diganti satu kalimat sampai pilihannya ada.
+
 # Brief: Pengaturan (`/pengaturan`) — PACEY
 
 Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.
@@ -16,8 +20,8 @@ Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Ope
 
 ## 2. Bentuk
 - Satu halaman di dalam `AppShell`. Tiap bagian = satu baris: nama + ringkasan nilai sekarang + "Ubah". "Ubah" membuka formulir **di tempat**, satu bagian pada satu waktu; formulirnya sama persis dengan onboarding.
-- Bagian: **Jadwal · Jeda program · Target · Profil · Perangkat · Koneksi intervals.icu · Bahasa · Nada coach**.
-- Tombol "Simpan" oranye hanya di formulir yang terbuka; "Batal" mengembalikan nilai lama.
+- Bagian: **Jadwal · Jeda program · Target · Profil · Perangkat · Koneksi intervals.icu · Tampilan · Bahasa · Nada coach**.
+- Tombol utama "Simpan" hanya di formulir yang terbuka; "Batal" mengembalikan nilai lama.
 
 ## 3. Perilaku
 - Setelah simpan Jadwal/Target/Profil: "Tersimpan. Berlaku mulai program minggu depan; minggu ini tidak berubah." (BR-PRG-13, AC-ONB-04). Perangkat, bahasa, nada: "Tersimpan."

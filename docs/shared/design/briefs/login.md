@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-21
 ---
 
+> 2026-12-24 (Tahap 7 Grafit): ditambah dial contoh sesi (disembunyikan di layar pendek) dan satu kalimat manfaat: "Program mingguan dari ride dan jadwalmu, lebih ringan saat badanmu lelah."
+
 # Brief: Login (`/masuk`) — PACEY
 
 Task: S0-06 (FR-ONB-01). Mode: **Operate**. Bergantung pada S0-12 (DESIGN.md + `tokens.css`): tampilan memakai arah visual itu; brief ini hanya menetapkan isi, perilaku, dan state.

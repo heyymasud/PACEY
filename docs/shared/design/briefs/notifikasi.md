@@ -5,6 +5,8 @@ type: design-brief
 status: disetujui pemilik 2026-12-23
 ---
 
+> 2026-12-24 (Tahap 7 Grafit): daftar dikelompokkan **Hari ini**, **Kemarin**, dan **Sebelumnya** (dengan tanggal di barisnya), tiap jenis punya ikon; ikon yang belum dibaca terisi penuh di samping teks "Baru". Tombol **Nyalakan notifikasi** memakai bentuk biasa supaya kabar terbaru lebih menonjol.
+
 # Brief: Notifikasi (`/notifikasi`) — PACEY
 
 Task: S5-05 (FR-NTF-01/02, FR-ONB-13, AC-NTF-01, EC-NTF-01). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
