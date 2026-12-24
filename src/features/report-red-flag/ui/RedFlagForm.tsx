@@ -19,11 +19,11 @@ export function RedFlagForm({ onReported, onFailed }: RedFlagFormProps) {
   });
   return (
     <form onSubmit={submit} className="mt-4 flex flex-col items-start gap-4">
-      <div className="w-full"><ChoiceField multiple legend="Yang kamu rasakan" options={SYMPTOMS} value={symptoms} onChange={setSymptoms} /></div>
       <EmergencyHint />
+      <div className="w-full"><ChoiceField multiple legend="Yang kamu rasakan" options={SYMPTOMS} value={symptoms} onChange={setSymptoms} /></div>
       <p className="max-w-prose text-lg">Programmu akan dikunci sampai dokter mengizinkan.</p>
       {message && <p role="alert" className="text-danger">{message}</p>}
-      <Button type="submit" pendingLabel={pending && "Mengirim…"}>Kirim laporan</Button>
+      <Button type="submit" variant="utama" pendingLabel={pending && "Mengirim…"}>Kirim laporan</Button>
     </form>
   );
 }

@@ -23,7 +23,7 @@ export function RedFlagCheck({ onConfirmed, onDenied }: { onConfirmed: () => voi
     <section className="glass p-5">
       <h2 ref={titleRef} tabIndex={-1} className="type-heading scroll-mt-[calc(3rem+104px+env(safe-area-inset-top))] outline-none">Kamu sedang atau baru saja merasakan ini?</h2>
       <ul className="mt-2 list-disc pl-5 text-lg">{SYMPTOMS.map(({ value, label }) => <li key={value}>{label}</li>)}</ul>
-      <EmergencyHint />
+      <div className="mt-4"><EmergencyHint /></div>
       {message && <p role="alert" className="mt-3 text-danger">{message}</p>}
       <div className="mt-4 flex flex-col gap-3">
         <Button onClick={submit} variant="utama" pendingLabel={pending && "Mengirim…"}>Ya, aku merasakannya</Button>
