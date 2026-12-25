@@ -1,6 +1,8 @@
+"use client";
+
 import { useRef, useState } from "react";
-import { useSubmit } from "@/shared/lib";
-import { ChoiceField } from "@/shared/ui";
+import { useSubmit } from "../lib";
+import { ChoiceField } from "./ChoiceField";
 
 type SavedChoiceProps<V extends string> = { legend: string; options: { value: V; label: string; help?: string }[]; value: V; /** Selesai setelah nilai barunya terbaca lagi. */ onSave: (value: V) => Promise<unknown> };
 

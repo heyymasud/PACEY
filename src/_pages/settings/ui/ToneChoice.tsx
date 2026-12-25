@@ -2,7 +2,7 @@
 
 import { saveSection, type Tone } from "@/entities/athlete";
 import { useT } from "@/shared/i18n";
-import { SavedChoice } from "./SavedChoice";
+import { SavedChoice } from "@/shared/ui";
 
 export const TONE_LABELS: Record<Tone, string> = { santai: "Santai§nada", formal: "Formal", tegas: "Tegas" };
 const OPTIONS: { value: Tone; label: string; help: string }[] = [

@@ -15,6 +15,7 @@ export { LoadError } from "./LoadError";
 export { LoadFailure } from "./LoadFailure";
 export { Panel } from "./Panel";
 export { PasswordField } from "./PasswordField";
+export { SavedChoice } from "./SavedChoice";
 export { SelectField } from "./SelectField";
 export { StaleNotice } from "./StaleNotice";
 export { StatusBanner } from "./StatusBanner";
