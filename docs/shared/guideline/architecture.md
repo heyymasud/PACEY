@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.21 |
+| Versi dokumen | 1.22 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.22 | 2026-12-25 | Sprint R1-D seperti dibangun: event, kesiapan, taper, rencana hari H, GPX, pemulihan, lencana event, `009_r1d.sql` (§ 3.2, § 3.3c, § 3.3i, § 3.4, § 6, § 7, § 8.7). Satu `GET /api/events/:id` menggantikan rancangan endpoint kesiapan dan rencana hari H |
 | 1.21 | 2026-12-25 | Sprint R1-C seperti dibangun: XP dihitung ulang dari riwayat (`server/progress`), avatar SVG, misi, lencana, bukti progres, rapor bulanan, `008_r1c.sql` (§ 3.2, § 3.3h, § 5, § 6.2, § 7, § 8.7). `xp.backfill` dan `mission.reset` digabung menjadi `progress.sync` |
 | 1.20 | 2026-12-25 | Sprint R1-B seperti dibangun: dua bahasa (`server/i18n`, `shared/i18n`, `shared/i18n-rsc`), nada coach, kuota chat sebagai event SSE, unggah FIT/GPX, level Terlatih, istilah gejala darurat bahasa Inggris, dan `007_r1b.sql` (§ 3.2, § 4.1, § 7, § 8.1, § 8.4, § 8.6) |
 | 1.19 | 2026-12-25 | R1 dibangun tanpa menunggu uji R0 (PRD 1.15): `gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl` diisi angka sementara T3 oleh migrasi sprint yang memakainya (§ 7) |
@@ -313,7 +314,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `server/weather` + job `weather.evening`, `daily.morning` | BMKG, AQI, usulan cuaca, notifikasi malam & pagi, atribusi | FR-WEA-01, FR-WEA-02, FR-WEA-03, FR-WEA-04, FR-WEA-05, BR-WEA-01…03 |
 | `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…04 |
 | `server/progress`, `server/rules/{xp,mission,badge,proof}.ts`, `entities/progress`, `_pages/progress` (R1) | XP, tier, misi, lencana, bukti progres, hitung mundur | FR-GAM-01, FR-GAM-02, FR-GAM-03, FR-GAM-04, FR-GAM-05, FR-GAM-06, BR-GAM-01…09 |
-| `_pages/event` (R1) | Event, kesiapan, taper, rencana hari H, GPX | FR-EVT-01, FR-EVT-02, FR-EVT-03, FR-EVT-04, FR-EVT-05, FR-EVT-06, FR-EVT-07, FR-EVT-08, BR-EVT-01…06 |
+| `server/event`, `server/rules/{event,race-plan,gpx}.ts`, `entities/event`, `_pages/event` (R1) | Event, kesiapan, taper, rencana hari H, GPX | FR-EVT-01, FR-EVT-02, FR-EVT-03, FR-EVT-04, FR-EVT-05, FR-EVT-06, FR-EVT-07, FR-EVT-08, BR-EVT-01…06 |
 | `_pages/invite`, `_pages/consent`, `_pages/admin`, `features/leave-account`; `server/account`, `server/admin`, `server/auth/invite.ts`, `server/intervals/disconnect.ts`, `server/retention` (R1) | Undangan, persetujuan, status akun, putus koneksi, hapus akun, retensi | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, FR-ADM-06, FR-ONB-14, FR-DAT-08, BR-ADM-01…06 |
 | — (R2) | Pendaftaran & pembayaran, izin wali, aturan remaja | FR-ADM-05, FR-ONB-15, BR-SAF-09 → revisi PRD & arsitektur R2 |
 
@@ -358,7 +359,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
    - Minggu pemulihan tanpa beban minggu sebelumnya (kosong/0) memakai batas ramp × `prg.recovery_week_load_ratio`.
    - `prg.phase_weeks.bangun` belum berpengaruh: fase bangun berulang per siklus 4 minggu.
    - `notes` memberi bahan penjelasan coach: `tanpa_hari` (EC-PRG-01), `ride_panjang_terbatas` (EC-PRG-02).
-8. Event (R1): fase `puncak`/`taper` dihitung mundur dari tanggal event utama (BR-EVT-03) dan menggantikan siklus berjalan. Minggu setelah event (FR-EVT-06) = minggu pemulihan: fase `bangun`, `week_in_cycle` = 4, lalu siklus `bangun` baru.
+8. Event (R1): fase `puncak` (`evt.peak_weeks`) dan `taper` dihitung mundur dari tanggal event utama (BR-EVT-03) dan menggantikan siklus berjalan. Beban minggu taper paling banyak (1 − `evt.taper_volume_cut`) × beban sebelum taper. Hari event tidak menerima sesi; `evt.mini_taper` hari sebelum event latihan hanya boleh santai (BR-EVT-02). Minggu setelah event (FR-EVT-06) = minggu pemulihan: fase `bangun`, `week_in_cycle` = 4, lalu siklus `bangun` baru.
 
 **d. Keselamatan (`safety.ts`).** `evaluateDay({ date, days, formPct, easyRideVeryHard, rideDates, alerts, config })` → `{ level, signals, unknown, action, seeDoctor }` sesuai BR-SAF-01/02 (`action`: istirahat, ringankan, hanya_santai). `unknown` = tanda yang datanya belum cukup; layar menyebutnya dan tidak pernah menulis "aman". Sinyal yang datanya tidak ada tidak dievaluasi (EC-DAT-07, BR-DAT-03). Baseline resting HR = rata-rata `saf.rhr_baseline_days` (30) hari; butuh minimal `saf.rhr_baseline_min_days` (14) hari data; "berturut" = `saf.consecutive_days` (2). Sesi pengganti dihitung `adjustForSafety` (`adjust.ts`) selalu dari sesi asli, jadi aman diulang. Sakit berat → istirahat sampai `saf.symptom_free_days` (2) hari tanpa gejala, lalu mulai ringan sampai satu ride selesai, paling lama `saf.easing_max_days` (7) hari; pilek → sesi santai (BR-SAF-05). Setiap hari dengan ≥1 sinyal menyimpan baris `safety_alert` (sinyal tercatat di `signals`); aturan "1 sinyal bertahan ≥3 hari" dan "Istirahat >7 hari → sarankan dokter" (AC-SAF-04) dihitung dari baris `safety_alert` 14 hari terakhir; karena itu barisnya tetap disimpan walau pengguna sudah gowes, hanya sesinya yang tidak diubah. Penempatan sesi berat ikut menghitung sesi asli yang sedang diringankan, karena bisa kembali kapan saja. `detectRedFlag(text)` → pencocokan kata/frasa bahasa Indonesia & Inggris (contoh: "nyeri dada", "pingsan", "berdebar", "sesak napas"; **daftar lengkap = migrasi 005r** `saf.red_flag_terms`; hasilnya `jelas`, `ragu`, atau null). Detektor ini **berjalan sebelum LLM** di setiap pesan chat (EC-CHT-02), sehingga tidak bergantung pada kualitas model gratis. Positif palsu diterima (lebih aman); pengguna dapat membuka kunci lewat konfirmasi izin dokter (EC-SAF-02).
 
@@ -375,6 +376,14 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
    - **Lencana**: syarat di `gam.badge`; tidak dicabut. Minggu tanpa sesi tidak memutus hitungan minggu konsisten.
    - **Bukti progres** (`buildProof`): minggu pertama dibanding minggu terakhir, minimal 4 minggu data (BR-GAM-08); kecepatan hanya dari ride jalan raya dengan detak yang bisa dipercaya dan mirip, selalu berlabel perkiraan (BR-GAM-09). Data kurang = disebut, tanpa klaim.
 
+**i. Event (`event.ts`, `race-plan.ts`, `gpx.ts`; `server/event`).**
+   - **Perkiraan lama**: jarak ÷ kecepatan kebiasaan (tanpa data: `evt.pace`) ditambah waktu tanjakan.
+   - **Kesiapan** (BR-EVT-04): beban seminggu yang bisa dicapai dengan ramp aman dibanding beban event (`evt.weekly_load_ratio`). Terlalu singkat → jarak lebih pendek, tanggal paling cepat, atau "finish dengan aman". Pilihan apa pun tidak mengubah batas ramp.
+   - **Susun ulang** hanya bila event menyentuh minggu berjalan atau minggu yang sudah disusun.
+   - **Rencana hari H** sejak H-3 (BR-EVT-05): pacing per bagian rute, fueling dari `fueling.ts`, karbo H-1, cuaca. Program terkunci → tidak ditampilkan; kondisi medis → tanpa angka makan (BR-FUE-06).
+   - **GPX** (FR-EVT-08): dibaca di server tanpa disimpan; yang disimpan hanya profil elevasi per km dan daftar tanjakan, tanpa koordinat.
+   - **Hasil** (FR-EVT-06): ride terpanjang di hari event; lencana bila jaraknya ≥ `gam.badge.event_ratio` × jarak event.
+
 ### 3.4 Lapisan AI
 
 | Tugas | Pemicu | Model (kunci config) | Keluaran | Validator | Fallback |
@@ -386,7 +395,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 | Ringkasan chat lama | `retention.daily` (R1) | 02.00 WIB | Hapus akun untuk semua `account_deletion` yang `completed_at is null` (malam berikutnya; batasnya 30 hari); chat >12 bulan diringkas AI menjadi ingatan `ringkasan` lalu dihapus. Gejala darurat dan obrolan sebelum ingatan dihapus tidak dikirim ke AI. AI mati → chat ditunda ke malam berikutnya, penghapusan akun tetap jalan | BR-ADM-03, BR-ADM-04 |
 
 **Tool chat** (semua hanya **mengusulkan**; tidak ada tool yang langsung mengubah program — BR-CHT-02):
-`propose_move_session(session_id, new_date|null)`, `propose_replace_session(session_id, reason, max_minutes|null)`, `propose_pause(reason)`, `propose_resume()`, `report_pain(location, character, duration_days, swelling)`, `report_red_flag()` (jaring kedua: jawabannya dibuang dan pertanyaan gejala ditampilkan), `save_memory(category, content)`, `propose_event(...)` (R1).
+`propose_move_session(session_id, new_date|null)`, `propose_replace_session(session_id, reason, max_minutes|null)`, `propose_pause(reason)`, `propose_resume()`, `report_pain(location, character, duration_days, swelling)`, `report_red_flag()` (jaring kedua: jawabannya dibuang dan pertanyaan gejala ditampilkan), `save_memory(category, content)`, `propose_event(name, date, kind, distance_km, elevation_m)` (jarak dan tanggalnya harus ada di pesan pengguna; menjadi event utama hanya bila belum ada).
 - Hanya tool yang masuk akal untuk keadaan sekarang yang dikirim; `session_id` dan tanggal dibatasi ke yang benar-benar ada. Model salah menghitung hari dari tanggal ISO, jadi konteks memuat `kalender` (hari, tanggal, minggu ini/depan), dan `rules/this-week.ts` meluruskan sesi minggu depan yang terambil saat pengguna hanya menyebut hari.
 - Kalimat pengantar kartu ditulis server, bukan AI, jadi tidak pernah berselisih dengan kartunya. Paling banyak satu kartu per jawaban.
 - `chat-guard.ts` mengganti kalimat berisi angka gizi, makanan terlarang, diagnosis, atau klaim program sudah berubah. Penanda `[FUELING]` diganti rencana dari `fueling.ts` untuk sesi yang harinya disebut, atau sesi berikutnya.
@@ -544,7 +553,7 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `device` | `user_id` PK, `device_name`, `hr_sensor` (pergelangan/chest_strap/armband) | FR-ONB-04, BR-INS-05 |
 | `connection` | `user_id` PK, `method` (oauth/api_key), `intervals_athlete_id`, `token_enc` bytea, `scopes` text[], `status` (belum/terhubung/terputus), `poll_fallback`, `last_webhook_at`, `last_manual_sync_at`, `connected_at`, `last_sync_at`, `hr_zones` int[], `max_hr`, `history_imported_at` | FR-ONB-03, FR-DAT-10, BR-DAT-01, NFR-SEC-01, EC-DAT-01 |
 | `screening` | `id`, `user_id`, `questionnaire_version`, `answers` jsonb, `result` (aman/berisiko), `has_medical_condition`, `doctor_cleared_at`, `created_at` | FR-ONB-06, BR-SAF-08, BR-FUE-06 |
-| `goal` | `user_id` PK, `primary_goal`, `secondary_goal`, `main_event_id` (R1) | FR-ONB-07 |
+| `goal` | `user_id` PK, `primary_goal`, `secondary_goal` | FR-ONB-07 |
 | `program_week` | `id`, `user_id`, `week_start` (Senin), `phase` (kalibrasi/fondasi/bangun/puncak/taper), `cycle_no`, `week_in_cycle` (1–4; null saat kalibrasi; 4 = minggu pemulihan), `explanation`, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | FR-PRG-01, FR-PRG-03, BR-PRG-04, BR-PRG-11 |
 | `session` | `id`, `program_week_id`, `user_id`, `date`, `kind`, `category` (santai/berat/istirahat), `duration_min`, `zone_target`, `blocks` jsonb, `status` (§ 6.3), `original_date`, `replaces_session_id`, `explanation`, `changed_by` (sistem/pengguna/ai), `ride_time` (jam khusus dari usulan cuaca), `cause` (terlewat/keselamatan/`ride:<id>`), `updated_at` | FR-PRG-02, FR-PRG-06, FR-SAF-07, FR-DAT-09 |
 | `weekly_report` | `id`, `user_id`, `week_start`, `content` jsonb, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | UF-05, BR-NTF-01 |
@@ -570,7 +579,7 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `api_usage` | PK(`user_id`,`date`), `count` | NFR-API-01 |
 | `wilayah` | `adm4_code` PK, `kelurahan`, `kecamatan`, `kabkota`, `provinsi`, `timezone` | FR-ONB-05 (tanpa RLS) — **data diimpor saat setup** |
 
-### 6.2 Tabel R1 (dibuat oleh migrasi sprint yang memakainya; `event` belum dibuat)
+### 6.2 Tabel R1 (dibuat oleh migrasi sprint yang memakainya)
 
 | Tabel | Kolom utama | PRD |
 |---|---|---|
@@ -579,7 +588,7 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `avatar_state` | `user_id` PK, `gender` (null = ikut profil), `tier` (1–6), `seen_tier`, `tier_reached_at` | FR-GAM-02, BR-GAM-04 |
 | `mission` | PK(`user_id`,`week_start`,`kind`), `target` int, `status` (aktif/selesai/gagal/dilewati), `completed_on` | FR-GAM-03 |
 | `badge` | PK(`user_id`,`badge_key`), `earned_on` | FR-GAM-04 |
-| `event` | `id`, `user_id`, `name`, `date`, `kind`, `distance_km`, `elevation_m`, `gpx_segments` jsonb, `water_stations_km` numeric[], `is_main`, `status` (aktif/selesai/batal), `created_at` | FR-EVT-01, FR-EVT-03, FR-EVT-08 |
+| `event` | `id`, `user_id`, `name`, `date`, `kind`, `distance_km`, `elevation_m`, `route` jsonb (profil dan tanjakan, tanpa koordinat), `water_stations_km` numeric[], `is_main`, `safe_finish`, `status` (aktif/selesai/batal), `created_at` | FR-EVT-01, FR-EVT-03, FR-EVT-08 |
 | `privacy_consent` | `id`, `user_id`, `policy_version`, `consented_at`; unik per pengguna dan versi. Versi berlaku: `POLICY_VERSION` di `@/shared/config` | FR-ONB-14 |
 | `account_deletion` | `user_id` PK (tanpa FK), `requested_at`, `completed_at`; ber-RLS | FR-ADM-03, BR-ADM-03 |
 | `upload` | PK(`user_id`,`sha256`), `intervals_id`, `created_at` | FR-DAT-07 (dedup) |
@@ -1233,35 +1242,9 @@ Tabel `upload` (RLS + force + `own_rows`), `fue.trained_unlock` (T3, dasarnya di
 
 Tabel `xp_ledger`, `avatar_state`, `mission`, `badge` (RLS + force + `own_rows`) dan angka `gam.xp`, `gam.tier_xp`, `gam.badge`, `gam.mission`, `gam.away_days` (T3). Tier tidak turun dijaga di `raiseTier` (`where tier < baru`), tanpa trigger. SQL lengkapnya di `db/migrations/008_r1c.sql`.
 
-### Rancangan tabel R1-D (belum dibuat)
+### 009_r1d.sql
 
-Masuk migrasi sprint yang memakainya, dengan RLS + force + `own_rows`. FK `goal.main_event_id` harus menyertakan `user_id` (lihat 005a).
-
-```sql
-create table event (
-  id                bigint generated always as identity primary key,
-  user_id           text not null references "user"(id) on delete cascade,
-  name              text not null,
-  date              date not null,
-  kind              text not null check (kind in ('gran_fondo','fun_ride','lomba_road','mtb','touring')),
-  distance_km       numeric(6,1) not null,
-  elevation_m       numeric(7,1),
-  gpx_segments      jsonb,                                                              -- FR-EVT-08 (ringkasan, bukan file GPX)
-  water_stations_km numeric[] not null default '{}',
-  is_main           boolean not null default false,
-  status            text not null default 'aktif' check (status in ('aktif','selesai','batal')),
-  created_at        timestamptz not null default now()
-);
-create unique index event_one_main on event (user_id) where is_main and status = 'aktif'; -- BR-EVT-01
-
-alter table goal add constraint goal_main_event_fk foreign key (main_event_id) references event(id) on delete set null;
-
--- Angka R1 (T3). null di rancangan ini = angka sementara belum diusulkan. Migrasi sprint yang memakainya mengisi angka awal yang disetujui pemilik,
--- dengan dasar (BR, sumber) di `description`. Ditinjau dengan data R0 di UJ-04.
-insert into config_value (key, value, description) values
- ('evt.taper_days_by_ctl','null', 'BR-EVT-03 pemetaan CTL → 7–14 hari'),
- ('evt.taper_volume_cut','{"min":0.41,"max":0.60}', 'BR-EVT-03');
-```
+Tabel `event` (RLS + force + `own_rows`; satu event utama aktif per pengguna lewat indeks unik `event_one_main`), angka `evt.*` dan `gam.badge.event_ratio` (T3, disetujui pemilik 2026-12-25; dasar tiap angka di `description`). `goal.main_event_id` dihapus: event utama ditentukan `event.is_main`. SQL lengkapnya di `db/migrations/009_r1d.sql`.
 
 ## 8. Kontrak API
 
@@ -1425,7 +1408,10 @@ Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `ps
 `DELETE /api/account` `{ "confirm": "HAPUS" }` → status `dihapus`, sesi dan izin intervals.icu dicabut; datanya dihapus `retention.daily` — FR-ADM-03, AC-ADM-01
 
 **Gerbang akses:** `withSession` dan `proxy.ts` membaca `loadAccess()` di setiap permintaan. Akun tidak aktif → 401 / `/masuk`; belum setuju kebijakan yang berlaku → 403 `CONSENT_REQUIRED` / `/persetujuan` (kecuali `POST /api/consent` dan `DELETE /api/account`); bukan admin → 403 / beranda. Login akun tidak aktif ditolak setelah kata sandinya benar (`ACCOUNT_INACTIVE`), dan worker melewati jobnya. API key intervals.icu hanya diterima dari admin selama OAuth belum dipasang (403 `OAUTH_REQUIRED`, PRD C1).
-`POST /api/events`, `GET /api/events/:id/readiness`, `GET /api/events/:id/race-plan` — FR-EVT-01…08
+`GET /api/events` → daftar; `POST /api/events` → `{ id, replan }` — FR-EVT-01, FR-EVT-03
+`GET /api/events/:id` → event, kesiapan, jalan menuju event, rencana hari H (sejak H-3), hasil — FR-EVT-02, FR-EVT-04…08
+`PUT /api/events/:id` (ubah), `PATCH /api/events/:id` (finish dengan aman), `DELETE /api/events/:id` (batalkan) — BR-EVT-04
+`POST /api/events/gpx` (berkas) → jarak, elevasi, profil, tanjakan, water station; berkasnya tidak disimpan — FR-EVT-08
 `GET /api/progress` (XP, tier, misi, lencana, bukti progres; disamakan dulu dengan riwayat) — FR-GAM-01…06
 `PATCH /api/progress` `{ "gender": "pria" | "wanita" }` atau `{ "seenTier": 3 }` — FR-GAM-02, UF-14
 `GET /api/progress/:month` (`2026-12`) → rapor bulanan; 404 bila bulannya belum selesai atau sebelum program pertama — FR-GAM-05
