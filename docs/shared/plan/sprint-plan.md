@@ -8,8 +8,8 @@ type: plan
 
 | | |
 |---|---|
-| Versi dokumen | 1.1 |
-| Tanggal | 2026-12-21 |
+| Versi dokumen | 1.4 |
+| Tanggal | 2026-12-25 |
 | Status | Draft — menunggu review pemilik |
 | Sumber | [PRD v1.2](../requirement/prd.md) · [Arsitektur v1.2](../guideline/architecture.md) · [Pedoman FSD](../../fsd_guideline.md) |
 | Tracker harian | [sprint-checklist.md](sprint-checklist.md) |
@@ -21,6 +21,8 @@ type: plan
 | 1.0 | 2026-12-21 | Versi awal: R0 dirinci per task (Sprint 0–8 + masa uji), R1 garis besar (4 sprint), R2 di backlog |
 | 1.1 | 2026-12-21 | Keputusan pemilik: frontend FSD (arsitektur v1.2, [Pedoman FSD](../../fsd_guideline.md)), backend `server/`; guardrail Steiger + ESLint + lefthook + hook Claude Code (task S0-10); desain UI/UX dengan impeccable (S0-11, S1-09, S1-10, DoR 6, DoD D8); gerbang `/code-audit` per task (D7) & per akhir sprint; risiko FSD & Steiger beta |
 | 1.2 | 2026-12-21 | Keputusan pemilik: arah visual (S1-09) dipindah ke Sprint 0 sebagai **S0-12**, sebelum halaman login (S0-06 kini bergantung pada S0-12); S1-10 bergantung pada S0-12 |
+| 1.3 | 2026-12-25 | R1-A dirinci menjadi 19 task S (ID lama + huruf) dengan kolom "Tanpa pemilik"; ID baru PRD 1.14 (FR-ADM-06, BR-ADM-05/06, AC-ADM-03, EC-ADM-02) dipetakan; BR-NTF-04 dipetakan ke S6-07; OQ-18 ditutup |
+| 1.4 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0, dengan angka awal sementara (T3) yang disesuaikan kemudian. R1-13 dan R1-14 tidak lagi bergantung pada UJ-03; R1-15 dan R1-19 memakai angka sementara; task penyesuaian UJ-04 ditambahkan. Gerbang membuka R1 untuk teman tidak berubah |
 
 ## 1. Metodologi & asumsi
 
@@ -28,7 +30,7 @@ type: plan
 |---|---|
 | Tim | 1 orang (pemilik), **full-time**, dibantu AI coding |
 | Panjang sprint | **2 minggu** (10 hari kerja) |
-| Cakupan | **R0 dirinci per task.** R1 garis besar (task kasar, tetap ber-ID requirement): angka kalibrasinya (XP, level fueling Terlatih, taper) baru ada setelah uji R0. R2 di backlog (§ 6) |
+| Cakupan | **R0 dirinci per task.** R1 garis besar (task kasar, tetap ber-ID requirement): angka yang idealnya dari data R0 (XP, level fueling Terlatih, taper) memakai angka awal sementara (T3), disesuaikan di UJ-04. R2 di backlog (§ 6) |
 | Estimasi | T-shirt, satuan hari kerja **dengan bantuan AI**: **S** ≤ ½ hari · **M** 1–2 hari · **L** 3–4 hari. Belum ada data velocity; Sprint 0 menjadi kalibrasi pertama, estimasi sprint berikutnya disesuaikan di retro |
 | Kapasitas | ±10 hari/sprint; target isi ±10–12 hari estimasi (estimasi AI-assisted cenderung optimis) |
 | Mulai | Senin 2026-12-28 (tanggal di Gantt = perkiraan) |
@@ -225,7 +227,7 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | S6-04 | `weather.evening` (`wea.evening_notify_time`, OQ-19) + push cuaca malam & pagi (template tanpa AI) | FR-WEA-04, AC-WEA-01, UF-10 | § 5 | S | S6-03, S5-05 |
 | S6-05 | Mode jeda & lanjut (`/api/pause`, `/api/pause/resume`): sesi `dibatalkan`, minggu tidak maju, beban lanjut 80/60/50% | FR-PRG-09, BR-PRG-08 | § 3.3c, § 6.3, § 8.2 | M | S3-02 |
 | S6-06 | Check-in "sakit" → Istirahat via `safety.reevaluate`; aturan sakit di penyesuaian harian | BR-SAF-02, BR-SAF-05, FR-SAF-06 | § 5 | S | S6-03, S3-05 |
-| S6-07 | `inactivity.check` 10.00 (≥5 hari, bukan jeda, ulang tiap 3 hari) | BR-NTF-02 | § 5 | S | S5-05 |
+| S6-07 | `inactivity.check` 10.00 (≥5 hari, bukan jeda, ulang tiap 3 hari) | BR-NTF-02, BR-NTF-04 | § 5 | S | S5-05 |
 
 **Sprint goal check:** fixture resting HR +6 bpm 2 hari → pagi tampil "Perhatian" dengan ikon + teks dan sesi diringankan, tombol "tetap jalankan sesi asli" berfungsi; sesi Tempo Selasa terlewat → Rabu pagi pindah ke Kamis; prakiraan petir (fixture) → notifikasi malam berisi usulan; putuskan jaringan ke BMKG → Hari ini tetap tampil dengan "cuaca tidak tersedia".
 
@@ -262,24 +264,40 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 |---|---|---|---|---|---|
 | UJ-01 | Pakai harian; catat bug & ketidakcocokan; perbaikan didahulukan dari pekerjaan R1 | G1, G2, G3 | § 9.4 | — | S8-07 |
 | UJ-02 | **OQ-13**: kalibrasi mingguan angka T3 lewat `config_value` (ambang kepatuhan, toleransi, ramp, sinyal keselamatan, definisi ride berat, kalibrasi); catat setiap perubahan | NFR-MNT-02 | § 3.3, § 7 (005) | — | S8-07 |
-| UJ-03 | Minggu ke-8: ukur G1–G4 dari ringkasan metrik; putuskan lanjut R1 atau perpanjang R0 | FR-QLT-02 | § 9.4 | S | UJ-01 |
+| UJ-03 | Minggu ke-8: ukur G1–G4 dari ringkasan metrik; putuskan R1 dibuka untuk teman atau R0 diperpanjang | FR-QLT-02 | § 9.4 | S | UJ-01 |
+| UJ-04 | Setelah UJ-03: tinjau semua angka sementara R1 dengan data R0 (`gam.tier_xp`, `gam.xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`, dan angka T3 lain yang dipakai R1); ubah lewat `config_value` dan catat alasannya. Tier yang sudah dicapai tidak turun (BR-GAM-04) | NFR-MNT-02, BR-GAM-04, BR-GAM-05, BR-FUE-02, BR-EVT-03 | § 7 | S | UJ-03, R1-13, R1-15, R1-19 |
 
 ### R1 — garis besar
 
 Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint R1 masing-masing dimulai. Estimasi di sini kasar.
 
+**Angka sementara.** `gam.tier_xp`, `fue.trained_unlock`, dan `evt.taper_days_by_ctl` diisi angka awal berlabel T3 di `config_value`, dengan dasar tertulis (BR terkait dan sumber). Angkanya diusulkan ke pemilik saat sprint yang memakainya dirinci: R1-13 di R1-B, R1-15 di R1-C, R1-19 di R1-D. `fue.trained_unlock` menyangkut keselamatan, jadi dipilih yang konservatif. Semuanya ditinjau di UJ-04.
+
 **R1-A — Gerbang & klub**
 
-| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
-|---|---|---|---|---|---|
-| R1-01 | Staging (compose project kedua, DB & domain terpisah) + backup harian (S8-05) dan uji pemulihan sebelum R1 | NFR-REL-04 | § 9.1, § 9.3 | M | S8-07 |
-| R1-02 | Model AI berbayar tanpa pelatihan data (lolos `ai-smoke`) + `ai_call` + anggaran + `ai.cost_report` | NFR-PRV-01, NFR-CST-01 | § 3.4, § 5 | M | S8-07 |
-| R1-03 | Lengkapi kebijakan privasi `/privasi` (halaman awal terbit di S0-02: penyedia AI, negara, data yang dikirim) + persetujuan eksplisit sebelum data diproses; nama produk PACEY (OQ-02 ditutup di S0-11) dipakai di kebijakan privasi | FR-ONB-14, NFR-PRV-01 | § 8.6, § 10.1 | M | R1-02 |
-| R1-04 | **OQ-09**: kuesioner skrining final ditinjau dokter (versi "2") | BR-SAF-08 | § 12 | S | — |
-| R1-05 | Pindah pemilik dari API key ke OAuth; OAuth wajib untuk pengguna baru | FR-DAT-01, C1 | § 4.1 | S | S0-02 |
-| R1-06 | Migrasi 006 + undangan (`POST /api/admin/invites`, `/undangan/:code`, accept dalam satu transaksi) + **OQ-18** | FR-ADM-01, FR-ONB-01, BR-ADM-01, EC-ADM-01, UF-11 | § 7 (006), § 8.7 | L | R1-01 |
-| R1-07 | Daftar pengguna admin tanpa data kesehatan (`admin_list_users()`) | FR-ADM-02, BR-ADM-02, AC-ADM-02 | § 8.7, § 10.1 | S | R1-06 |
-| R1-08 | Hapus akun + putus koneksi + `retention.daily` (≤30 hari, chat >12 bulan diringkas) | FR-ADM-03, FR-ADM-04, FR-DAT-08, BR-ADM-03, BR-ADM-04, AC-ADM-01, UF-13 | § 5, § 8.1, § 8.7 | L | R1-06 |
+Dirinci per task S pada 2026-12-25. Kolom terakhir: bisa selesai tanpa pemilik?
+
+| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada | Tanpa pemilik |
+|---|---|---|---|---|---|---|
+| R1-01a | Backup harian: `docker/backup.sh` (`pg_dump` → `age` → 7 hari → `rclone` ke luar VPS) + langkah pasang dan uji pemulihan | NFR-REL-04 | § 9.3 | S | — | ya |
+| R1-01b | Staging: compose project kedua dengan DB, domain, port, dan tag image sendiri; menyala hanya saat dipakai | NFR-REL-04 | § 9.1 | S | — | ya |
+| R1-01c | Pasang backup di VPS dan **uji pemulihan** dari berkas asli; pasang staging | NFR-REL-04 | § 9.1, § 9.3 | S | R1-01a, R1-01b | **tidak**: akses VPS dan tempat simpan |
+| R1-02a | Hitungan biaya dari `ai_call` × harga (`server/rules/ai-cost.ts`), anggaran per pengguna, `ai.cost_report` tanggal 1 | NFR-CST-01 | § 3.4, § 5 | S | — | ya |
+| R1-02b | Bandingkan model berbayar yang tidak melatih dari data ([pilihan-model-ai.md](pilihan-model-ai.md)) | NFR-PRV-01, NFR-CST-01 | § 3.4 | S | — | ya |
+| R1-02c | Pasang model terpilih: kunci dimasukkan pemilik, combo tanpa cadangan gratis, `ai-smoke`, isi `ai.model.*` dan harga | NFR-PRV-01, NFR-CST-01 | § 3.4 | S | R1-02b | **tidak**: pilihan, pembayaran, kunci |
+| R1-03a | Persetujuan eksplisit `/persetujuan` + gerbang di halaman dan API; versi kebijakan | FR-ONB-14, NFR-PRV-01 | § 8.6, § 10.1 | S | R1-06a | ya (brief disetujui) |
+| R1-03b | Kebijakan privasi: data, hak, penyimpanan, hapus akun; nama produk PACEY (OQ-02) | FR-ONB-14, NFR-PRV-01 | § 10.1 | S | R1-08b | ya |
+| R1-03c | Bagian penyedia AI di `/privasi` sesuai model terpilih; naikkan `POLICY_VERSION` | NFR-PRV-01 | § 10.1 | S | R1-02c | **tidak**: menunggu R1-02c |
+| R1-04a | **OQ-09**: bahan tinjauan dokter ([skrining-tinjauan-dokter.md](../requirement/skrining-tinjauan-dokter.md)) | BR-SAF-08 | § 12 | S | — | ya |
+| R1-04b | Terapkan hasil tinjauan: kuesioner versi "2" | BR-SAF-08 | § 12 | S | R1-04a | **tidak**: dokter |
+| R1-05 | OAuth wajib untuk pengguna baru; API key hanya admin selama OAuth belum dipasang (pemilik sudah pindah ke OAuth) | FR-DAT-01, C1 | § 4.1 | S | S0-02 | ya |
+| R1-06a | Migrasi 006: `invite`, `privacy_consent`, `account_deletion`, status `nonaktif`, RLS + uji isolasi | FR-ADM-01, BR-ADM-01 | § 7 (006) | S | — | ya |
+| R1-06b | Undangan: `POST /api/admin/invites`, `/undangan/:code`, terima dalam satu transaksi, berlaku 7 hari | FR-ADM-01, FR-ONB-01, BR-ADM-01, BR-ADM-06, EC-ADM-01, EC-ADM-02, UF-11 | § 8.7 | S | R1-06a | ya (brief disetujui) |
+| R1-07a | Daftar pengguna admin tanpa data kesehatan (`admin_list_users()`) | FR-ADM-02, BR-ADM-02, AC-ADM-02 | § 8.7, § 10.1 | S | R1-06a | ya |
+| R1-07b | Nonaktifkan dan aktifkan akun (**OQ-18**, ditutup 2026-12-25): sesi berakhir, job berhenti, data tetap | FR-ADM-06, BR-ADM-05, AC-ADM-03 | § 8.7, § 10.1 | S | R1-07a | ya |
+| R1-08a | Putuskan koneksi: token dihapus dan izin OAuth dicabut | FR-ADM-04, FR-DAT-08 | § 8.1 | S | R1-05 | ya |
+| R1-08b | Hapus akun sendiri + `retention.daily` menghapus datanya (≤30 hari) | FR-ADM-03, BR-ADM-03, AC-ADM-01, UF-13 | § 5, § 8.7 | S | R1-06a | ya |
+| R1-08c | Obrolan >12 bulan diringkas menjadi ingatan lalu dihapus | BR-ADM-04 | § 5 | S | R1-08b | ya |
 
 **R1-B — Pengalaman klub**
 
@@ -289,14 +307,14 @@ Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint
 | R1-10 | Nada coach Formal / Tegas (isi saran setara) | FR-CHT-08, BR-CHT-06 | § 3.4 | M | R1-06 |
 | R1-11 | Kuota chat 20 pesan/hari + penghitung sisa | FR-CHT-06, BR-CHT-03, AC-CHT-04 | § 3.4, § 8.4 | M | R1-02 |
 | R1-12 | Upload FIT/GPX + dedup SHA-256 (V-07) | FR-DAT-07, UF-15 | § 4.1, § 8.1 | M | R1-05 |
-| R1-13 | Level fueling Terlatih (ambang dari uji R0) | FR-FUE-06, BR-FUE-02 | § 3.3e, § 7 (006) | M | UJ-03 |
+| R1-13 | Level fueling Terlatih (ambang sementara T3 yang konservatif) | FR-FUE-06, BR-FUE-02 | § 3.3e, § 7 | M | R1-06 |
 
 **R1-C — Gamifikasi**
 
 | ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
 |---|---|---|---|---|---|
-| R1-14 | `server/rules/xp.ts` + ledger XP + `xp.backfill` dari riwayat R0 | FR-GAM-01, FR-GAM-06, BR-GAM-01, BR-GAM-02, BR-GAM-03, BR-GAM-06, AC-GAM-01, AC-GAM-02, EC-GAM-01 | § 3.3, § 5 | L | UJ-03 |
-| R1-15 | Avatar 6 tier × 2 gender, tier tidak turun, ambang XP dari uji R0; **OQ-17** ilustrasi | FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03, UF-14 | § 3.2 | L | R1-14 |
+| R1-14 | `server/rules/xp.ts` + ledger XP + `xp.backfill` dari riwayat R0 | FR-GAM-01, FR-GAM-06, BR-GAM-01, BR-GAM-02, BR-GAM-03, BR-GAM-06, AC-GAM-01, AC-GAM-02, EC-GAM-01 | § 3.3, § 5 | L | R1-06 |
+| R1-15 | Avatar 6 tier × 2 gender, tier tidak turun, ambang XP sementara (T3); **OQ-17** ilustrasi | FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03, UF-14 | § 3.2 | L | R1-14 |
 | R1-16 | 3 misi mingguan + `mission.reset` (misi bonus divalidasi mesin aturan) | FR-GAM-03, BR-GAM-07 | § 5 | M | R1-14 |
 | R1-17 | Lencana + bukti progres + rapor bulanan `progress.monthly` | FR-GAM-04, FR-GAM-05, BR-GAM-08, BR-GAM-09 | § 5, § 8.7 | M | R1-14 |
 
@@ -305,7 +323,7 @@ Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint
 | ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
 |---|---|---|---|---|---|
 | R1-18 | Tambah event + cek kesiapan + 3 opsi + satu event utama / event latihan + tool `propose_event` | FR-EVT-01, FR-EVT-02, FR-EVT-03, BR-EVT-01, BR-EVT-02, BR-EVT-04, AC-EVT-01, UF-12 | § 3.3c, § 8.7 | L | R1-06 |
-| R1-19 | Fase puncak & taper (pemetaan CTL dari uji R0) | FR-EVT-04, BR-EVT-03 | § 3.3c | M | R1-18 |
+| R1-19 | Fase puncak & taper (pemetaan CTL sementara, T3) | FR-EVT-04, BR-EVT-03 | § 3.3c | M | R1-18 |
 | R1-20 | Kartu Rencana hari H (H-3) + carb loading + profil GPX & water station | FR-EVT-05, FR-EVT-07, FR-EVT-08, BR-EVT-05, BR-EVT-06, AC-EVT-02 | § 8.7 | L | R1-19 |
 | R1-21 | Setelah event: analisa + minggu pemulihan + lencana event | FR-EVT-06 | § 3.3c | M | R1-20, R1-17 |
 | R1-22 | Regresi & rilis R1 (`audit-implementation`); ukur G5 4 minggu setelah onboarding teman | FR-ADM-02 | § 9.1 | M | R1-01…R1-21 |
@@ -317,7 +335,7 @@ Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint
 | FR-ONB-15, BR-SAF-09 (pengguna <18 + izin wali), OQ-14 | Rilis R2; butuh revisi PRD R2 + konsultasi hukum |
 | FR-ADM-05 (pendaftaran bebas & pembayaran) | Rilis R2; didetailkan di revisi PRD R2 |
 | OQ-15 (konsultasi hukum UU PDP), OQ-16 (izin komersial BMKG / Open-Meteo) | Gerbang R2 |
-| Rincian per task R1 | Sengaja garis besar; dirinci sebelum tiap sprint R1 karena bergantung angka hasil uji R0 |
+| Rincian per task R1 | Sengaja garis besar; dirinci sebelum tiap sprint R1, termasuk usulan angka sementaranya |
 
 Tidak ada FR Should/Could R0 yang ditunda: FR-ONB-11 (Should) ada di S2-02, FR-QLT-02 (Should) di S7-06, FR-EVT-08 (Should, R1) di R1-20.
 
@@ -339,7 +357,7 @@ echo "PRD IDs: $(ids docs/shared/requirement/prd.md | wc -l)"
 comm -23 <(ids docs/shared/requirement/prd.md) <(ids docs/shared/plan/sprint-plan.md)
 ```
 
-**Hasil (2026-12-21):** PRD berisi **302 ID**; semuanya ditemukan di dokumen ini (keluaran `comm` kosong). Kontrol skrip: ekspansi `BR-SAF-01…03` dan `FR-AUTH-02/05` diuji menghasilkan ID individual, dan menghapus `BR-PRG-17` dari salinan dokumen membuat ID itu muncul di keluaran — jadi hasil kosong bukan karena skrip gagal mencocokkan.
+**Hasil (2026-12-25):** PRD berisi **310 ID**; semuanya ditemukan di dokumen ini (keluaran `comm` kosong). Kontrol skrip: ekspansi `BR-SAF-01…03` dan `FR-AUTH-02/05` diuji menghasilkan ID individual, dan menghapus `BR-PRG-17` dari salinan dokumen membuat ID itu muncul di keluaran — jadi hasil kosong bukan karena skrip gagal mencocokkan.
 
 Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan bahwa penyebutannya di task yang tepat. Penempatan per task diperiksa manual saat menyusun; `audit-docs-consistency` dapat dijalankan untuk pemeriksaan independen. Kategori ID yang tidak punya task pengembangan sendiri:
 
@@ -347,7 +365,7 @@ Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan
 |---|---|---|
 | (b) Backlog sengaja (§ 6) | FR-ONB-15, FR-ADM-05, BR-SAF-09, OQ-14, OQ-15, OQ-16 | R2 |
 | (c) OQ selesai di PRD (tidak ada pekerjaan) | OQ-01, OQ-03, OQ-04, OQ-05, OQ-07, OQ-10, OQ-11, OQ-12 | Keputusan sudah tertanam di task terkait (S8-01, S2-04, S6-05, S1-06, S3-01, S0-03) |
-| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02, OQ-19 → S6-04 (selesai: 19.30), OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15, OQ-18 → R1-06 | Task keputusan |
+| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02 dan UJ-04, OQ-19 → S6-04 (selesai: 19.30), OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15, OQ-18 → R1-07b (selesai: admin bisa menonaktifkan) | Task keputusan |
 | (c) NFR lintas task | Lihat § 3.3 | Diterapkan per task, diverifikasi final di S8-02…S8-04 |
 
 ## 8. Risiko & jalur kritis
@@ -366,7 +384,7 @@ Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan
 | Dataset kode wilayah tidak cocok dengan BMKG | Cuaca gagal | Kelurahan terdekat sekota; cek lisensi dataset | S2-01, S6-02 |
 | Angka T3 awal tidak cocok | Program/penilaian terasa salah | Semua di `config_value`; kalibrasi mingguan saat uji | UJ-02 |
 | Estimasi AI-assisted terlalu optimis | Jadwal mundur | Kalibrasi velocity di retro S0; Gantt = perkiraan | Semua |
-| Kolom tabel R1 (mis. `gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`) bernilai null sampai uji R0 selesai | Fitur R1 terkait tidak bisa jalan | Aplikasi menolak jalan dengan pesan jelas; diisi setelah UJ-03 | R1-13, R1-15, R1-19 |
+| Angka sementara R1 (`gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`) belum teruji dengan data R0 | Tier, fueling Terlatih, atau taper terasa salah; fueling terlalu tinggi mengganggu perut | Dasar tertulis per angka, `fue.trained_unlock` konservatif, semua di `config_value`, ditinjau setelah UJ-03 | R1-13, R1-15, R1-19, UJ-04 |
 | FSD baru bagi pembangun; batas layer kadang ambigu (mis. logika di `features` vs `entities`) | Pelambatan & refactor | Peta slice awal di Pedoman FSD § 4; Steiger + `/audit-arch` memberi umpan balik seketika; ubah peta slice di task yang sama bila perlu | S0-10, semua task UI |
 | Steiger berstatus beta; aturan/konfigurasi dapat berubah | Gerbang CI tiba-tiba gagal | Versi di-*pin*; naik versi lewat task tersendiri | S0-10 |
 | Gerbang `/code-audit` & `/impeccable audit` bergantung penilaian AI (bisa berbeda antar-run) | Gerbang tidak konsisten | Kriteria yang dapat dicek mesin sudah ditegakkan ESLint/Steiger; temuan audit wajib berbukti `File:Line`; WARNING yang ditolak dicatat alasannya | D7, D8 |

@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.17 |
+| Versi dokumen | 1.19 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,8 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.19 | 2026-12-25 | R1 dibangun tanpa menunggu uji R0 (PRD 1.15): `gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl` diisi angka sementara T3 oleh migrasi sprint yang memakainya (§ 7) |
+| 1.18 | 2026-12-25 | Sprint R1-A seperti dibangun: `006_r1.sql` hanya berisi undangan, persetujuan, admin, dan penghapusan (tabel gamifikasi, event, dan upload pindah ke migrasi sprint yang memakainya); status akun `nonaktif`; `admin_list_users()` dimiliki `app_owner`; gerbang persetujuan dan akun aktif di `withSession` + `proxy.ts` (§ 3.2, § 5, § 6.2, § 7, § 8.1, § 8.7, § 10.1) |
 | 1.17 | 2026-12-25 | Pertanyaan makanan dan minuman di chat: `server/rules/food-question.ts` menjaga pantangan dan rujukan dokter di luar AI (§ 3.4) |
 | 1.16 | 2026-12-24 | Grafik detak: `hr_summary.chart` (rata-rata per menit bergerak, batas zona, rata-rata, tertinggi; tanpa migrasi) dan job `activity.chart` untuk ride lama (§ 4.1, § 5) |
 | 1.15 | 2026-12-24 | Sprint 8: usulan zona HR seperti dibangun (§ 3.3g, § 8.2 `zoneCard`), V-06 diuji pada akun nyata; koreksi ingatan menolak gejala darurat (§ 8.4) |
@@ -309,7 +311,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…04 |
 | `server/rules/xp.ts` + `_pages/progress` (R1) | XP, tier, misi, lencana, bukti progres, hitung mundur | FR-GAM-01, FR-GAM-02, FR-GAM-03, FR-GAM-04, FR-GAM-05, FR-GAM-06, BR-GAM-01…09 |
 | `_pages/event` (R1) | Event, kesiapan, taper, rencana hari H, GPX | FR-EVT-01, FR-EVT-02, FR-EVT-03, FR-EVT-04, FR-EVT-05, FR-EVT-06, FR-EVT-07, FR-EVT-08, BR-EVT-01…06 |
-| `_pages/admin` + job `retention.daily` (R1) | Undangan, isolasi, hapus akun, retensi | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, BR-ADM-01…04 |
+| `_pages/invite`, `_pages/consent`, `_pages/admin`, `features/leave-account`; `server/account`, `server/admin`, `server/auth/invite.ts`, `server/intervals/disconnect.ts`, `server/retention` (R1) | Undangan, persetujuan, status akun, putus koneksi, hapus akun, retensi | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, FR-ADM-06, FR-ONB-14, FR-DAT-08, BR-ADM-01…06 |
 | — (R2) | Pendaftaran & pembayaran, izin wali, aturan remaja | FR-ADM-05, FR-ONB-15, BR-SAF-09 → revisi PRD & arsitektur R2 |
 
 ### 3.3 Mesin aturan — algoritma kunci
@@ -371,7 +373,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 | Insight pasca-ride | `insight.write` | `ai.model.insight` | JSON `label`, `assessment`, `good`, `improve` (**satu string**). Maknanya (hasil, pujian, saran) ditentukan `templateInsight`; AI menceritakannya ulang dengan data ride. Perbandingan dengan ride serupa dan bagian lain dari PRD § 8.4 (data, fueling & recovery, dampak program, keterbatasan data) ditulis mesin aturan | zod + label sama dengan mesin aturan + kalimat tanpa kata penilaian lain + tepat satu saran + tidak menyatakan waktu terpenuhi/kurang yang berlawanan dengan fakta + tidak menyebut zona atau detak jantung bila zona tidak dinilai + tidak menyebut perubahan jadwal + angka dan satuannya ada di fakta + tanpa bahasan makanan atau medis | ulang 1×; bagian yang tetap ditolak diganti kalimat `templateInsight`, bagian lain dipakai. Tidak ada bagian yang lolos atau AI mati → `templateInsight` seluruhnya, dicoba lagi terjadwal (§ 5) |
 | Chat | Pesan pengguna | `ai.model.chat` | Teks streaming + tool call | zod pada argumen tool; mesin aturan sebelum kartu dibuat; tiap kalimat lewat `rules/chat-guard.ts` sebelum tampil | Pesan "coach sedang tidak bisa menjawab" atau "jatah AI gratis sedang habis"; pesan pengguna kembali ke kotak tulis |
 | Ganti sesi (tombol) | `POST /api/sessions/:id/replace` | `ai.model.chat` | JSON pilihan pengganti | zod + `isLighter` | Mesin aturan (`proposeReplacement`) setelah 8 detik; nyeri selalu tanpa AI |
-| Ringkasan chat lama | `retention.daily` (R1) | `ai.model.summary` | Item memori | zod | Tunda ke hari berikutnya |
+| Ringkasan chat lama | `retention.daily` (R1) | 02.00 WIB | Hapus akun untuk semua `account_deletion` yang `completed_at is null` (malam berikutnya; batasnya 30 hari); chat >12 bulan diringkas AI menjadi ingatan `ringkasan` lalu dihapus. Gejala darurat dan obrolan sebelum ingatan dihapus tidak dikirim ke AI. AI mati → chat ditunda ke malam berikutnya, penghapusan akun tetap jalan | BR-ADM-03, BR-ADM-04 |
 
 **Tool chat** (semua hanya **mengusulkan**; tidak ada tool yang langsung mengubah program — BR-CHT-02):
 `propose_move_session(session_id, new_date|null)`, `propose_replace_session(session_id, reason, max_minutes|null)`, `propose_pause(reason)`, `propose_resume()`, `report_pain(location, character, duration_days, swelling)`, `report_red_flag()` (jaring kedua: jawabannya dibuang dan pertanyaan gejala ditampilkan), `save_memory(category, content)`, `propose_event(...)` (R1).
@@ -397,7 +399,7 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 
 **Model gratis (R0) — konsekuensi yang diterima pemilik:** data latihan & kesehatan pemilik dapat dipakai penyedia untuk pelatihan model; limit harian penyedia dapat membuat insight tertunda (fallback template berlaku). **Gerbang R1:** semua kunci `ai.model.*` menunjuk model berbayar dengan ketentuan tanpa pelatihan dari data API, dan kebijakan privasi menyebut penyedianya (NFR-PRV-01).
 
-**Kuota & anggaran (R1):** tabel `ai_call` mencatat token per panggilan. Kuota chat 20 pesan/hari/pengguna (`cht.daily_quota`, BR-CHT-03), reset 00.00 lokal. Anggaran `ai.budget_usd_per_user_month` = 2 (angka awal); laporan bulanan dari `ai_call` × harga per model di `config_value` `ai.price_per_mtok`.
+**Kuota & anggaran (R1):** tabel `ai_call` mencatat token per panggilan. Kuota chat 20 pesan/hari/pengguna (`cht.daily_quota`, BR-CHT-03), reset 00.00 lokal. Anggaran `ai.budget_usd_per_user_month` = 2 (angka awal); laporan bulanan dari `ai_call` × harga per model di `config_value` `ai.price_per_mtok` (`{"<model yang tercatat>": {"in": …, "out": …}}`). Model tanpa harga disebut di laporan sebagai "belum terhitung", bukan dianggap gratis.
 
 ### 3.5 Guardrail arsitektur & kualitas kode
 
@@ -513,7 +515,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `mission.reset` (R1) | Senin 00.00 | Tutup misi minggu lalu, buat 3 misi baru (validasi BR-GAM-07) | FR-GAM-03 |
 | `progress.monthly` (R1) | Tanggal 1, 08.00 | Rapor bulanan (BR-GAM-08/09) + notifikasi | FR-GAM-05 |
 | `xp.backfill` (R1) | Sekali, saat R1 diaktifkan | Hitung XP & tier dari `session_assessment`, `wellness`, `activity` sejak R0 (idempoten) | FR-GAM-06 |
-| `ai.cost_report` (R1) | Tanggal 1 (waktu server) | Biaya AI per pengguna bulan lalu vs `ai.budget_usd_per_user_month` → notifikasi Admin | NFR-CST-01 |
+| `ai.cost_report` (R1) | Tanggal 1, 08.00 WIB | Total biaya AI bulan lalu dan jumlah pengguna di atas `ai.budget_usd_per_user_month` → notifikasi Admin tanpa nama pengguna | NFR-CST-01 |
 
 Retry: 3× dengan backoff eksponensial (polling tidak diulang; slot berikutnya 15 menit lagi). Antrean dibuat `scripts/migrate.ts`, sehingga proses web dapat mengirim job sebelum worker hidup; job gagal permanen tercatat dan muncul di log.
 
@@ -563,17 +565,17 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 
 | Tabel | Kolom utama | PRD |
 |---|---|---|
-| `invite` | `code` PK, `created_by`, `used_by` unique null, `created_at`, `used_at` | FR-ADM-01, EC-ADM-01 |
+| `invite` | `code` PK, `created_by`, `used_by` unique null, `created_at`, `used_at` (terisi = habis, juga setelah akunnya dihapus). Tanpa RLS; hak `app_rls` dan `app_system` dicabut | FR-ADM-01, EC-ADM-01, BR-ADM-06 |
 | `xp_ledger` | `id`, `user_id`, `source_type`, `source_id`, `xp`, `date_local`, `created_at`; unique(`user_id`,`source_type`,`source_id`) | FR-GAM-01, FR-GAM-06, EC-GAM-01 |
 | `avatar_state` | `user_id` PK, `gender`, `tier` (1–6), `tier_reached_at` | FR-GAM-02, BR-GAM-04 |
 | `mission` | `id`, `user_id`, `week_start`, `kind`, `target` jsonb, `status`, `completed_at` | FR-GAM-03 |
 | `badge` | PK(`user_id`,`badge_key`), `earned_at` | FR-GAM-04 |
 | `event` | `id`, `user_id`, `name`, `date`, `kind`, `distance_km`, `elevation_m`, `gpx_segments` jsonb, `water_stations_km` numeric[], `is_main`, `status` (aktif/selesai/batal), `created_at` | FR-EVT-01, FR-EVT-03, FR-EVT-08 |
-| `privacy_consent` | `id`, `user_id`, `policy_version`, `consented_at` | FR-ONB-14 |
-| `account_deletion` | `user_id` PK, `requested_at`, `completed_at` | FR-ADM-03, BR-ADM-03 |
+| `privacy_consent` | `id`, `user_id`, `policy_version`, `consented_at`; unik per pengguna dan versi. Versi berlaku: `POLICY_VERSION` di `@/shared/config` | FR-ONB-14 |
+| `account_deletion` | `user_id` PK (tanpa FK), `requested_at`, `completed_at`; ber-RLS | FR-ADM-03, BR-ADM-03 |
 | `upload` | PK(`user_id`,`sha256`), `intervals_id`, `created_at` | FR-DAT-07 (dedup) |
 
-Isolasi Admin (BR-ADM-02): halaman Admin hanya membaca `invite` dan kolom non-kesehatan lewat fungsi `admin_list_users()` (`security definer` dimiliki `app_system` agar tidak terpotong RLS; hanya mengembalikan email, tanggal dibuat, status) — tidak ada jalur query lain ke data pengguna lain. Enum lengkap setiap kolom: lihat SQL § 7.
+Isolasi Admin (BR-ADM-02): halaman Admin hanya membaca `invite` dan kolom non-kesehatan lewat fungsi `admin_list_users()` (`security definer` milik `app_owner`, yang bukan anggota `app_system`; policy `owner_read` membuka baca tabel `athlete` untuk role itu; hanya mengembalikan email, tanggal dibuat, status, dan peran) — tidak ada jalur query lain ke data pengguna lain. Enum lengkap setiap kolom: lihat SQL § 7.
 
 ### 6.3 Siklus hidup & aturan status
 
@@ -1157,18 +1159,68 @@ insert into config_value (key, value, description) values
 - `005q`: `saf.red_flag_terms` setelah audit, tambahan disetujui pemilik 2026-12-24.
 - `005r`: daftar yang sama setelah audit ulang; keluhan jantung yang samar ditanyakan dulu.
 
-### 006_r1.sql (dijalankan saat R1)
+### 006_r1.sql
 
 ```sql
--- 006_r1.sql — undangan, gamifikasi, event, persetujuan, penghapusan akun (R1)
+-- 006_r1.sql — undangan, persetujuan privasi, admin, penghapusan akun (R1-A). Tabel gamifikasi, event, dan upload dibuat di sprint yang memakainya.
+alter table athlete drop constraint athlete_status_check,
+  add constraint athlete_status_check check (status in ('aktif','nonaktif','dihapus'));   -- nonaktif = oleh admin (BR-ADM-05)
+
 create table invite (
   code       text primary key default encode(gen_random_bytes(16), 'hex'),
-  created_by text not null references "user"(id),
-  used_by    text unique references "user"(id) on delete set null,                     -- EC-ADM-01: 1 link = 1 akun
+  created_by text not null references "user"(id) on delete cascade,
+  used_by    text unique references "user"(id) on delete set null,
   created_at timestamptz not null default now(),
-  used_at    timestamptz
+  used_at    timestamptz                                                                  -- terisi = habis, juga setelah akunnya dihapus (EC-ADM-01)
+);
+revoke all on invite from app_rls, app_system;                                            -- hanya pool app_owner
+
+create table privacy_consent (
+  id             bigint generated always as identity primary key,
+  user_id        text not null references "user"(id) on delete cascade,
+  policy_version text not null,
+  consented_at   timestamptz not null default now(),                                      -- FR-ONB-14
+  unique (user_id, policy_version)
 );
 
+create table account_deletion (
+  user_id      text primary key,                                                          -- tanpa FK: baris tetap ada setelah pengguna dihapus
+  requested_at timestamptz not null default now(),
+  completed_at timestamptz                                                                -- BR-ADM-03: paling lama 30 hari
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['privacy_consent','account_deletion'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('alter table %I force row level security', t);
+    execute format('create policy own_rows on %I using (user_id = app_uid()) with check (user_id = app_uid())', t);
+  end loop;
+end $$;
+
+grant delete on "user" to app_system;                                                     -- retention.daily menghapus akun (cascade)
+
+-- BR-ADM-02: admin hanya melihat email, tanggal, dan status. app_owner bukan anggota app_system, jadi fungsinya milik app_owner
+-- dan policy ini membuka baris athlete (baca saja) untuk role itu, yang di aplikasi hanya dipakai better-auth, undangan, dan status akun.
+create policy owner_read on athlete for select to app_owner using (true);
+create function admin_list_users()
+returns table (user_id text, email text, created_at timestamptz, status text, role text)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select u.id, u.email, a.created_at, a.status, a.role
+  from "user" u join athlete a on a.user_id = u.id
+  where exists (select 1 from athlete me where me.user_id = app_uid() and me.role = 'admin' and me.status = 'aktif')
+  order by a.created_at desc
+$$;
+revoke all on function admin_list_users() from public;
+grant execute on function admin_list_users() to app_rls;
+```
+
+### Rancangan tabel R1-B sampai R1-D (belum dibuat)
+
+Masuk migrasi sprint yang memakainya, masing-masing dengan RLS + force + `own_rows`. FK `goal.main_event_id` harus menyertakan `user_id` (lihat 005a).
+
+```sql
 create table xp_ledger (
   id          bigint generated always as identity primary key,
   user_id     text not null references "user"(id) on delete cascade,
@@ -1239,42 +1291,8 @@ create table upload (                                                           
 );
 alter table goal add constraint goal_main_event_fk foreign key (main_event_id) references event(id) on delete set null;
 
-create table privacy_consent (
-  id             bigint generated always as identity primary key,
-  user_id        text not null references "user"(id) on delete cascade,
-  policy_version text not null,
-  consented_at   timestamptz not null default now()                                    -- FR-ONB-14
-);
-
-create table account_deletion (
-  user_id      text primary key,                                                        -- tanpa FK: baris tetap ada setelah user dihapus
-  requested_at timestamptz not null default now(),
-  completed_at timestamptz                                                              -- BR-ADM-03 ≤ 30 hari
-);
-
-do $$
-declare t text;
-begin
-  foreach t in array array['xp_ledger','avatar_state','mission','badge','event','upload','privacy_consent'] loop
-    execute format('alter table %I enable row level security', t);
-    execute format('alter table %I force row level security', t);
-    execute format('create policy own_rows on %I using (user_id = app_uid()) with check (user_id = app_uid())', t);
-  end loop;
-end $$;
-
--- BR-ADM-02: Admin hanya melihat data non-kesehatan
-create or replace function admin_list_users()
-returns table (user_id text, email text, created_at timestamptz, status text)
-language sql security definer set search_path = public as $$
-  select u.id, u.email, a.created_at, a.status
-  from "user" u join athlete a on a.user_id = u.id
-  where exists (select 1 from athlete me where me.user_id = app_uid() and me.role = 'admin')
-$$;
-alter function admin_list_users() owner to app_system;                                  -- BYPASSRLS: tidak terpotong FORCE RLS
-revoke all on function admin_list_users() from public;
-grant execute on function admin_list_users() to app_rls;
-
--- Angka R1 (T3). null = dikalibrasi dari data R0, wajib diisi sebelum fitur terkait aktif.
+-- Angka R1 (T3). null di rancangan ini = angka sementara belum diusulkan. Migrasi sprint yang memakainya mengisi angka awal yang disetujui pemilik,
+-- dengan dasar (BR, sumber) di `description`; fue.trained_unlock konservatif. Ditinjau dengan data R0 di UJ-04.
 insert into config_value (key, value, description) values
  ('gam.xp',              '{"sesuai":100,"sebagian":60,"belum_sesuai":30,"istirahat":30,"ride_bebas":20,"checkin":10,"minggu_penuh":150,"misi":75,"lencana":50}', 'BR-GAM-01'),
  ('gam.tier_xp',         'null', 'BR-GAM-05 ambang XP tier 2–6 (tier 2 ±2 minggu, tier 6 ±12 bulan)'),
@@ -1298,7 +1316,7 @@ Format error seragam: `{ "error": { "code": "RULE_VIOLATION", "message": "Dua se
 | `POST /api/connection/api-key` (R0) | `{ "athleteId": "i12345", "apiKey": "…" }` → uji 1 request → simpan terenkripsi | FR-ONB-03, BR-DAT-01 |
 | `scripts/connect-intervals.ts` (R0) | Jalur sementara sampai layar koneksi ada (S2-02): meminta API key di terminal tanpa menampilkannya, lalu sama dengan endpoint di atas | FR-ONB-03 |
 | `POST /api/connection/check` | Uji koneksi → `{ "status": "terhubung", "lastActivityAt": "2026-12-20T06:12:00+07:00", "deviceName": "…" }` | FR-ONB-03 |
-| `POST /api/connection/disconnect` (R1) | Cabut izin di intervals.icu (`DELETE /api/v1/disconnect-app`, menurut forum), hapus token; data tetap tersimpan sampai diminta dihapus | FR-DAT-08, BR-ADM-03 |
+| `POST /api/connection/disconnect` (R1) | Hapus token di PACEY dulu, lalu cabut izin di intervals.icu (`DELETE /api/v1/disconnect-app`). Jawaban `{ "revoked": false }` = izin belum tercabut dan pengguna diminta mencabutnya sendiri. Data dan ID atlet tetap | FR-DAT-08, BR-ADM-03 |
 | `POST /api/webhooks/intervals` | Verifikasi (V-02) → enqueue `activity.route` dengan `athleteId` mentah → **balas 200 segera**. Web tidak memakai role sistem; pemetaan ke pengguna dilakukan worker | FR-DAT-01 |
 | `POST /api/sync` | Sinkronkan sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` + `safety.reevaluate` untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
 | `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 | FR-DAT-07 |
@@ -1437,9 +1455,13 @@ Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `ps
 **Pendaftaran:** better-auth dikonfigurasi `disableSignUp: true` sejak R0 (tidak ada jalur daftar publik). Akun pemilik dibuat dengan `scripts/create-owner.ts` (membuat user better-auth + `athlete.role = 'admin'`).
 
 `POST /api/admin/invites` → `{ "url": "https://…/undangan/3f9a…" }` (hanya role admin) — FR-ADM-01
-`GET /undangan/:code` → halaman daftar (email + kata sandi) bila kode belum dipakai; `POST /api/invites/:code/accept` `{ "email": "…", "password": "…" }` → handler web memakai pool `app_owner` (pool yang sama dengan better-auth; `invite` tidak ber-RLS), dalam **satu transaksi**: kunci baris `invite` (`for update`), tolak bila `used_by` terisi (409, EC-ADM-01), buat user lewat API server better-auth, isi `used_by`/`used_at`, buat baris `athlete` → login → onboarding — FR-ADM-01, EC-ADM-01
+`GET /api/invites/:code` → `{ "open": true }`; `POST /api/invites/:code/accept` `{ "email": "…", "password": "…" }` → pool `app_owner` dalam **satu transaksi**: kunci baris `invite` (`for update`), tolak bila terpakai atau lewat 7 hari (409 `INVITE_CLOSED`), buat user, kata sandi, dan baris `athlete`, isi `used_by`/`used_at`. Email terdaftar → 409 `EMAIL_TAKEN` dan undangan tidak terpakai. Sesudahnya halaman login otomatis → persetujuan → onboarding — FR-ADM-01, EC-ADM-01, EC-ADM-02
+`POST /api/consent` `{ "version": "2026-12-25", "health": true, "ai": true }` → 409 `POLICY_CHANGED` bila versinya bukan yang berlaku — FR-ONB-14
 `GET /api/admin/users` → dari `admin_list_users()` — BR-ADM-02, AC-ADM-02
-`DELETE /api/account` `{ "confirm": "HAPUS" }` → sesi dicabut, akun nonaktif segera, penghapusan ≤30 hari — FR-ADM-03, AC-ADM-01
+`PATCH /api/admin/users/:id` `{ "status": "nonaktif" | "aktif" }` → nonaktif mencabut semua sesi; 404 untuk admin dan akun yang sedang dihapus — FR-ADM-06, BR-ADM-05
+`DELETE /api/account` `{ "confirm": "HAPUS" }` → status `dihapus`, sesi dan izin intervals.icu dicabut; datanya dihapus `retention.daily` — FR-ADM-03, AC-ADM-01
+
+**Gerbang akses:** `withSession` dan `proxy.ts` membaca `loadAccess()` di setiap permintaan. Akun tidak aktif → 401 / `/masuk`; belum setuju kebijakan yang berlaku → 403 `CONSENT_REQUIRED` / `/persetujuan` (kecuali `POST /api/consent` dan `DELETE /api/account`); bukan admin → 403 / beranda. Login akun tidak aktif ditolak setelah kata sandinya benar (`ACCOUNT_INACTIVE`), dan worker melewati jobnya. API key intervals.icu hanya diterima dari admin selama OAuth belum dipasang (403 `OAUTH_REQUIRED`, PRD C1).
 `POST /api/events`, `GET /api/events/:id/readiness`, `GET /api/events/:id/race-plan` — FR-EVT-01…08
 `GET /api/progress` (XP, tier, misi, lencana, bukti progres) — FR-GAM-01…06
 
@@ -1486,11 +1508,11 @@ Perkiraan memori: PostgreSQL ±600 MB (shared_buffers 256 MB), web ±300 MB, wor
 | Kebutuhan | Implementasi |
 |---|---|
 | NFR-SEC-01 HTTPS & token terenkripsi | nginx + certbot + HSTS; `token_enc` AES-256-GCM dengan kunci `APP_ENCRYPTION_KEY` (env, 32 byte), IV acak per nilai |
-| NFR-SEC-02, BR-ADM-02 isolasi | RLS `force` di semua tabel pengguna; role `app_rls` tanpa `BYPASSRLS`; `app_system` hanya di worker untuk job lintas pengguna; `admin_list_users()` tanpa kolom kesehatan |
+| NFR-SEC-02, BR-ADM-02 isolasi | RLS `force` di semua tabel pengguna; role `app_rls` tanpa `BYPASSRLS`; `app_system` hanya di worker untuk job lintas pengguna; `admin_list_users()` tanpa kolom kesehatan; `invite` tidak terbaca oleh `app_rls` |
 | NFR-PRV-01 pengungkapan | Kebijakan privasi (R1) menyebut: lokasi data (Indonesia), penyedia LLM & negaranya, intervals.icu, BMKG/Open-Meteo, retensi |
 | NFR-PRV-02 minimalisasi ke LLM | Pembangun konteks per tugas (§ 3.4); daftar kolom yang dilarang dikirim diuji |
 | NFR-AIS-01 keamanan AI | Validator + mesin aturan + cek angka gizi + detektor bendera merah sebelum LLM |
-| BR-ADM-03/04 penghapusan & retensi | Job `retention.daily`; hapus akun → `delete from "user"` (cascade) ≤30 hari, backup kedaluwarsa dalam 7 hari |
+| BR-ADM-03/04 penghapusan & retensi | Job `retention.daily`; hapus akun → `delete from "user"` (cascade) malam berikutnya, batas 30 hari, backup kedaluwarsa dalam 7 hari |
 | Auth | better-auth: hash kata sandi bawaan, rate limit login, sesi di DB dapat dicabut |
 | CSRF | Cookie `SameSite=Lax` + cek header `Origin` pada semua metode non-GET |
 | Rahasia | `.env` di VPS (chmod 600), tidak di repo; VAPID, kunci enkripsi, kredensial DB, API key penyedia (di 9Router) |

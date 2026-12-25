@@ -239,36 +239,50 @@ Legenda status: `[ ]` belum mulai · `[~]` sedang dikerjakan · `[x]` SELESAI (s
 ## Masa uji R0 (8 minggu, bukan sprint pengembangan)
 - [ ] **UJ-01** Pakai harian; catat bug & ketidakcocokan; perbaikan didahulukan dari pekerjaan R1 — refs: G1, G2, G3 — evidence: —
 - [ ] **UJ-02** **OQ-13**: kalibrasi mingguan angka T3 lewat `config_value` (ambang kepatuhan, toleransi, ramp, sinyal keselamatan, definisi ride berat, kalibrasi); catat setiap perubahan — refs: NFR-MNT-02 — evidence: —
-- [ ] **UJ-03** Minggu ke-8: ukur G1–G4 dari ringkasan metrik; putuskan lanjut R1 atau perpanjang R0 — refs: FR-QLT-02 — evidence: —
+- [ ] **UJ-03** Minggu ke-8: ukur G1–G4 dari ringkasan metrik; putuskan R1 dibuka untuk teman atau R0 diperpanjang — refs: FR-QLT-02 — evidence: —
+- [ ] **UJ-04** Setelah UJ-03: tinjau semua angka sementara R1 dengan data R0 (`gam.tier_xp`, `gam.xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`, dan angka T3 lain yang dipakai R1); ubah lewat `config_value` dan catat alasannya. Tier yang sudah dicapai tidak turun (BR-GAM-04) — refs: NFR-MNT-02, BR-GAM-04, BR-GAM-05, BR-FUE-02, BR-EVT-03 — evidence: —
 
 ## R1 — garis besar
 
 ### R1-A — Gerbang & klub
-- [ ] **R1-01** Staging (compose project kedua, DB & domain terpisah) + uji pemulihan sebelum R1 — refs: NFR-REL-04 — evidence: —
-- [ ] **R1-02** Model AI berbayar tanpa pelatihan data (lolos `ai-smoke`) + `ai_call` + anggaran + `ai.cost_report` — refs: NFR-PRV-01, NFR-CST-01 — evidence: —
-- [ ] **R1-03** Lengkapi kebijakan privasi `/privasi` (halaman awal terbit di S0-02: penyedia AI, negara, data yang dikirim) + persetujuan eksplisit sebelum data diproses; nama produk PACEY (OQ-02 ditutup di S0-11) dipakai di kebijakan privasi — refs: FR-ONB-14, NFR-PRV-01 — evidence: —
-- [ ] **R1-04** **OQ-09**: kuesioner skrining final ditinjau dokter (versi "2") — refs: BR-SAF-08 — evidence: —
-- [ ] **R1-05** Pindah pemilik dari API key ke OAuth; OAuth wajib untuk pengguna baru — refs: FR-DAT-01, C1 — evidence: —
-- [ ] **R1-06** Migrasi 006 + undangan (`POST /api/admin/invites`, `/undangan/:code`, accept dalam satu transaksi) + **OQ-18** — refs: FR-ADM-01, FR-ONB-01, BR-ADM-01, EC-ADM-01, UF-11 — evidence: —
-- [ ] **R1-07** Daftar pengguna admin tanpa data kesehatan (`admin_list_users()`) — refs: FR-ADM-02, BR-ADM-02, AC-ADM-02 — evidence: —
-- [ ] **R1-08** Hapus akun + putus koneksi + `retention.daily` (≤30 hari, chat >12 bulan diringkas) — refs: FR-ADM-03, FR-ADM-04, FR-DAT-08, BR-ADM-03, BR-ADM-04, AC-ADM-01, UF-13 — evidence: —
+Branch `feat/r1`. Semua `[x]`: gerbang 5/5 exit 0 (2026-12-25), 1.189 uji lulus. Audit kode akhir sprint: pemindaian statis 385 berkas `src/` + `app/` dan pembacaan penuh berkas R1-A, 0 CRITICAL dan 0 WARNING.
+
+- [x] **R1-01a** Backup harian: `docker/backup.sh` (`pg_dump` → `age` → 7 hari → `rclone` ke luar VPS) + langkah pasang dan uji pemulihan — refs: NFR-REL-04 — evidence: `docker/backup.sh` dijalankan ke DB uji; `pg_restore --exit-on-error` ke DB kosong: jumlah baris, 31 policy, dan 39 tabel sama. `age` dan `rclone` masih tiruan; versi aslinya diuji di R1-01c. Tujuan: Google Drive (pemilik 2026-12-25)
+- [x] **R1-01b** Staging: compose project kedua dengan DB, domain, port, dan tag image sendiri; menyala hanya saat dipakai — refs: NFR-REL-04 — evidence: `docker compose config`: bawaan tetap port 3100 dan `latest`; dengan `WEB_PORT`/`IMAGE_TAG` menjadi 3110 dan `staging`. Langkah di `docker/staging-setup.md`; menyala hanya saat diuji (pemilik 2026-12-25)
+- [!] **R1-01c** Pasang backup di VPS dan **uji pemulihan** dari berkas asli; pasang staging — refs: NFR-REL-04 — evidence: Menunggu pemilik: login Google Drive di VPS, menyimpan kunci `age`, record DNS staging, dan izin mengubah VPS
+- [x] **R1-02a** Hitungan biaya dari `ai_call` × harga (`server/rules/ai-cost.ts`), anggaran per pengguna, `ai.cost_report` tanggal 1 — refs: NFR-CST-01 — evidence: `server/rules/ai-cost.test.ts`, `server/ai/cost-report.test.ts`; worker asli mendaftarkan jadwal `ai.cost_report` (`0 8 1 * *` WIB). Harga di `ai.price_per_mtok`; model tanpa harga dilaporkan "belum terhitung"
+- [x] **R1-02b** Bandingkan model berbayar yang tidak melatih dari data ([pilihan-model-ai.md](pilihan-model-ai.md)) — refs: NFR-PRV-01, NFR-CST-01 — evidence: `docs/shared/plan/pilihan-model-ai.md`, dari halaman resmi 2026-12-25
+- [!] **R1-02c** Pasang model terpilih: kunci dimasukkan pemilik, combo tanpa cadangan gratis, `ai-smoke`, isi `ai.model.*` dan harga — refs: NFR-PRV-01, NFR-CST-01 — evidence: Ditunda pemilik 2026-12-25: "tidak perlu berbayar dulu". NFR-PRV-01 belum terpenuhi; gerbang sebelum teman diundang
+- [x] **R1-03a** Persetujuan eksplisit `/persetujuan` + gerbang di halaman dan API; versi kebijakan — refs: FR-ONB-14, NFR-PRV-01 — evidence: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`, `proxy.test.ts`: tanpa persetujuan API membalas 403 dan halaman diarahkan ke /persetujuan; browser 320/375/1280 px, terang dan gelap, teks 200%, kontras ≥5,68:1, `/impeccable audit` 0 temuan
+- [x] **R1-03b** Kebijakan privasi: data, hak, penyimpanan, hapus akun; nama produk PACEY (OQ-02) — refs: FR-ONB-14, NFR-PRV-01 — evidence: `/privasi` dibuka di browser: hak, penyimpanan, hapus akun, dan ringkasan Inggris sesuai perilaku kode; menyebut paket AI gratis boleh melatih model
+- [!] **R1-03c** Bagian penyedia AI di `/privasi` sesuai model terpilih; naikkan `POLICY_VERSION` — refs: NFR-PRV-01 — evidence: Menunggu R1-02c. Isi sekarang benar untuk paket gratis
+- [x] **R1-04a** **OQ-09**: bahan tinjauan dokter ([skrining-tinjauan-dokter.md](../requirement/skrining-tinjauan-dokter.md)) — refs: BR-SAF-08 — evidence: `docs/shared/requirement/skrining-tinjauan-dokter.md`: 6 pertanyaan, akibatnya, 9 hal yang ditanyakan
+- [!] **R1-04b** Terapkan hasil tinjauan: kuesioner versi "2" — refs: BR-SAF-08 — evidence: Menunggu dokter mengisi dokumen R1-04a
+- [x] **R1-05** OAuth wajib untuk pengguna baru; API key hanya admin selama OAuth belum dipasang (pemilik sudah pindah ke OAuth) — refs: FR-DAT-01, C1 — evidence: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`: pengguna biasa ditolak memakai API key (`OAUTH_REQUIRED`), admin hanya selama OAuth belum dipasang. Pemilik sudah OAuth di produksi
+- [x] **R1-06a** Migrasi 006: `invite`, `privacy_consent`, `account_deletion`, status `nonaktif`, RLS + uji isolasi — refs: FR-ADM-01, BR-ADM-01 — evidence: migrasi 006 diterapkan ke DB terpisah (port 5433); uji isolasi `privacy_consent` dan `account_deletion`; `invite` tidak terbaca `app_rls`/`app_system`
+- [x] **R1-06b** Undangan: `POST /api/admin/invites`, `/undangan/:code`, terima dalam satu transaksi, berlaku 7 hari — refs: FR-ADM-01, FR-ONB-01, BR-ADM-01, BR-ADM-06, EC-ADM-01, EC-ADM-02, UF-11 — evidence: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`; browser: buat tautan → buat akun → masuk otomatis → persetujuan → onboarding; tautan terpakai ditolak 409, email terdaftar ditolak; browser 320/375/1280 px, terang dan gelap, teks 200%, kontras ≥5,68:1, `/impeccable audit` 0 temuan
+- [x] **R1-07a** Daftar pengguna admin tanpa data kesehatan (`admin_list_users()`) — refs: FR-ADM-02, BR-ADM-02, AC-ADM-02 — evidence: AC-ADM-02: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`; bukan admin 403 dan /admin diarahkan keluar; browser 320/375/1280 px, terang dan gelap, teks 200%, kontras ≥5,68:1, `/impeccable audit` 0 temuan
+- [x] **R1-07b** Nonaktifkan dan aktifkan akun (**OQ-18**, ditutup 2026-12-25): sesi berakhir, job berhenti, data tetap — refs: FR-ADM-06, BR-ADM-05, AC-ADM-03 — evidence: AC-ADM-03: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`; browser: nonaktifkan → login ditolak `ACCOUNT_INACTIVE` → aktifkan lagi; job akun nonaktif dilewati
+- [x] **R1-08a** Putuskan koneksi: token dihapus dan izin OAuth dicabut — refs: FR-ADM-04, FR-DAT-08 — evidence: `server/account/db.test.ts`, `src/_app/api-routes/account.test.ts`; browser: putus koneksi, data tetap, fokus pindah ke panduan. Pencabutan izin diuji dengan server tiruan, belum ke intervals.icu asli
+- [x] **R1-08b** Hapus akun sendiri + `retention.daily` menghapus datanya (≤30 hari) — refs: FR-ADM-03, BR-ADM-03, AC-ADM-01, UF-13 — evidence: AC-ADM-01: `server/retention/db.test.ts`; browser: hapus akun → sesi mati (401) → retensi dijalankan → pengguna hilang dari DB; worker asli mendaftarkan `retention.daily` (02.00 WIB)
+- [x] **R1-08c** Obrolan >12 bulan diringkas menjadi ingatan lalu dihapus — refs: BR-ADM-04 — evidence: `server/retention/db.test.ts` dengan AI tiruan. `ai.model.summary` harus diisi saat rilis (sekarang `ISI_SAAT_SETUP`); sebelum itu obrolan lama tidak dihapus
 
 ### R1-B — Pengalaman klub
 - [ ] **R1-09** Bahasa Inggris UI & coach — refs: FR-ONB-02 — evidence: —
 - [ ] **R1-10** Nada coach Formal / Tegas (isi saran setara) — refs: FR-CHT-08, BR-CHT-06 — evidence: —
 - [ ] **R1-11** Kuota chat 20 pesan/hari + penghitung sisa — refs: FR-CHT-06, BR-CHT-03, AC-CHT-04 — evidence: —
 - [ ] **R1-12** Upload FIT/GPX + dedup SHA-256 (V-07) — refs: FR-DAT-07, UF-15 — evidence: —
-- [ ] **R1-13** Level fueling Terlatih (ambang dari uji R0) — refs: FR-FUE-06, BR-FUE-02 — evidence: —
+- [ ] **R1-13** Level fueling Terlatih (ambang sementara T3 yang konservatif) — refs: FR-FUE-06, BR-FUE-02 — evidence: —
 
 ### R1-C — Gamifikasi
 - [ ] **R1-14** `server/rules/xp.ts` + ledger XP + `xp.backfill` dari riwayat R0 — refs: FR-GAM-01, FR-GAM-06, BR-GAM-01, BR-GAM-02, BR-GAM-03, BR-GAM-06, AC-GAM-01, AC-GAM-02, EC-GAM-01 — evidence: —
-- [ ] **R1-15** Avatar 6 tier × 2 gender, tier tidak turun, ambang XP dari uji R0; **OQ-17** ilustrasi — refs: FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03, UF-14 — evidence: —
+- [ ] **R1-15** Avatar 6 tier × 2 gender, tier tidak turun, ambang XP sementara (T3); **OQ-17** ilustrasi — refs: FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03, UF-14 — evidence: —
 - [ ] **R1-16** 3 misi mingguan + `mission.reset` (misi bonus divalidasi mesin aturan) — refs: FR-GAM-03, BR-GAM-07 — evidence: —
 - [ ] **R1-17** Lencana + bukti progres + rapor bulanan `progress.monthly` — refs: FR-GAM-04, FR-GAM-05, BR-GAM-08, BR-GAM-09 — evidence: —
 
 ### R1-D — Event
 - [ ] **R1-18** Tambah event + cek kesiapan + 3 opsi + satu event utama / event latihan + tool `propose_event` — refs: FR-EVT-01, FR-EVT-02, FR-EVT-03, BR-EVT-01, BR-EVT-02, BR-EVT-04, AC-EVT-01, UF-12 — evidence: —
-- [ ] **R1-19** Fase puncak & taper (pemetaan CTL dari uji R0) — refs: FR-EVT-04, BR-EVT-03 — evidence: —
+- [ ] **R1-19** Fase puncak & taper (pemetaan CTL sementara, T3) — refs: FR-EVT-04, BR-EVT-03 — evidence: —
 - [ ] **R1-20** Kartu Rencana hari H (H-3) + carb loading + profil GPX & water station — refs: FR-EVT-05, FR-EVT-07, FR-EVT-08, BR-EVT-05, BR-EVT-06, AC-EVT-02 — evidence: —
 - [ ] **R1-21** Setelah event: analisa + minggu pemulihan + lencana event — refs: FR-EVT-06 — evidence: —
 - [ ] **R1-22** Regresi & rilis R1 (`audit-implementation`); ukur G5 4 minggu setelah onboarding teman — refs: FR-ADM-02 — evidence: —

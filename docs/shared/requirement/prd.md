@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.13 |
+| Versi dokumen | 1.15 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,8 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.15 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0. Ambang tier (BR-GAM-05), pembuka fueling Terlatih (BR-FUE-02), dan pemetaan taper (BR-EVT-03) memakai angka awal sementara (T3) lalu disesuaikan dengan data R0. Gerbang membuka R1 untuk teman (§ 20) tidak berubah |
+| 1.14 | 2026-12-25 | Keputusan pemilik (R1-A): OQ-18 ditutup, Admin bisa menonaktifkan dan mengaktifkan lagi akun tanpa menghapus datanya (FR-ADM-06, BR-ADM-05, AC-ADM-03); tautan undangan yang belum dipakai mati setelah 7 hari (BR-ADM-06, EC-ADM-02); persetujuan privasi muncul lagi bila kebijakannya berubah penting (FR-ONB-14) |
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
 | 1.1 | 2026-12-21 | Disetujui pemilik. Tahap arsitektur menutup OQ-01 (zona ditulis ke intervals.icu), OQ-07 (wellness 2× pagi + saat app dibuka), OQ-10 (9Router; model gratis R0, berbayar wajib sebelum R1; anggaran $2 & kuota 20 pesan/hari), OQ-11 (Next.js + PostgreSQL di VPS Indonesia), OQ-12 (target NFR final). Diperbarui: FR-DAT-06, BR-CHT-03, NFR-PRF-01…03, NFR-CST-01, NFR-PRV-01, § 20 gerbang R1 |
 | 1.2 | 2026-12-21 | Hasil audit konsistensi dengan arsitektur. Keputusan pemilik: OQ-03/04/05 ditutup dengan angka awal (BR-PRG-04/08/11/16); jam gowes berupa jam pasti (FR-ONB-08); pemanasan & pendinginan sesi berat tidak memengaruhi label (BR-INS-02); jendela polling 05.00–21.00 + tombol Sync sekarang (BR-DAT-01, FR-DAT-10 baru). Perbaikan: FR-DAT-02 (jadwal wellness), FR-DAT-07 (dedup), BR-INS-03 (dasar 15% = waktu bergerak), BR-INS-06 (durasi <80% & prioritas), BR-PRG-17 baru (turun berat, dari discovery), AC-DAT-02, NFR-REL-04 baru (backup), status sesi `dibatalkan` (§ 13.2) |
@@ -170,6 +172,7 @@ Lihat tabel di atas.
 | Melihat & mengubah profil, jadwal, target, data, program, chat **milik sendiri** | ✅ | ✅ (milik sendiri) | — |
 | Melihat data atlet lain | ❌ | ❌ | ❌ (kecuali anak yang diwakili — detail R2) |
 | Membuat link undangan | ❌ | ✅ | ❌ |
+| Menonaktifkan dan mengaktifkan lagi akun orang lain (FR-ADM-06) | ❌ | ✅ | ❌ |
 | Melihat & menghapus memori coach milik sendiri | ✅ | ✅ | — |
 | Menghapus akun & semua data milik sendiri | ✅ | ✅ | ✅ (untuk anak — detail R2) |
 | Memberi izin untuk pengguna <18 | ❌ | ❌ | ✅ |
@@ -230,7 +233,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-ONB-11 | Onboarding dapat disimpan & dilanjutkan | Should | R0 |
 | FR-ONB-12 | Semua data profil, jadwal, target, perangkat dapat diubah kapan saja di Pengaturan (BR-PRG-13) | Must | R0 |
 | FR-ONB-13 | Panduan "Add to Home Screen" (iOS) dan permintaan izin notifikasi dari tap pengguna | Must | R0 |
-| FR-ONB-14 | Kebijakan privasi + persetujuan eksplisit (data kesehatan, pemrosesan AI eksternal, transfer data) sebelum data diproses | Must | R1 |
+| FR-ONB-14 | Kebijakan privasi + persetujuan eksplisit (data kesehatan, pemrosesan AI eksternal, transfer data) sebelum data diproses; diminta lagi bila kebijakannya berubah penting | Must | R1 |
 | FR-ONB-15 | Alur izin wali untuk pengguna <18 | Must | R2 |
 | FR-ONB-16 | Disclaimer medis di onboarding (app bukan layanan medis) | Must | R0 |
 
@@ -383,6 +386,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-ADM-03 | Hapus akun & semua data (BR-ADM-03) | Must | R1 |
 | FR-ADM-04 | Retensi data otomatis (BR-ADM-04) | Must | R1 |
 | FR-ADM-05 | Pendaftaran bebas & pembayaran | — | R2 (didetailkan di revisi PRD R2) |
+| FR-ADM-06 | Admin menonaktifkan dan mengaktifkan lagi akun pengguna (BR-ADM-05) | Must | R1 |
 
 ## 8. Spesifikasi fitur detail
 
@@ -508,7 +512,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | ID | Aturan |
 |---|---|
 | BR-FUE-01 | Level **Standar** (default): ride <60 menit → cukup minum; 60–120 menit → ±30 g karbo/jam; >120 menit → maks 60 g/jam |
-| BR-FUE-02 | Level **Terlatih** (R1): ride >150 menit → maks ±90 g/jam dengan campuran glukosa:fruktosa. Dibuka bila CTL ≥ ambang **dan** sudah ≥N ride >150 menit (ambang & N: T3). Kenaikan level = usulan coach + persetujuan pengguna |
+| BR-FUE-02 | Level **Terlatih** (R1): ride >150 menit → maks ±90 g/jam dengan campuran glukosa:fruktosa. Dibuka bila CTL ≥ ambang **dan** sudah ≥N ride >150 menit (ambang & N: angka awal sementara yang konservatif, T3; ditinjau dengan data R0). Kenaikan level = usulan coach + persetujuan pengguna |
 | BR-FUE-03 | Nilai gizi **hanya** dari tabel terkurasi atau item yang diisi pengguna dari label. AI **dilarang** menyebut angka gizi lain |
 | BR-FUE-04 | Saran cairan: beberapa teguk tiap 15–20 menit, dengan kisaran 400–800 ml/jam yang disebut sebagai **perkiraan** (titik awal ACSM 2007 untuk pelari maraton), ikuti rasa haus dan jangan dipaksa; prinsip kehilangan berat akibat keringat ≤2%. Nilai: `fue.fluid_table` (T3) |
 | BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna. Tiap pantangan harus terbukti sesuai untuk item itu; yang tidak diketahui dianggap tidak aman dan disembunyikan beserta alasannya. Pengguna boleh menampilkan item setelah memastikan membaca bahannya, hanya untuk pantangan yang dimilikinya saat itu; item terkurasi yang jelas memuat alergen atau isiannya tidak bisa ditampilkan. Isian bebas hanya dicocokkan dengan nama bahan, dan layar mengatakannya. Pengguna juga boleh menyembunyikan item apa pun |
@@ -534,7 +538,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-GAM-02 | XP ride bebas maks 1 per hari |
 | BR-GAM-03 | XP hari istirahat hanya bila tidak ada ride berat (BR-PRG-06) di hari itu |
 | BR-GAM-04 | Tier tidak pernah turun |
-| BR-GAM-05 | Tempo: pengguna konsisten mencapai tier 2 dalam ±2 minggu dan tier 6 "Atlet" dalam ±12 bulan; ambang XP per tier dikalibrasi (T3) |
+| BR-GAM-05 | Tempo: pengguna konsisten mencapai tier 2 dalam ±2 minggu dan tier 6 "Atlet" dalam ±12 bulan; ambang XP per tier: angka awal sementara (T3), ditinjau dengan data R0 |
 | BR-GAM-06 | XP sesi program hanya diberikan bila data terhubung (aktivitas tersedia untuk dinilai) |
 | BR-GAM-07 | Misi bonus harus divalidasi mesin aturan (tidak boleh mendorong pelanggaran BR-PRG) |
 | BR-GAM-08 | Kartu bukti progres hanya muncul bila data cukup (min. 4 minggu data untuk metrik tersebut); jika tidak, coach tidak membuat klaim progres |
@@ -546,7 +550,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 |---|---|
 | BR-EVT-01 | Maks 1 event utama aktif; event utama mendapat fase puncak + taper penuh |
 | BR-EVT-02 | Event lain = event latihan: taper mini 1–2 hari, dihitung sebagai ride berat |
-| BR-EVT-03 | Taper: volume turun 41–60%, intensitas & frekuensi tetap. Lama 7 hari (pemula) s.d. 14 hari (terlatih), menurut CTL (pemetaan: T3) |
+| BR-EVT-03 | Taper: volume turun 41–60%, intensitas & frekuensi tetap. Lama 7 hari (pemula) s.d. 14 hari (terlatih), menurut CTL (pemetaan: angka awal sementara, T3; ditinjau dengan data R0) |
 | BR-EVT-04 | Target event **tidak realistis** bila persiapan yang dibutuhkan memerlukan ramp melebihi BR-PRG-03. Coach memperingatkan + 3 opsi: jarak lebih pendek / event dengan tanggal lebih jauh / lanjut dengan rencana "finish dengan aman". Pengguna memutuskan; BR-PRG-03 tetap berlaku |
 | BR-EVT-05 | Kartu Rencana hari H tersedia mulai H-3 |
 | BR-EVT-06 | Carb loading: level Standar → tambah porsi karbo moderat H-1 untuk event >2 jam; level Terlatih → carb loading sesuai pedoman. Angka dari tabel terkurasi |
@@ -589,6 +593,8 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-ADM-02 | Data setiap pengguna terpisah total; tidak ada peran yang melihat data kesehatan pengguna lain |
 | BR-ADM-03 | Hapus akun atau permintaan penghapusan → semua data pengguna dihapus **≤30 hari**. Putus koneksi intervals.icu hanya menghentikan pengambilan; data tersimpan sampai diminta dihapus |
 | BR-ADM-04 | Data disimpan selama akun aktif. Isi chat mentah **>12 bulan dihapus** setelah diringkas ke memori coach. Kebijakan retensi dipublikasikan di kebijakan privasi |
+| BR-ADM-05 | Akun nonaktif: langsung keluar, tidak bisa masuk, dan pengambilan datanya berhenti. Datanya **tidak** dihapus dan akunnya bisa diaktifkan lagi; ride selama nonaktif lalu diambil ulang. Akun Admin dan akun yang sedang dihapus tidak bisa diubah. Admin tetap tidak melihat data kesehatan (BR-ADM-02) |
+| BR-ADM-06 | Satu tautan undangan = satu akun, juga setelah akun itu dihapus. Tautan yang belum dipakai mati setelah **7 hari** |
 
 ## 10. Kebutuhan non-fungsional (NFR)
 
@@ -702,7 +708,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | UF-08 | Cedera → jeda | Chat "lutut sakit" → coach bertanya → usul modifikasi/mode jeda → konfirmasi → (kemudian) "Lanjutkan program" |
 | UF-09 | Bendera merah | Laporan gejala → layar hentikan latihan + 112/119 → program terkunci → (kemudian) centang "sudah diizinkan dokter" → program terbuka |
 | UF-10 | Cuaca buruk | Notifikasi malam/pagi → kartu usulan (jam lain/hari kosong lain/istirahat) → konfirmasi |
-| UF-11 | Admin mengundang (R1) | Admin → Undangan → buat link → kirim manual → teman membuka link → UF-01 versi R1 (dengan persetujuan privasi) |
+| UF-11 | Admin mengundang (R1) | Pengaturan → Admin → buat link (berlaku 7 hari) → kirim manual → teman membuka link → UF-01 versi R1 (dengan persetujuan privasi) |
 | UF-12 | Tambah event (R1) | Event → isi data (+GPX) → cek kesiapan → (bila tidak realistis) pilih opsi → program menyesuaikan |
 | UF-13 | Hapus akun (R1) | Pengaturan → Hapus akun → konfirmasi (teks peringatan tidak dapat dibatalkan) → akun nonaktif segera, data dihapus ≤30 hari |
 | UF-14 | Naik tier & rapor (R1) | XP melewati ambang → animasi tier baru + kartu bukti progres; tiap bulan rapor |
@@ -755,6 +761,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | AC-EVT-02 | (R1) Event utama H-3 | Pagi | Kartu Rencana hari H tersedia |
 | AC-ADM-01 | (R1) Pengguna menghapus akun | Konfirmasi | Akun tidak dapat login segera; semua data terhapus ≤30 hari |
 | AC-ADM-02 | (R1) Admin login | Membuka daftar pengguna/undangan | Tidak ada data kesehatan pengguna lain yang terlihat |
+| AC-ADM-03 | (R1) Akun teman aktif dan terhubung | Admin menonaktifkannya | Teman langsung keluar, tidak bisa masuk, dan datanya tidak diambil lagi; data lama utuh. Setelah diaktifkan lagi, ia bisa masuk dan ride selama jeda masuk |
 
 ## 16. Kasus tepi (EC)
 
@@ -788,6 +795,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | EC-NTF-01 | NTF | iOS tanpa Add to Home Screen | Push tidak tersedia; panduan ditampilkan ulang; kotak notifikasi app tetap |
 | EC-GAM-01 | GAM | (R1) Penilaian sesi berubah (mis. data diperbaiki) | Ledger XP dikoreksi; tier tetap tidak turun (BR-GAM-04) |
 | EC-ADM-01 | ADM | (R1) Link undangan dipakai dua kali | Satu link = satu akun; pemakaian kedua ditolak |
+| EC-ADM-02 | ADM | (R1) Tautan undangan dibuka lebih dari 7 hari setelah dibuat | Ditolak dengan pesan yang sama seperti tautan terpakai; Admin membuat yang baru |
 
 ## 17. Asumsi
 
@@ -853,11 +861,11 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | ~~OQ-10~~ | ~~Model AI, biaya, kuota (T2)~~ — **Selesai 2026-12-21:** gateway 9Router; R0 model gratis; sebelum R1 wajib model berbayar tanpa pelatihan data; anggaran $2/pengguna/bulan & kuota 20 pesan/hari (angka awal) | NFR-CST-01, BR-CHT-03 | — |
 | ~~OQ-11~~ | ~~Stack, hosting, lokasi data (T1)~~ — **Selesai 2026-12-21:** Next.js full-stack TypeScript + PostgreSQL 16 + worker, Docker Compose di VPS Hostinger Indonesia | NFR, UU PDP | — |
 | ~~OQ-12~~ | ~~Konfirmasi target NFR~~ — **Selesai 2026-12-21:** target NFR-PRF-01…03 final; satu VPS, backup harian, tanpa SLA formal R0–R1 | § 10 | — |
-| OQ-13 | Kalibrasi semua angka awal (ambang kepatuhan, toleransi, ramp, sinyal keselamatan, XP & tier, level fueling, definisi ride berat, kalibrasi) (T3) | BR berlabel T3 | Selama masa uji R0 |
+| OQ-13 | Kalibrasi semua angka awal (ambang kepatuhan, toleransi, ramp, sinyal keselamatan, XP & tier, level fueling, definisi ride berat, kalibrasi) (T3) | BR berlabel T3 | Selama masa uji R0; angka sementara R1 ditinjau setelahnya (UJ-04) |
 | OQ-14 | Batas usia terendah & mekanisme verifikasi izin wali (T6) | FR-ONB-15, BR-SAF-09 | Sebelum R2 |
 | OQ-15 | Konsultasi hukum UU PDP: transfer lintas negara, DPO, DPIA (T7) | R2 | Sebelum R2 |
 | OQ-16 | Izin komersial BMKG / paket Open-Meteo (T8) | WEA di R2 | Sebelum R2 |
 | OQ-17 | Ilustrasi avatar: ilustrator vs AI-generated (T9) | FR-GAM-02 | Desain R1 |
-| OQ-18 | Apakah Admin perlu menonaktifkan/mengeluarkan pengguna yang diundang? | ADM | Sebelum R1 |
+| ~~OQ-18~~ | ~~Apakah Admin perlu menonaktifkan/mengeluarkan pengguna yang diundang?~~ — **Selesai 2026-12-25:** ya, menonaktifkan; data tidak dihapus dan bisa diaktifkan lagi | FR-ADM-06, BR-ADM-05 | — |
 | ~~OQ-19~~ | ~~Jam notifikasi cuaca "malam sebelumnya"~~ — **Selesai 2026-12-23:** 19.30 waktu lokal | FR-WEA-04 | — |
 

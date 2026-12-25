@@ -37,7 +37,7 @@ HDR
 awk -F'|' '
   /^### / { h=$0; sub(/^### /,"",h); next }
   /^\*\*R1-[A-D] / { if (h != last) { printf "\n## %s\n", h; last=h }; sub_h=$0; gsub(/\*\*/,"",sub_h); printf "\n### %s\n", sub_h; next }
-  /^\| (S[0-9]|UJ|R1)-[0-9]+ \|/ {
+  /^\| (S[0-9]|UJ|R1)-[0-9]+[a-z]? \|/ {
     if (h != last) { printf "\n## %s\n", h; last=h }
     id=$2; desc=$3; refs=$4; gsub(/^ +| +$/,"",id); gsub(/^ +| +$/,"",desc); gsub(/^ +| +$/,"",refs)
     printf "- [ ] **%s** %s — refs: %s — evidence: —\n", id, desc, refs
