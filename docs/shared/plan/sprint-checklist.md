@@ -245,7 +245,7 @@ Legenda status: `[ ]` belum mulai · `[~]` sedang dikerjakan · `[x]` SELESAI (s
 ## R1 — garis besar
 
 ### R1-A — Gerbang & klub
-Branch `feat/r1`. Semua `[x]`: gerbang 5/5 exit 0 (2026-12-25), 1.189 uji lulus. Audit kode akhir sprint: pemindaian statis 385 berkas `src/` + `app/` dan pembacaan penuh berkas R1-A, 0 CRITICAL dan 0 WARNING.
+Branch `feat/r1`. Semua `[x]`: gerbang 5/5 exit 0 (2026-12-25), 1.189 uji lulus. Audit kode akhir sprint: pemindaian statis 385 berkas `src/` + `app/` dan pembacaan kode tampilan, API, serta server berisiko tinggi R1-A (undangan, login, admin, hapus akun, migrasi) oleh pembuatnya sendiri, 0 CRITICAL dan 0 WARNING.
 
 - [x] **R1-01a** Backup harian: `docker/backup.sh` (`pg_dump` → `age` → 7 hari → `rclone` ke luar VPS) + langkah pasang dan uji pemulihan — refs: NFR-REL-04 — evidence: `docker/backup.sh` dijalankan ke DB uji; `pg_restore --exit-on-error` ke DB kosong: jumlah baris, 31 policy, dan 39 tabel sama. `age` dan `rclone` masih tiruan; versi aslinya diuji di R1-01c. Tujuan: Google Drive (pemilik 2026-12-25)
 - [x] **R1-01b** Staging: compose project kedua dengan DB, domain, port, dan tag image sendiri; menyala hanya saat dipakai — refs: NFR-REL-04 — evidence: `docker compose config`: bawaan tetap port 3100 dan `latest`; dengan `WEB_PORT`/`IMAGE_TAG` menjadi 3110 dan `staging`. Langkah di `docker/staging-setup.md`; menyala hanya saat diuji (pemilik 2026-12-25)
