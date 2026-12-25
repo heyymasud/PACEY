@@ -1,6 +1,6 @@
 // Unggah file ride (FR-DAT-07, UF-15). Butuh DB termigrasi; intervals.icu dipalsukan, unggahan nyata = V-07.
 import { randomBytes } from "node:crypto";
-import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { closeDb, withUser } from "../db";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveConnection } from "../intervals/connection";
@@ -11,6 +11,7 @@ import { MAX_UPLOAD_BYTES, uploadRide, UploadFileError, UploadNotAllowedError } 
 const GPX = Buffer.from('<?xml version="1.0"?>\n<gpx version="1.1"><trk/></gpx>');
 const FIT = Buffer.concat([Buffer.from([14, 16, 0, 0, 0, 0, 0, 0]), Buffer.from(".FIT"), Buffer.alloc(20)]);
 const SENT = { "/athlete/0/activities": { icu_athlete_id: "i1", id: "a9", activities: [{ icu_athlete_id: "i1", id: "a9" }] } };
+beforeAll(() => vi.stubEnv("APP_ENCRYPTION_KEY", randomBytes(32).toString("base64")));
 const users: string[] = [];
 let userId = "";
 const connect = (id: string, scopes?: string[]) => saveConnection(id, { method: scopes ? "oauth" : "api_key", token: "t", athleteId: `i${randomBytes(6).readUIntBE(0, 6)}`, scopes });
