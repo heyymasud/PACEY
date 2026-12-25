@@ -29,6 +29,9 @@ export type InsightText = { assessment: string; good: string; improve: string; c
 /** Jeda sependek ini masih terasa sebagai satu gowes yang sempat berhenti. */
 const SHORT_BREAK_MIN = 60;
 
+/** Angka saran, bukan angka ride: pemeriksa kalimat AI mengizinkannya. */
+export const WARM_UP = "10 menit pertama";
+
 const LIMITATIONS: Partial<Record<Flag, string>> = {
   hr_rusak: "Rekaman detak jantungnya terputus-putus, jadi zona tidak dinilai. Penilaian memakai durasi saja.",
   tanpa_hr: "Tidak ada rekaman detak jantung, jadi zona tidak dapat dinilai. Penilaian memakai durasi saja.",
@@ -89,7 +92,7 @@ function praise({ session }: InsightFacts): string {
   return "Kamu tetap meluangkan waktu untuk gowes, dan kebiasaan itu yang paling penting.";
 }
 
-function advise({ session, flags }: InsightFacts): string {
+function advise({ session, flags, ride }: InsightFacts): string {
   if (session?.zoneOk === false) {
     return session.hard ? "Di blok berat berikutnya, naikkan usaha pelan-pelan lalu tahan sampai bloknya habis." : "Di sesi santai berikutnya, turunkan gigi lebih awal dan pelankan sampai kamu bisa ngobrol tanpa terengah.";
   }
@@ -97,7 +100,11 @@ function advise({ session, flags }: InsightFacts): string {
   if (flags.includes("mtb_pergelangan")) return "Untuk ride MTB atau gravel berikutnya, coba pakai chest strap supaya detak jantungmu terbaca lebih akurat.";
   if (flags.includes("hr_rusak") || flags.includes("tanpa_hr")) return "Sebelum berangkat, pastikan sensor detak jantung menempel rapat dan sudah terbaca.";
   if (flags.includes("lonjakan_ditoleransi")) return "Di tanjakan, pindah ke gigi ringan sebelum jalannya menanjak.";
-  return "Mulai 10 menit pertama lebih pelan, supaya badanmu panas dulu sebelum masuk ritme.";
+  if (session?.zoneOk) {
+    return session.hard ? "Di sesi berat berikutnya, jaga usahamu rata dari blok pertama sampai terakhir." : "Di sesi santai berikutnya, pakai patokan yang sama: kamu masih bisa ngobrol tanpa terengah.";
+  }
+  if (ride.rpe === "berat" || ride.rpe === "sangat_berat") return "Kalau kakimu mulai terasa berat, pindah ke gigi ringan lebih awal dan pelankan sebentar.";
+  return `Mulai ${WARM_UP} lebih pelan, supaya badanmu panas dulu sebelum masuk ritme.`;
 }
 
 function compare({ similar, ride }: InsightFacts): string | null {

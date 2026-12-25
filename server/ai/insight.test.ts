@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { InsightFacts } from "../rules/insight";
+import { type InsightFacts, templateInsight } from "../rules/insight";
 import { AiInvalidOutputError, AiUnavailableError, type GenerateJson } from "./client";
 import { draftInsight } from "./insight";
 import type { InsightDraft } from "./insight-check";
@@ -11,21 +11,31 @@ const FACTS: InsightFacts = {
 };
 const GOOD: InsightDraft = {
   label: "sebagian", assessment: "Waktunya penuh 60 menit, tetapi 25 menit di antaranya di atas zona santai.", good: "Kamu konsisten menempuh 21,3 km.",
-  improve: "Turunkan gigi lebih awal sebelum tanjakan.", comparison: "Dibanding 7 hari lalu, kamu gowes 8 menit lebih lama.",
+  improve: "Turunkan gigi lebih awal sebelum tanjakan.",
 };
 
+const prompts: string[] = [];
+const reply = (...answers: (InsightDraft | Error)[]): GenerateJson => async ({ user, schema }) => {
+  prompts.push(user);
+  const answer = answers.shift();
+  if (answer instanceof Error || !answer) throw answer ?? new Error("habis");
+  return schema.parse(answer);
+};
+const run = (generate: GenerateJson) => draftInsight(FACTS, { userId: null, signal: AbortSignal.timeout(1000), generate });
+
 test("ulang 1× dengan alasan, lalu menyerah; AI mati diteruskan", async () => {
-  const prompts: string[] = [];
-  const reply = (...answers: (InsightDraft | Error)[]): GenerateJson => async ({ user, schema }) => {
-    prompts.push(user);
-    const answer = answers.shift();
-    if (answer instanceof Error || !answer) throw answer ?? new Error("habis");
-    return schema.parse(answer);
-  };
-  const run = (generate: GenerateJson) => draftInsight(FACTS, { userId: null, signal: AbortSignal.timeout(1000), generate });
+  prompts.length = 0;
   expect(await run(reply({ ...GOOD, label: "sesuai" }, GOOD))).toEqual(GOOD);
   expect(prompts[1]).toContain("label harus sebagian");
   expect((await run(reply({ ...GOOD, good: "Kamu gowes 21.3 km." })))?.good).toBe("Kamu gowes 21,3 km.");
   expect(await run(reply(new AiInvalidOutputError("bukan JSON"), { ...GOOD, label: "sesuai" }))).toBeNull();
   await expect(run(reply(new AiUnavailableError("mati")))).rejects.toThrow("mati");
+});
+
+test("bagian yang lolos tidak ikut dibuang: sisanya kalimat mesin aturan, juga saat jatah AI habis di percobaan kedua", async () => {
+  const bad = { ...GOOD, good: "Kamu gowes 99 menit." };
+  const patched = { ...GOOD, good: templateInsight(FACTS).good };
+  expect(await run(reply(bad, bad))).toEqual(patched);
+  expect(await run(reply(bad, new AiUnavailableError("limit")))).toEqual(patched);
+  expect(await run(reply(bad, GOOD))).toEqual(GOOD);
 });

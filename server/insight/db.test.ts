@@ -23,7 +23,7 @@ const addRide = (id: string, values: Record<string, unknown> = {}) => withUser(u
   await linkRide(trx, userId, row.id, NOW);
   return row.id;
 });
-const answer = (label: InsightDraft["label"], text = "Kamu gowes 60 menit."): InsightDraft => ({ label, assessment: text, good: "Mantap.", improve: "Pelankan di awal.", comparison: null });
+const answer = (label: InsightDraft["label"], text = "Kamu gowes 60 menit."): InsightDraft => ({ label, assessment: text, good: "Mantap.", improve: "Pelankan di awal." });
 const reply = (draft: InsightDraft): GenerateJson => async ({ schema }) => schema.parse(draft);
 const down: GenerateJson = async () => { throw new AiUnavailableError("mati"); };
 const notifications = () => withUser(userId, (trx) => trx.selectFrom("notification").select(["kind", "title", "url"]).execute());

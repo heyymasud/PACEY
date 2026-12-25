@@ -42,6 +42,11 @@ test("BR-INS-08: ride bebas tidak dibandingkan dengan rencana", () => {
   expect(Object.values(text).join(" ")).not.toMatch(/sesuai|rencana/);
 });
 
+test("saran mengikuti hasil ride, tidak selalu sama", () => {
+  const advice = [FACTS, withSession({ hard: true }), withSession({ zoneOk: null }), withSession({ zoneOk: null }, { ride: { ...FACTS.ride, rpe: "berat" } })].map((facts) => templateInsight(facts).improve);
+  expect(advice).toEqual([expect.stringContaining("ngobrol"), expect.stringContaining("rata"), expect.stringContaining("10 menit pertama"), expect.stringContaining("gigi ringan")]);
+});
+
 test("perbandingan dengan ride serupa", () => {
   expect(templateInsight({ ...FACTS, similar: { daysAgo: 7, minutes: 52, km: 18, load: 40 } }).comparison).toBe("Dibanding ride serupa 7 hari sebelumnya: 8 menit lebih lama, bebannya 45 dibanding 40.");
   expect(templateInsight({ ...FACTS, similar: { daysAgo: 7, minutes: 60, km: null, load: null } }).comparison).toContain("sama lamanya.");

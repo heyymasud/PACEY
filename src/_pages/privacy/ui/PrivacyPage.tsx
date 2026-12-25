@@ -6,7 +6,7 @@ import { BackLink, INLINE_LINK_CLASS, LINK_CLASS, Panel, TITLE_CLASS } from "@/s
 export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
 
 /** Perbarui tiap kali isi berubah. Hanya menyebut yang benar-benar berjalan di kode (brief kebijakan-privasi § 2). */
-const EFFECTIVE_DATE = "24 Desember 2026";
+const EFFECTIVE_DATE = "25 Desember 2026";
 const OPERATOR = "PT Hanasta Digital Indonesia";
 const CONTACT_EMAIL = "hanastadigital@gmail.com";
 const PROSE_LINK = `${INLINE_LINK_CLASS} font-medium wrap-anywhere`;
@@ -96,8 +96,8 @@ export function PrivacyPage() {
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
           <li>
             <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu, menulis ulasan ride, dan menjawab obrolan dengan coach. Untuk program, yang dikirim: target, fase dan minggu program, hari ride panjang, menit yang bisa dipakai per hari, dan ringkasan
-            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Untuk ulasan ride: durasi, jarak, beban, menit per zona detak jantung, rasa ride, rencana sesi dan hasilnya, catatan
-            tentang datanya (misalnya rekaman terputus, sensor pergelangan di MTB atau gravel, atau cuaca panas), serta ride lain di hari itu (pagi, siang, sore, atau malam, durasi, dan lama jedanya) dan satu ride serupa sebelumnya (berapa hari lalu, durasi, jarak, beban). Untuk keduanya tidak dikirim: nama, email, umur, berat, lokasi,
+            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Untuk ulasan ride: durasi, jarak, menit per zona detak jantung, rasa ride, rencana sesi dan hasilnya, catatan
+            tentang datanya (misalnya rekaman terputus, sensor pergelangan di MTB atau gravel, atau cuaca panas), serta ride lain di hari itu (pagi, siang, sore, atau malam, durasi, dan lama jedanya). Untuk keduanya tidak dikirim: nama, email, umur, berat, lokasi,
             tanggal dan jam persis, tidur, angka detak jantung, makanan, atau jawaban cek kesehatan.
           </li>
           <li>

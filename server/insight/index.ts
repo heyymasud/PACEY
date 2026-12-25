@@ -40,7 +40,7 @@ async function readProgramChange(trx: Transaction<DB>, activityId: string) {
 function pickText(stored: { status: string; sections: unknown } | undefined, label: string | null, fallback: InsightText): InsightText {
   if (stored?.status !== "ai_ok") return fallback;
   const draft = stored.sections as InsightDraft;
-  return draft.label === label ? { assessment: draft.assessment, good: draft.good, improve: draft.improve, comparison: draft.comparison } : fallback;
+  return draft.label === label ? { assessment: draft.assessment, good: draft.good, improve: draft.improve, comparison: fallback.comparison } : fallback;
 }
 
 export async function loadInsight(userId: string, activityId: string, now = new Date()) {

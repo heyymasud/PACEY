@@ -1,9 +1,9 @@
 // AI menulis kalimat ulasan ride; label dan angka tetap dari mesin aturan (arsitektur § 3.4; FR-INS-02, AC-INS-06, BR-FUE-03).
 import { z } from "zod";
 import { logger } from "../logger";
-import type { InsightFacts } from "../rules/insight";
-import { AiInvalidOutputError, type GenerateJson } from "./client";
-import { findInsightProblems, type InsightDraft } from "./insight-check";
+import { type InsightFacts, templateInsight } from "../rules/insight";
+import { AiInvalidOutputError, AiUnavailableError, type GenerateJson } from "./client";
+import { findInsightProblems, type InsightDraft, type InsightSections, SECTIONS } from "./insight-check";
 import { buildInsightPrompt, INSIGHT_SYSTEM_PROMPT } from "./insight-prompt";
 
 const MAX_ATTEMPTS = 2;
@@ -13,7 +13,6 @@ const draftSchema = z.object({
   assessment: text,
   good: text,
   improve: text,
-  comparison: text.nullable(),
 });
 
 /** Desimal Indonesia: "21.3" → "21,3". */
@@ -21,22 +20,32 @@ const toComma = (value: string) => value.replace(/(\d)\.(\d)/g, "$1,$2");
 
 export type InsightDraftOptions = { userId: string | null; signal: AbortSignal; generate: GenerateJson };
 
-/** Ulasan yang lolos pemeriksaan, atau null setelah dua kali gagal. AiUnavailableError diteruskan ke pemanggil. */
+/**
+ * Ulasan AI, atau null bila tidak ada satu bagian pun yang lolos. Diulang 1× bila ada bagian yang ditolak; yang tetap ditolak
+ * diganti kalimat mesin aturan. AiUnavailableError diteruskan hanya bila belum ada bagian yang lolos.
+ */
 export async function draftInsight(facts: InsightFacts, { userId, signal, generate }: InsightDraftOptions): Promise<InsightDraft | null> {
   const base = buildInsightPrompt(facts);
+  const accepted: Partial<InsightSections> = {};
   let feedback = "";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let problems: string[];
     try {
       const draft = await generate({ task: "insight", userId, system: INSIGHT_SYSTEM_PROMPT, user: base + feedback, schema: draftSchema, signal });
-      problems = findInsightProblems(draft, facts);
-      if (problems.length === 0) return { label: draft.label, assessment: toComma(draft.assessment), good: toComma(draft.good), improve: toComma(draft.improve), comparison: draft.comparison && toComma(draft.comparison) };
+      const found = findInsightProblems(draft, facts);
+      for (const section of SECTIONS) if (found[section].length === 0) accepted[section] = toComma(draft[section]);
+      problems = SECTIONS.flatMap((section) => found[section].map((problem) => `${section} ("${draft[section]}"): ${problem}`));
+      if (problems.length === 0) break;
+      logger.warn({ userId, attempt, problems: SECTIONS.flatMap((section) => found[section].map((problem) => `${section}: ${problem}`)) }, "draf insight AI ditolak");
     } catch (error) {
+      if (error instanceof AiUnavailableError && Object.keys(accepted).length > 0) break;
       if (!(error instanceof AiInvalidOutputError)) throw error;
       problems = [error.message];
+      logger.warn({ userId, attempt, problems }, "draf insight AI ditolak");
     }
-    logger.warn({ userId, attempt, problems }, "draf insight AI ditolak");
-    feedback = `\n\nJawaban sebelumnya ditolak. Perbaiki: ${problems.join("; ")}`;
+    feedback = `\n\nJawaban sebelumnya ditolak. Tulis ulang semua kunci dan perbaiki: ${problems.join("; ")}`;
   }
-  return null;
+  if (Object.keys(accepted).length === 0) return null;
+  const { assessment, good, improve } = templateInsight(facts);
+  return { label: facts.session?.label ?? null, assessment, good, improve, ...accepted };
 }

@@ -1,23 +1,34 @@
 // Pemeriksa kalimat ulasan AI terhadap fakta mesin aturan (BR-FUE-03, AC-INS-06, NFR-AIS-01).
 // ponytail: daftar kata, jadi pernyataan salah dengan kata lain bisa lolos; label besarnya tetap dari mesin aturan. Bila sering terjadi, "assessment" ditulis mesin aturan saja.
 import type { Label } from "../rules/compliance";
-import type { InsightFacts, InsightText } from "../rules/insight";
-import { buildInsightPrompt, isZoneJudged, kmGap } from "./insight-prompt";
+import { type InsightFacts, type InsightText, WARM_UP } from "../rules/insight";
+import { buildInsightPrompt, isZoneJudged } from "./insight-prompt";
 
-export type InsightDraft = InsightText & { label: Label | null };
+/** Perbandingan dengan ride serupa selalu ditulis mesin aturan. */
+export type InsightSections = Omit<InsightText, "comparison">;
+export type InsightDraft = InsightSections & { label: Label | null };
+export const SECTIONS = ["assessment", "good", "improve"] as const satisfies (keyof InsightSections)[];
 
 /** "21,3" dan "21.3" sama. */
 const numbersIn = (value: string) => (value.match(/\d+(?:[.,]\d+)?/g) ?? []).map((number) => Number(number.replace(",", ".")));
 
-/** Kata penilaian hanya milik label dari mesin aturan. */
-const LABEL_WORD = /\b(?:sesuai|sebagian)\b/i;
+/** Kata penilaian hanya milik label dari mesin aturan. "sebagian besar waktu" adalah jumlah, bukan penilaian. */
+const PARTIAL_WORD = /\bsebagian\b(?!\s(?:besar|kecil)\b)/i;
+const MATCH_WORD = /\bsesuai\b/i;
+const NOT_MATCHING = /\b(?:belum|tidak|kurang)\s(?:\w+\s)?sesuai\b/i;
 /** Tujuan ("supaya waktunya terpenuhi") bukan pernyataan hasil. */
 const NOT_GOAL = "(?<!\\b(?:supaya|agar|biar|untuk|kalau|bila|jika)\\b[^.!?,]{0,40})";
-const NOT_NEGATED = "(?<!\\b(?:belum|tidak|kurang)\\s(?:\\w+\\s)?)";
+const NOT_NEGATED = "(?<!\\b(?:belum|tidak|kurang|hanya|baru)\\s(?:\\w+\\s)?)";
 const FULFILLED = new RegExp(`${NOT_GOAL}${NOT_NEGATED}\\b(?:terpenuhi|memenuhi|tercapai|tuntas|mencapai target|cocok dengan rencana|menyelesaikan\\s(?:\\w+\\s){0,2}(?:rencana|target)\\w*|(?:waktu|durasi)\\w*\\s(?:\\w+\\s)?penuh)\\b`, "i");
-const TOO_SHORT = /\b(?:waktu|durasi)\w*\s(?:(?!terpenuhi|penuh|cukup)\w+\s){0,2}(?:kurang|(?:belum|tidak)\s(?:\w+\s)?(?:terpenuhi|memenuhi|tercapai))\b/i;
+const TOO_SHORT = /\b(?:waktu|durasi)\w*\s(?:(?!terpenuhi|penuh|cukup)\w+\s){0,2}(?:kurang(?!\s(?:\w+\s)?(?:di|dalam|pada)\s(?:zona|blok))|(?:belum|tidak)\s(?:\w+\s)?(?:terpenuhi|memenuhi|tercapai))\b/i;
 const HEART_RATE = /\b(?:zona\w*|detak\w*|denyut\w*|jantung\w*|nadi\w*|hr)\b/i;
+/** Saran memasang sensor bukan penilaian detak jantung. */
+const SENSOR_ADVICE = /[^.!?]*\b(?:sensor|chest strap|sabuk dada)\b[^.!?]*/gi;
 const CALM_HEART = new RegExp(`${NOT_GOAL}\\bjantung\\w*\\s(?:(?!belum|tidak|kurang)\\w+\\s){0,2}(?:terjaga|santai|stabil)\\b`, "i");
+const ZONE_REACHED = new RegExp(`${NOT_GOAL}\\bzona\\w*\\s(?:(?!belum|tidak|kurang|baru|hanya)\\w+\\s){0,2}(?:terpenuhi|tercapai|terjaga)\\b`, "i");
+const BELOW_ZONE = /\bdi bawah zona\b/i;
+/** AI tidak tahu kapan ulasannya dibaca. */
+const YESTERDAY = /\bkemarin\b/i;
 const NUMBER_WORD = /\b(?:setengah|se|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|seratus|ratus)\s*(?:setengah\s)?(?:jam|menit|km|kilometer|persen)\b/i;
 /** Hanya bila jadwalnya sendiri yang diubah: "pindah ke gigi ringan di sesi berikutnya" tetap boleh. */
 const SCHEDULE_CHANGE = new RegExp([
@@ -34,36 +45,55 @@ const MAX_IMPROVE_SENTENCES = 2;
 
 /** Angkanya benar tetapi satuannya tertukar ("25 kilometer" untuk ride 25 menit). */
 function findSwappedUnits(all: string, facts: InsightFacts): string[] {
-  const { session, ride, day, similar } = facts;
+  const { session, ride, day } = facts;
   const minutes = [ride.minutes, ...(ride.zoneMin ?? []), ...day.flatMap((row) => [row.minutes, row.gapMin, row.gapMin === null ? null : row.gapMin % 60, row.aboveZoneMin]),
-    ...(session ? [session.planMin, session.riddenMin, session.planMin - session.riddenMin] : []), ...(similar ? [similar.minutes, Math.abs(ride.minutes - similar.minutes)] : [])];
+    ...(session ? [session.planMin, session.riddenMin, session.planMin - session.riddenMin] : [])];
   const gapHours = day.flatMap(({ gapMin }) => (gapMin === null ? [] : [Math.floor(gapMin / 60)]));
-  const units: [RegExp, (number | null | undefined)[]][] = [[/(\d+(?:[.,]\d+)?)\s*(?:km|kilometer)\b/gi, [ride.km, similar?.km, kmGap(facts)]], [/(\d+(?:[.,]\d+)?)\s*(?:%|persen)/gi, [session?.zonePct]], [/(\d+(?:[.,]\d+)?)\s*menit\b/gi, minutes], [/(\d+(?:[.,]\d+)?)\s*jam\b/gi, gapHours]];
+  const units: [RegExp, (number | null | undefined)[]][] = [[/(\d+(?:[.,]\d+)?)\s*(?:km|kilometer)\b/gi, [ride.km]], [/(\d+(?:[.,]\d+)?)\s*(?:%|persen)/gi, [session?.zonePct]], [/(\d+(?:[.,]\d+)?)\s*menit\b/gi, minutes], [/(\d+(?:[.,]\d+)?)\s*jam\b/gi, gapHours]];
   return units.flatMap(([pattern, known]) => [...all.matchAll(pattern)].filter(([, number = ""]) => !known.includes(numbersIn(number)[0])).map(([match]) => match));
 }
 
-export function findInsightProblems(draft: InsightDraft, facts: InsightFacts): string[] {
-  const label = facts.session?.label ?? null;
-  const all = [draft.assessment, draft.good, draft.improve, draft.comparison ?? ""].join(" ");
+function findSectionProblems(section: keyof InsightSections, raw: string, facts: InsightFacts): string[] {
+  const text = raw.replaceAll(WARM_UP, "");
+  const { session } = facts;
+  const isTooHard = session?.zoneOk === false && !session.hard;
   // Nama kunci zona_1…5 bukan angka fakta; nomor zona di kalimat selalu boleh.
   const allowed = new Set(numbersIn(buildInsightPrompt(facts).replace(/zona_\d/g, "")));
-  const unknown = numbersIn(all.replace(ZONE_NUMBER, "")).filter((number) => !allowed.has(number));
-  const problems: string[] = [];
-  if (draft.label !== label) problems.push(`label harus ${label ?? "null"}`);
-  if (LABEL_WORD.test(all)) problems.push('jangan menulis kata "sesuai" atau "sebagian" di kalimat');
-  if (facts.session?.durationOk === false && FULFILLED.test(all)) problems.push("waktunya kurang dari rencana, jangan menulis terpenuhi atau tercapai");
-  if (facts.session?.durationOk && TOO_SHORT.test(all)) problems.push("waktunya terpenuhi, jangan menulis kurang");
-  if (!isZoneJudged(facts) && HEART_RATE.test(all)) problems.push("zona tidak dinilai, jangan menyebut zona atau detak jantung");
-  if (facts.session?.zoneOk === false && !facts.session.hard && CALM_HEART.test(all)) problems.push("detak jantungnya terlalu lama di atas zona target, jangan menulis terjaga atau santai");
-  if (facts.session?.zoneOk === false && !facts.session.hard && HARDER.test(draft.improve)) problems.push("ride-nya terlalu berat, improve harus menyarankan lebih pelan atau gigi lebih ringan");
-  if (NUMBER_WORD.test(all)) problems.push("tulis durasi dan jarak dengan angka dari fakta, jangan dieja");
-  if (SCHEDULE_CHANGE.test(all)) problems.push("jangan menulis perubahan jadwal, sesi, atau program");
-  if (SECOND_ADVICE.test(draft.improve) || draft.improve.split(/[.!?]+(?:\s|$)/).filter(Boolean).length > MAX_IMPROVE_SENTENCES) problems.push("improve harus tepat satu saran, maksimal 2 kalimat");
-  if (unknown.length > 0) problems.push(`angka ini tidak ada di fakta: ${unknown.join(", ")}`);
-  const swapped = findSwappedUnits(all, facts);
-  if (swapped.length > 0) problems.push(`angka dan satuannya tidak cocok dengan fakta: ${swapped.join(", ")}`);
-  if (INVENTED_UNIT.test(all)) problems.push("skor_latihan tidak punya satuan, dan jangan menulis kg, bpm, atau watt");
-  if (FOOD_OR_MEDICAL.test(all)) problems.push("jangan membahas makanan, obat, atau penyakit");
-  if (draft.comparison && !facts.similar) problems.push("comparison harus null karena tidak ada ride serupa");
-  return problems;
+  const unknown = numbersIn(text.replace(ZONE_NUMBER, "")).filter((number) => !allowed.has(number));
+  const swapped = findSwappedUnits(text, facts);
+  const checks: [boolean, string][] = [
+    [PARTIAL_WORD.test(text), 'jangan menulis "sebagian" sebagai penilaian'],
+    [MATCH_WORD.test(text) && (session?.label !== "sesuai" || NOT_MATCHING.test(text)), 'jangan menulis kata "sesuai"'],
+    [session?.durationOk === false && FULFILLED.test(text), "waktunya kurang dari rencana, jangan menulis terpenuhi atau tercapai"],
+    [session?.durationOk === true && TOO_SHORT.test(text), "waktunya terpenuhi, jangan menulis kurang"],
+    [!isZoneJudged(facts) && HEART_RATE.test(section === "improve" ? text.replace(SENSOR_ADVICE, "") : text), "zona tidak dinilai, jangan menyebut zona atau detak jantung"],
+    [isTooHard && CALM_HEART.test(text), "detak jantungnya terlalu lama di atas zona target, jangan menulis terjaga atau santai"],
+    [isTooHard && BELOW_ZONE.test(text), "ride-nya di atas zona target, bukan di bawah"],
+    [session?.zoneOk === false && ZONE_REACHED.test(text), "zona targetnya belum terpenuhi, jangan menulis tercapai"],
+    [YESTERDAY.test(text), 'tulis "ride ini" atau "hari itu", bukan "kemarin"'],
+    [NUMBER_WORD.test(text), "tulis durasi dan jarak dengan angka dari fakta, jangan dieja"],
+    [SCHEDULE_CHANGE.test(text), "jangan menulis perubahan jadwal, sesi, atau program"],
+    [unknown.length > 0, `angka ini tidak ada di fakta: ${unknown.join(", ")}`],
+    [swapped.length > 0, `angka dan satuannya tidak cocok dengan fakta: ${swapped.join(", ")}`],
+    [INVENTED_UNIT.test(text), "jangan menulis kg, bpm, atau watt"],
+    [FOOD_OR_MEDICAL.test(text), "jangan membahas makanan, obat, atau penyakit"],
+  ];
+  return checks.flatMap(([isProblem, message]) => (isProblem ? [message] : []));
+}
+
+function findAdviceProblems(improve: string, { session }: InsightFacts): string[] {
+  const isTooHard = session?.zoneOk === false && !session.hard;
+  const isSingle = !SECOND_ADVICE.test(improve) && improve.split(/[.!?]+(?:\s|$)/).filter(Boolean).length <= MAX_IMPROVE_SENTENCES;
+  return [
+    ...(isTooHard && HARDER.test(improve) ? ["ride-nya terlalu berat, improve harus menyarankan lebih pelan atau gigi lebih ringan"] : []),
+    ...(isSingle ? [] : ["improve harus tepat satu saran, maksimal 2 kalimat"]),
+  ];
+}
+
+/** Masalah per bagian, supaya bagian yang benar tidak ikut dibuang. Label salah → semua bagian ditolak: AI menulis untuk hasil yang lain. */
+export function findInsightProblems(draft: InsightDraft, facts: InsightFacts): Record<keyof InsightSections, string[]> {
+  const label = facts.session?.label ?? null;
+  const wrongLabel = draft.label === label ? [] : [`label harus ${label ?? "null"}`];
+  const check = (section: keyof InsightSections) => [...wrongLabel, ...findSectionProblems(section, draft[section], facts)];
+  return { assessment: check("assessment"), good: check("good"), improve: [...check("improve"), ...findAdviceProblems(draft.improve, facts)] };
 }
