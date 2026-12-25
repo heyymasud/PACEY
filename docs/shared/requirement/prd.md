@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.15 |
+| Versi dokumen | 1.16 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,7 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.16 | 2026-12-25 | Keputusan pemilik (R1-C): OQ-17 ditutup; ambang tier 1.300/5.000/12.000/22.000/36.000 XP (BR-GAM-05, T3), isi misi, dan enam lencana disetujui |
 | 1.15 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0. Ambang tier (BR-GAM-05), pembuka fueling Terlatih (BR-FUE-02), dan pemetaan taper (BR-EVT-03) memakai angka awal sementara (T3) lalu disesuaikan dengan data R0. Gerbang membuka R1 untuk teman (§ 20) tidak berubah |
 | 1.14 | 2026-12-25 | Keputusan pemilik (R1-A): OQ-18 ditutup, Admin bisa menonaktifkan dan mengaktifkan lagi akun tanpa menghapus datanya (FR-ADM-06, BR-ADM-05, AC-ADM-03); tautan undangan yang belum dipakai mati setelah 7 hari (BR-ADM-06, EC-ADM-02); persetujuan privasi muncul lagi bila kebijakannya berubah penting (FR-ONB-14) |
 | 1.0 | 2026-12-21 | Versi awal dari hasil discovery ulang. Rilis R2 hanya digambarkan di tingkat roadmap; FR R2 didetailkan di revisi PRD sebelum R2 |
@@ -865,7 +866,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | OQ-14 | Batas usia terendah & mekanisme verifikasi izin wali (T6) | FR-ONB-15, BR-SAF-09 | Sebelum R2 |
 | OQ-15 | Konsultasi hukum UU PDP: transfer lintas negara, DPO, DPIA (T7) | R2 | Sebelum R2 |
 | OQ-16 | Izin komersial BMKG / paket Open-Meteo (T8) | WEA di R2 | Sebelum R2 |
-| OQ-17 | Ilustrasi avatar: ilustrator vs AI-generated (T9) | FR-GAM-02 | Desain R1 |
+| ~~OQ-17~~ | ~~Ilustrasi avatar: ilustrator vs AI-generated (T9)~~ — **Selesai 2026-12-25:** gambar AI (SVG yang digambar dengan kode); bisa diganti ilustrator kapan saja | FR-GAM-02 | — |
 | ~~OQ-18~~ | ~~Apakah Admin perlu menonaktifkan/mengeluarkan pengguna yang diundang?~~ — **Selesai 2026-12-25:** ya, menonaktifkan; data tidak dihapus dan bisa diaktifkan lagi | FR-ADM-06, BR-ADM-05 | — |
 | ~~OQ-19~~ | ~~Jam notifikasi cuaca "malam sebelumnya"~~ — **Selesai 2026-12-23:** 19.30 waktu lokal | FR-WEA-04 | — |
 

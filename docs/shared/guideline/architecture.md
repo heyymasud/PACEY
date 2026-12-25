@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.20 |
+| Versi dokumen | 1.21 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.21 | 2026-12-25 | Sprint R1-C seperti dibangun: XP dihitung ulang dari riwayat (`server/progress`), avatar SVG, misi, lencana, bukti progres, rapor bulanan, `008_r1c.sql` (§ 3.2, § 3.3h, § 5, § 6.2, § 7, § 8.7). `xp.backfill` dan `mission.reset` digabung menjadi `progress.sync` |
 | 1.20 | 2026-12-25 | Sprint R1-B seperti dibangun: dua bahasa (`server/i18n`, `shared/i18n`, `shared/i18n-rsc`), nada coach, kuota chat sebagai event SSE, unggah FIT/GPX, level Terlatih, istilah gejala darurat bahasa Inggris, dan `007_r1b.sql` (§ 3.2, § 4.1, § 7, § 8.1, § 8.4, § 8.6) |
 | 1.19 | 2026-12-25 | R1 dibangun tanpa menunggu uji R0 (PRD 1.15): `gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl` diisi angka sementara T3 oleh migrasi sprint yang memakainya (§ 7) |
 | 1.18 | 2026-12-25 | Sprint R1-A seperti dibangun: `006_r1.sql` hanya berisi undangan, persetujuan, admin, dan penghapusan (tabel gamifikasi, event, dan upload pindah ke migrasi sprint yang memakainya); status akun `nonaktif`; `admin_list_users()` dimiliki `app_owner`; gerbang persetujuan dan akun aktif di `withSession` + `proxy.ts` (§ 3.2, § 5, § 6.2, § 7, § 8.1, § 8.7, § 10.1) |
@@ -311,7 +312,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `server/rules/safety.ts` + job `daily.morning` | Sinyal harian, 3 level, bendera merah, keluhan nyeri, sakit, abaikan Kuning/Oranye, disclaimer | FR-SAF-01, FR-SAF-02, FR-SAF-03, FR-SAF-04, FR-SAF-05, FR-SAF-06, FR-SAF-07, BR-SAF-01…08 |
 | `server/weather` + job `weather.evening`, `daily.morning` | BMKG, AQI, usulan cuaca, notifikasi malam & pagi, atribusi | FR-WEA-01, FR-WEA-02, FR-WEA-03, FR-WEA-04, FR-WEA-05, BR-WEA-01…03 |
 | `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…04 |
-| `server/rules/xp.ts` + `_pages/progress` (R1) | XP, tier, misi, lencana, bukti progres, hitung mundur | FR-GAM-01, FR-GAM-02, FR-GAM-03, FR-GAM-04, FR-GAM-05, FR-GAM-06, BR-GAM-01…09 |
+| `server/progress`, `server/rules/{xp,mission,badge,proof}.ts`, `entities/progress`, `_pages/progress` (R1) | XP, tier, misi, lencana, bukti progres, hitung mundur | FR-GAM-01, FR-GAM-02, FR-GAM-03, FR-GAM-04, FR-GAM-05, FR-GAM-06, BR-GAM-01…09 |
 | `_pages/event` (R1) | Event, kesiapan, taper, rencana hari H, GPX | FR-EVT-01, FR-EVT-02, FR-EVT-03, FR-EVT-04, FR-EVT-05, FR-EVT-06, FR-EVT-07, FR-EVT-08, BR-EVT-01…06 |
 | `_pages/invite`, `_pages/consent`, `_pages/admin`, `features/leave-account`; `server/account`, `server/admin`, `server/auth/invite.ts`, `server/intervals/disconnect.ts`, `server/retention` (R1) | Undangan, persetujuan, status akun, putus koneksi, hapus akun, retensi | FR-ADM-01, FR-ADM-02, FR-ADM-03, FR-ADM-04, FR-ADM-06, FR-ONB-14, FR-DAT-08, BR-ADM-01…06 |
 | — (R2) | Pendaftaran & pembayaran, izin wali, aturan remaja | FR-ADM-05, FR-ONB-15, BR-SAF-09 → revisi PRD & arsitektur R2 |
@@ -366,6 +367,13 @@ Penentuan fase & minggu (BR-PRG-04, BR-PRG-11, BR-PRG-16), dari riwayat `program
 **f. Cuaca (`weather.ts`).** Heat index dihitung dengan regresi Rothfusz NWS dari suhu & kelembapan (dengan penyesuaian NWS untuk kelembapan rendah/tinggi), dalam °C. Band BR-WEA-01 (`wea.thresholds`) & urutan alternatif BR-WEA-02: `proposeForWeather` memberi satu usulan (jam lain → hari kosong yang prakiraannya aman → istirahat; hari berisi sesi tidak dipakai karena menukar menaruh sesi lain di cuaca buruk; panas/AQI sedang pada sesi berat → dipersingkat `wea.shorten_ratio`). Hujan dibaca dari `weather_desc`; "Hujan Sedang" diperlakukan seperti hujan lebat. **Heat index aktivitas** (`activity.heat_index_c`, untuk BR-INS-04): saat `activity.process`, ambil slot prakiraan BMKG yang paling dekat dengan `start_at` dari `weather_snapshot.forecast` kelurahan pengguna (snapshot menyimpan slot hingga 24 jam ke belakang, § 4.2); tidak ada slot dalam ±3 jam → null, BR-INS-04 tidak berlaku.
 
 **g. Usulan zona HR (`zones.ts`, FR-DAT-06, AC-DAT-04).** Setelah `activity.process`: bila HR maksimum aktivitas > HR maksimum di pengaturan intervals.icu + `hr.max_new_margin_bpm` (awal 3) **dan** `hr_quality = ok` **dan** bukan (mtb/gravel + sensor pergelangan) → buat `action_card` `zona` berisi zona lama & baru. Zona baru = batas zona lama diskalakan proporsional terhadap HR maksimum baru (dibulatkan ke bpm). HR maksimum = nilai yang bertahan di dua titik rekaman berurutan, supaya satu titik yang melonjak sendirian tidak dihitung; pembandingnya `connection.max_hr` (disegarkan tiap pagi). Setuju → pengaturan dibaca ulang: masih sama dengan zona lama di kartu → ditulis ke intervals.icu (V-06, `recalcHrZones=false`) lalu disimpan; sudah diubah pengguna → `invalid`, tidak ada yang ditulis; sudah berisi zona baru (penulisan sebelumnya terputus) → hanya disimpan. Permintaan ke intervals.icu berjalan di antara dua transaksi, tanpa menahan kunci atlet; yang sudah tertulis selalu dicatat. Ditolak intervals.icu (401/403) → 422 `INTERVALS_DENIED`, kartu tetap menunggu; 403 saat menulis tidak memutus koneksi. Zona lama tetap tersimpan di `payload.from`. Tolak → tidak ada perubahan. Maks 1 kartu `zona` pending per pengguna: HR yang lebih tinggi menggantikannya, sedangkan HR yang sama atau lebih rendah dari kartu yang menunggu atau ditolak tidak diusulkan lagi. Kartu tampil di Hari ini setelah usulan cuaca diputuskan; tidak tampil saat program terkunci atau koneksi terputus.
+
+**h. Gamifikasi (`xp.ts`, `mission.ts`, `badge.ts`, `proof.ts`; `server/progress`).** `applyProgress` mengunci baris `athlete`, membaca riwayat sejak sesi program pertama, lalu menulis selisihnya saja; hitung mundur (FR-GAM-06) dan koreksi (EC-GAM-01) memakai jalan yang sama.
+   - **XP** (`listXp`): tabel BR-GAM-01 dari `gam.xp`; istirahat hanya bila tanpa ride bebas berat; ride bebas dan check-in maks 1 per hari. Baris yang dasarnya hilang dihapus.
+   - **Tier**: dari jumlah XP dan `gam.tier_xp`; hanya dinaikkan (BR-GAM-04), satu notifikasi per kenaikan. `seen_tier` menandai perayaan yang sudah dilihat.
+   - **Misi** (`planMissions`): "sesi" (rencana dikurangi 1; istirahat bila hanya ada 1 sesi), ride terpanjang, dan satu bonus bergilir yang lolos `isBonusSafe` (BR-GAM-07). Sesi yang diringankan menurunkan target; target habis = `dilewati`. Minggu dengan sesi yang batal karena jeda atau kunci (`isCut`): target tetap, tidak pernah gagal, dan tidak ada bonus minggu penuh. Misi yang selesai tidak dicabut.
+   - **Lencana**: syarat di `gam.badge`; tidak dicabut. Minggu tanpa sesi tidak memutus hitungan minggu konsisten.
+   - **Bukti progres** (`buildProof`): minggu pertama dibanding minggu terakhir, minimal 4 minggu data (BR-GAM-08); kecepatan hanya dari ride jalan raya dengan detak yang bisa dipercaya dan mirip, selalu berlabel perkiraan (BR-GAM-09). Data kurang = disebut, tanpa klaim.
 
 ### 3.4 Lapisan AI
 
@@ -514,9 +522,8 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `push.send` | Event (perangkat baru) | Kirim notifikasi uji | AC-NTF-01 |
 | `retention.daily` (R1) | 02.00 | Proses semua `account_deletion` dengan `completed_at is null` (target selesai ≤30 hari sejak `requested_at`); ringkas chat >12 bulan ke memori lalu hapus isinya | BR-ADM-03, BR-ADM-04 |
 | `backup` | 01.00 WIB (waktu server, bukan per pengguna) | `pg_dump` (lihat § 9.3) | NFR-REL-04 |
-| `mission.reset` (R1) | Senin 00.00 | Tutup misi minggu lalu, buat 3 misi baru (validasi BR-GAM-07) | FR-GAM-03 |
-| `progress.monthly` (R1) | Tanggal 1, 08.00 | Rapor bulanan (BR-GAM-08/09) + notifikasi | FR-GAM-05 |
-| `xp.backfill` (R1) | Sekali, saat R1 diaktifkan | Hitung XP & tier dari `session_assessment`, `wellness`, `activity` sejak R0 (idempoten) | FR-GAM-06 |
+| `progress.sync` (R1) | 00.00; sekali lagi bila `avatar_state` belum ada | Samakan XP, tier, misi, dan lencana dengan riwayat (§ 3.3h). Juga berjalan setelah `activity.process`, `daily.morning`, `weekly.plan`, check-in, rasa ride, dan saat Progres dibuka | FR-GAM-01, FR-GAM-03, FR-GAM-06 |
+| `progress.monthly` (R1) | Tanggal 1, 08.00 | Notifikasi rapor bulan lalu, sekali per bulan dan hanya bila ada ride; isinya dihitung saat dibuka (BR-GAM-08/09) | FR-GAM-05 |
 | `ai.cost_report` (R1) | Tanggal 1, 08.00 WIB | Total biaya AI bulan lalu dan jumlah pengguna di atas `ai.budget_usd_per_user_month` → notifikasi Admin tanpa nama pengguna | NFR-CST-01 |
 
 Retry: 3× dengan backoff eksponensial (polling tidak diulang; slot berikutnya 15 menit lagi). Antrean dibuat `scripts/migrate.ts`, sehingga proses web dapat mengirim job sebelum worker hidup; job gagal permanen tercatat dan muncul di log.
@@ -563,15 +570,15 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `api_usage` | PK(`user_id`,`date`), `count` | NFR-API-01 |
 | `wilayah` | `adm4_code` PK, `kelurahan`, `kecamatan`, `kabkota`, `provinsi`, `timezone` | FR-ONB-05 (tanpa RLS) — **data diimpor saat setup** |
 
-### 6.2 Tabel R1 (skema siap, dibuat oleh migrasi 006 saat R1)
+### 6.2 Tabel R1 (dibuat oleh migrasi sprint yang memakainya; `event` belum dibuat)
 
 | Tabel | Kolom utama | PRD |
 |---|---|---|
 | `invite` | `code` PK, `created_by`, `used_by` unique null, `created_at`, `used_at` (terisi = habis, juga setelah akunnya dihapus). Tanpa RLS; hak `app_rls` dan `app_system` dicabut | FR-ADM-01, EC-ADM-01, BR-ADM-06 |
-| `xp_ledger` | `id`, `user_id`, `source_type`, `source_id`, `xp`, `date_local`, `created_at`; unique(`user_id`,`source_type`,`source_id`) | FR-GAM-01, FR-GAM-06, EC-GAM-01 |
-| `avatar_state` | `user_id` PK, `gender`, `tier` (1–6), `tier_reached_at` | FR-GAM-02, BR-GAM-04 |
-| `mission` | `id`, `user_id`, `week_start`, `kind`, `target` jsonb, `status`, `completed_at` | FR-GAM-03 |
-| `badge` | PK(`user_id`,`badge_key`), `earned_at` | FR-GAM-04 |
+| `xp_ledger` | PK(`user_id`,`source_type`,`source_id`), `xp`, `date_local`, `created_at` | FR-GAM-01, FR-GAM-06, EC-GAM-01 |
+| `avatar_state` | `user_id` PK, `gender` (null = ikut profil), `tier` (1–6), `seen_tier`, `tier_reached_at` | FR-GAM-02, BR-GAM-04 |
+| `mission` | PK(`user_id`,`week_start`,`kind`), `target` int, `status` (aktif/selesai/gagal/dilewati), `completed_on` | FR-GAM-03 |
+| `badge` | PK(`user_id`,`badge_key`), `earned_on` | FR-GAM-04 |
 | `event` | `id`, `user_id`, `name`, `date`, `kind`, `distance_km`, `elevation_m`, `gpx_segments` jsonb, `water_stations_km` numeric[], `is_main`, `status` (aktif/selesai/batal), `created_at` | FR-EVT-01, FR-EVT-03, FR-EVT-08 |
 | `privacy_consent` | `id`, `user_id`, `policy_version`, `consented_at`; unik per pengguna dan versi. Versi berlaku: `POLICY_VERSION` di `@/shared/config` | FR-ONB-14 |
 | `account_deletion` | `user_id` PK (tanpa FK), `requested_at`, `completed_at`; ber-RLS | FR-ADM-03, BR-ADM-03 |
@@ -1222,56 +1229,15 @@ grant execute on function admin_list_users() to app_rls;
 
 Tabel `upload` (RLS + force + `own_rows`), `fue.trained_unlock` (T3, dasarnya di `description`), tag `fruktosa` pada item bawaan, dan istilah gejala darurat bahasa Inggris di `saf.red_flag_terms`. SQL lengkapnya di `db/migrations/007_r1b.sql`.
 
-### Rancangan tabel R1-C dan R1-D (belum dibuat)
+### 008_r1c.sql
 
-Masuk migrasi sprint yang memakainya, masing-masing dengan RLS + force + `own_rows`. FK `goal.main_event_id` harus menyertakan `user_id` (lihat 005a).
+Tabel `xp_ledger`, `avatar_state`, `mission`, `badge` (RLS + force + `own_rows`) dan angka `gam.xp`, `gam.tier_xp`, `gam.badge`, `gam.mission`, `gam.away_days` (T3). Tier tidak turun dijaga di `raiseTier` (`where tier < baru`), tanpa trigger. SQL lengkapnya di `db/migrations/008_r1c.sql`.
+
+### Rancangan tabel R1-D (belum dibuat)
+
+Masuk migrasi sprint yang memakainya, dengan RLS + force + `own_rows`. FK `goal.main_event_id` harus menyertakan `user_id` (lihat 005a).
 
 ```sql
-create table xp_ledger (
-  id          bigint generated always as identity primary key,
-  user_id     text not null references "user"(id) on delete cascade,
-  source_type text not null,       -- sesi, istirahat, ride_bebas, checkin, minggu_penuh, misi, lencana
-  source_id   text not null,
-  xp          int  not null,
-  date_local  date not null,
-  created_at  timestamptz not null default now(),
-  unique (user_id, source_type, source_id)                                              -- idempoten, FR-GAM-06
-);
--- BR-GAM-02: maks 1 XP ride bebas per hari
-create unique index xp_one_free_ride_per_day on xp_ledger (user_id, date_local) where source_type = 'ride_bebas';
-
-create table avatar_state (
-  user_id         text primary key references "user"(id) on delete cascade,
-  gender          text not null check (gender in ('pria','wanita')),
-  tier            int  not null default 1 check (tier between 1 and 6),
-  tier_reached_at timestamptz not null default now()
-);
--- BR-GAM-04: tier tidak pernah turun
-create or replace function avatar_tier_never_down() returns trigger language plpgsql as $$
-begin
-  if new.tier < old.tier then new.tier := old.tier; new.tier_reached_at := old.tier_reached_at; end if;
-  return new;
-end $$;
-create trigger avatar_tier_guard before update on avatar_state
-  for each row execute function avatar_tier_never_down();
-
-create table mission (
-  id           bigint generated always as identity primary key,
-  user_id      text not null references "user"(id) on delete cascade,
-  week_start   date not null,
-  kind         text not null check (kind in ('program','bonus')),
-  target       jsonb not null,
-  status       text not null default 'aktif' check (status in ('aktif','selesai','gagal')),
-  completed_at timestamptz
-);
-
-create table badge (
-  user_id   text not null references "user"(id) on delete cascade,
-  badge_key text not null,
-  earned_at timestamptz not null default now(),
-  primary key (user_id, badge_key)
-);
-
 create table event (
   id                bigint generated always as identity primary key,
   user_id           text not null references "user"(id) on delete cascade,
@@ -1291,11 +1257,8 @@ create unique index event_one_main on event (user_id) where is_main and status =
 alter table goal add constraint goal_main_event_fk foreign key (main_event_id) references event(id) on delete set null;
 
 -- Angka R1 (T3). null di rancangan ini = angka sementara belum diusulkan. Migrasi sprint yang memakainya mengisi angka awal yang disetujui pemilik,
--- dengan dasar (BR, sumber) di `description`; fue.trained_unlock konservatif. Ditinjau dengan data R0 di UJ-04.
+-- dengan dasar (BR, sumber) di `description`. Ditinjau dengan data R0 di UJ-04.
 insert into config_value (key, value, description) values
- ('gam.xp',              '{"sesuai":100,"sebagian":60,"belum_sesuai":30,"istirahat":30,"ride_bebas":20,"checkin":10,"minggu_penuh":150,"misi":75,"lencana":50}', 'BR-GAM-01'),
- ('gam.tier_xp',         'null', 'BR-GAM-05 ambang XP tier 2–6 (tier 2 ±2 minggu, tier 6 ±12 bulan)'),
- ('fue.trained_unlock',  'null', 'BR-FUE-02 {"ctl_min":…, "long_rides_min":…} ride >150 menit'),
  ('evt.taper_days_by_ctl','null', 'BR-EVT-03 pemetaan CTL → 7–14 hari'),
  ('evt.taper_volume_cut','{"min":0.41,"max":0.60}', 'BR-EVT-03');
 ```
@@ -1463,7 +1426,9 @@ Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `ps
 
 **Gerbang akses:** `withSession` dan `proxy.ts` membaca `loadAccess()` di setiap permintaan. Akun tidak aktif → 401 / `/masuk`; belum setuju kebijakan yang berlaku → 403 `CONSENT_REQUIRED` / `/persetujuan` (kecuali `POST /api/consent` dan `DELETE /api/account`); bukan admin → 403 / beranda. Login akun tidak aktif ditolak setelah kata sandinya benar (`ACCOUNT_INACTIVE`), dan worker melewati jobnya. API key intervals.icu hanya diterima dari admin selama OAuth belum dipasang (403 `OAUTH_REQUIRED`, PRD C1).
 `POST /api/events`, `GET /api/events/:id/readiness`, `GET /api/events/:id/race-plan` — FR-EVT-01…08
-`GET /api/progress` (XP, tier, misi, lencana, bukti progres) — FR-GAM-01…06
+`GET /api/progress` (XP, tier, misi, lencana, bukti progres; disamakan dulu dengan riwayat) — FR-GAM-01…06
+`PATCH /api/progress` `{ "gender": "pria" | "wanita" }` atau `{ "seenTier": 3 }` — FR-GAM-02, UF-14
+`GET /api/progress/:month` (`2026-12`) → rapor bulanan; 404 bila bulannya belum selesai atau sebelum program pertama — FR-GAM-05
 
 ## 9. Infrastruktur
 

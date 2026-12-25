@@ -266,13 +266,13 @@ Kolom: **ID** · **Deskripsi** · **Ref PRD** · **Ref arsitektur** · **Est** �
 | UJ-01 | Pakai harian; catat bug & ketidakcocokan; perbaikan didahulukan dari pekerjaan R1 | G1, G2, G3 | § 9.4 | — | S8-07 |
 | UJ-02 | **OQ-13**: kalibrasi mingguan angka T3 lewat `config_value` (ambang kepatuhan, toleransi, ramp, sinyal keselamatan, definisi ride berat, kalibrasi); catat setiap perubahan | NFR-MNT-02 | § 3.3, § 7 (005) | — | S8-07 |
 | UJ-03 | Minggu ke-8: ukur G1–G4 dari ringkasan metrik; putuskan R1 dibuka untuk teman atau R0 diperpanjang | FR-QLT-02 | § 9.4 | S | UJ-01 |
-| UJ-04 | Setelah UJ-03: tinjau semua angka sementara R1 dengan data R0 (`gam.tier_xp`, `gam.xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`, dan angka T3 lain yang dipakai R1); ubah lewat `config_value` dan catat alasannya. Tier yang sudah dicapai tidak turun (BR-GAM-04) | NFR-MNT-02, BR-GAM-04, BR-GAM-05, BR-FUE-02, BR-EVT-03 | § 7 | S | UJ-03, R1-13, R1-15, R1-19 |
+| UJ-04 | Setelah UJ-03: tinjau semua angka sementara R1 dengan data R0 (`gam.tier_xp`, `gam.xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`, dan angka T3 lain yang dipakai R1); ubah lewat `config_value` dan catat alasannya. Tier yang sudah dicapai tidak turun (BR-GAM-04) | NFR-MNT-02, BR-GAM-04, BR-GAM-05, BR-FUE-02, BR-EVT-03 | § 7 | S | UJ-03, R1-13a, R1-15a, R1-19 |
 
 ### R1 — garis besar
 
 Task R1 dirinci (dipecah per task S-ukuran) di revisi sprint plan sebelum sprint R1 masing-masing dimulai. Estimasi di sini kasar.
 
-**Angka sementara.** `gam.tier_xp`, `fue.trained_unlock`, dan `evt.taper_days_by_ctl` diisi angka awal berlabel T3 di `config_value`, dengan dasar tertulis (BR terkait dan sumber). Angkanya diusulkan ke pemilik saat sprint yang memakainya dirinci: R1-13 di R1-B, R1-15 di R1-C, R1-19 di R1-D. `fue.trained_unlock` menyangkut keselamatan, jadi dipilih yang konservatif. Semuanya ditinjau di UJ-04.
+**Angka sementara.** `gam.tier_xp`, `fue.trained_unlock`, dan `evt.taper_days_by_ctl` diisi angka awal berlabel T3 di `config_value`, dengan dasar tertulis (BR terkait dan sumber). Angkanya diusulkan ke pemilik saat sprint yang memakainya dirinci: R1-13a di R1-B, R1-15a di R1-C, R1-19 di R1-D. `fue.trained_unlock` menyangkut keselamatan, jadi dipilih yang konservatif. Semuanya ditinjau di UJ-04.
 
 **R1-A — Gerbang & klub**
 
@@ -323,12 +323,21 @@ Dirinci per task S pada 2026-12-25. Brief: [pengalaman-klub.md](../design/briefs
 
 **R1-C — Gamifikasi**
 
-| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
-|---|---|---|---|---|---|
-| R1-14 | `server/rules/xp.ts` + ledger XP + `xp.backfill` dari riwayat R0 | FR-GAM-01, FR-GAM-06, BR-GAM-01, BR-GAM-02, BR-GAM-03, BR-GAM-06, AC-GAM-01, AC-GAM-02, EC-GAM-01 | § 3.3, § 5 | L | R1-06 |
-| R1-15 | Avatar 6 tier × 2 gender, tier tidak turun, ambang XP sementara (T3); **OQ-17** ilustrasi | FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03, UF-14 | § 3.2 | L | R1-14 |
-| R1-16 | 3 misi mingguan + `mission.reset` (misi bonus divalidasi mesin aturan) | FR-GAM-03, BR-GAM-07 | § 5 | M | R1-14 |
-| R1-17 | Lencana + bukti progres + rapor bulanan `progress.monthly` | FR-GAM-04, FR-GAM-05, BR-GAM-08, BR-GAM-09 | § 5, § 8.7 | M | R1-14 |
+Dirinci per task S pada 2026-12-25. Brief: [progres.md](../design/briefs/progres.md).
+
+| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada | Tanpa pemilik |
+|---|---|---|---|---|---|---|
+| R1-14a | Migrasi 008: `xp_ledger`, `avatar_state`, `mission`, `badge`, angka `gam.*` di `config_value`, RLS + uji isolasi | FR-GAM-01, FR-GAM-06, BR-GAM-04 | § 7 (008) | S | R1-06a | ya |
+| R1-14b | `server/rules/xp.ts`: daftar XP dari riwayat (sesi, istirahat, ride bebas, check-in, minggu penuh) | FR-GAM-01, BR-GAM-01, BR-GAM-02, BR-GAM-03, BR-GAM-06, AC-GAM-02 | § 3.3h | S | R1-14a | ya |
+| R1-14c | `progress.sync`: ledger disamakan dengan riwayat sejak program pertama; hitung mundur dan koreksi memakai fungsi yang sama | FR-GAM-01, FR-GAM-06, AC-GAM-01, EC-GAM-01 | § 3.3h, § 5 | S | R1-14b | ya |
+| R1-15a | Ambang tier sementara `gam.tier_xp` (T3); tier naik otomatis dan tidak turun; notifikasi naik tier | FR-GAM-02, BR-GAM-04, BR-GAM-05, AC-GAM-03 | § 3.3h | S | R1-14c | **tidak**: angka disetujui pemilik |
+| R1-15b | **OQ-17** gambar avatar 6 tier × 2 gender | FR-GAM-02 | § 3.2 | S | — | **tidak**: sumber gambar dipilih pemilik |
+| R1-15c | Layar Progres: avatar, XP, naik tier, cara XP dihitung, ubah avatar; kartu di Hari ini; avatar tier 1 di hasil onboarding | FR-GAM-01, FR-GAM-02, FR-ONB-10, UF-14, AC-GAM-03 | § 3.2, § 8.7 | S | R1-15a, R1-15b | ya (brief disetujui) |
+| R1-16a | `server/rules/mission.ts`: 2 misi program + 1 bonus yang lolos pagar; target ikut turun saat sesi dibatalkan karena keselamatan | FR-GAM-03, BR-GAM-07 | § 3.3h | S | R1-14a | ya |
+| R1-16b | Misi dibuat Senin 00.00 waktu lokal, minggu lalu ditutup; daftar misi di layar Progres | FR-GAM-03 | § 5 | S | R1-16a, R1-15c | ya (brief disetujui) |
+| R1-17a | Lencana: aturan, penyimpanan, daftar di layar Progres (lencana event di R1-21) | FR-GAM-04 | § 3.3h | S | R1-14c, R1-15c | ya (brief disetujui) |
+| R1-17b | `server/rules/proof.ts`: bukti progres dengan syarat data ≥4 minggu dan label perkiraan; tampil di Progres dan saat naik tier | FR-GAM-05, BR-GAM-08, BR-GAM-09, UF-14 | § 3.3h | S | R1-15c | ya (brief disetujui) |
+| R1-17c | Rapor bulanan `/rapor/[bulan]` + `progress.monthly` tanggal 1, 08.00 waktu lokal | FR-GAM-05, BR-GAM-08, BR-GAM-09, UF-14 | § 5, § 8.7 | S | R1-17b | ya (brief disetujui) |
 
 **R1-D — Event**
 
@@ -337,7 +346,7 @@ Dirinci per task S pada 2026-12-25. Brief: [pengalaman-klub.md](../design/briefs
 | R1-18 | Tambah event + cek kesiapan + 3 opsi + satu event utama / event latihan + tool `propose_event` | FR-EVT-01, FR-EVT-02, FR-EVT-03, BR-EVT-01, BR-EVT-02, BR-EVT-04, AC-EVT-01, UF-12 | § 3.3c, § 8.7 | L | R1-06 |
 | R1-19 | Fase puncak & taper (pemetaan CTL sementara, T3) | FR-EVT-04, BR-EVT-03 | § 3.3c | M | R1-18 |
 | R1-20 | Kartu Rencana hari H (H-3) + carb loading + profil GPX & water station | FR-EVT-05, FR-EVT-07, FR-EVT-08, BR-EVT-05, BR-EVT-06, AC-EVT-02 | § 8.7 | L | R1-19 |
-| R1-21 | Setelah event: analisa + minggu pemulihan + lencana event | FR-EVT-06 | § 3.3c | M | R1-20, R1-17 |
+| R1-21 | Setelah event: analisa + minggu pemulihan + lencana event | FR-EVT-06 | § 3.3c | M | R1-20, R1-17a |
 | R1-22 | Regresi & rilis R1 (`audit-implementation`); ukur G5 4 minggu setelah onboarding teman | FR-ADM-02 | § 9.1 | M | R1-01…R1-21 |
 
 ## 6. Backlog — sengaja tidak dijadwalkan
@@ -377,7 +386,7 @@ Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan
 |---|---|---|
 | (b) Backlog sengaja (§ 6) | FR-ONB-15, FR-ADM-05, BR-SAF-09, OQ-14, OQ-15, OQ-16 | R2 |
 | (c) OQ selesai di PRD (tidak ada pekerjaan) | OQ-01, OQ-03, OQ-04, OQ-05, OQ-07, OQ-10, OQ-11, OQ-12 | Keputusan sudah tertanam di task terkait (S8-01, S2-04, S6-05, S1-06, S3-01, S0-03) |
-| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02 dan UJ-04, OQ-19 → S6-04 (selesai: 19.30), OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15, OQ-18 → R1-07b (selesai: admin bisa menonaktifkan) | Task keputusan |
+| (c) OQ terbuka yang menjadi task | OQ-06 → S4-02, OQ-08 → S4-01, OQ-13 → UJ-02 dan UJ-04, OQ-19 → S6-04 (selesai: 19.30), OQ-02 → R1-03, OQ-09 → R1-04, OQ-17 → R1-15b (selesai: gambar AI), OQ-18 → R1-07b (selesai: admin bisa menonaktifkan) | Task keputusan |
 | (c) NFR lintas task | Lihat § 3.3 | Diterapkan per task, diverifikasi final di S8-02…S8-04 |
 
 ## 8. Risiko & jalur kritis
@@ -396,7 +405,7 @@ Catatan cakupan: cek ini membuktikan **setiap ID disebut** di dokumen ini, bukan
 | Dataset kode wilayah tidak cocok dengan BMKG | Cuaca gagal | Kelurahan terdekat sekota; cek lisensi dataset | S2-01, S6-02 |
 | Angka T3 awal tidak cocok | Program/penilaian terasa salah | Semua di `config_value`; kalibrasi mingguan saat uji | UJ-02 |
 | Estimasi AI-assisted terlalu optimis | Jadwal mundur | Kalibrasi velocity di retro S0; Gantt = perkiraan | Semua |
-| Angka sementara R1 (`gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`) belum teruji dengan data R0 | Tier, fueling Terlatih, atau taper terasa salah; fueling terlalu tinggi mengganggu perut | Dasar tertulis per angka, `fue.trained_unlock` konservatif, semua di `config_value`, ditinjau setelah UJ-03 | R1-13, R1-15, R1-19, UJ-04 |
+| Angka sementara R1 (`gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl`) belum teruji dengan data R0 | Tier, fueling Terlatih, atau taper terasa salah; fueling terlalu tinggi mengganggu perut | Dasar tertulis per angka, `fue.trained_unlock` konservatif, semua di `config_value`, ditinjau setelah UJ-03 | R1-13a, R1-15a, R1-19, UJ-04 |
 | FSD baru bagi pembangun; batas layer kadang ambigu (mis. logika di `features` vs `entities`) | Pelambatan & refactor | Peta slice awal di Pedoman FSD § 4; Steiger + `/audit-arch` memberi umpan balik seketika; ubah peta slice di task yang sama bila perlu | S0-10, semua task UI |
 | Steiger berstatus beta; aturan/konfigurasi dapat berubah | Gerbang CI tiba-tiba gagal | Versi di-*pin*; naik versi lewat task tersendiri | S0-10 |
 | Gerbang `/code-audit` & `/impeccable audit` bergantung penilaian AI (bisa berbeda antar-run) | Gerbang tidak konsisten | Kriteria yang dapat dicek mesin sudah ditegakkan ESLint/Steiger; temuan audit wajib berbukti `File:Line`; WARNING yang ditolak dicatat alasannya | D7, D8 |
