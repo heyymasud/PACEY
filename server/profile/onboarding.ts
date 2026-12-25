@@ -30,8 +30,3 @@ export async function saveOnboardingStep(userId: string, step: number, data: unk
   });
   return prepared?.result ?? {};
 }
-
-export async function isOnboardingDone(userId: string): Promise<boolean> {
-  const row = await withUser(userId, (trx) => trx.selectFrom("athlete").select("onboarding_step").executeTakeFirst());
-  return row !== undefined && row.onboarding_step >= ONBOARDING_DONE;
-}

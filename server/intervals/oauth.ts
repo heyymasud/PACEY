@@ -1,20 +1,27 @@
 // OAuth intervals.icu (V-01): authorize → code → token. Tanpa refresh token.
 import { z } from "zod";
 import { requireEnv } from "../db";
+import { USER_AGENT } from "./client";
 import { saveConnection } from "./connection";
 import { IntervalsHttpError } from "./errors";
 
 const AUTHORIZE_URL = "https://intervals.icu/oauth/authorize";
 const TOKEN_URL = "https://intervals.icu/api/oauth/token";
+const REVOKE_URL = "https://intervals.icu/api/v1/disconnect-app";
 // WRITE sudah mencakup READ (V-01).
 const SCOPES = ["ACTIVITY:READ", "WELLNESS:READ", "SETTINGS:WRITE"];
 const TIMEOUT_MS = 30_000;
+/** Pengguna menunggu jawabannya di layar. */
+const REVOKE_TIMEOUT_MS = 10_000;
 
 const tokenSchema = z.object({ access_token: z.string().min(1), scope: z.string().nullish(), athlete: z.object({ id: z.string() }) });
 
 export function isOAuthConfigured(): boolean {
   return Boolean(process.env.INTERVALS_CLIENT_ID && process.env.INTERVALS_CLIENT_SECRET);
 }
+
+/** Banyak pengguna wajib lewat OAuth (PRD C1); API key pribadi hanya untuk admin selama OAuth belum dipasang. */
+export const canUseApiKey = (isAdmin: boolean) => isAdmin && !isOAuthConfigured();
 
 function redirectUri(): string {
   return new URL("/api/oauth/intervals/callback", requireEnv("BETTER_AUTH_URL")).toString();
@@ -38,4 +45,10 @@ export async function connectWithOAuthCode(userId: string, code: string): Promis
   const missing = granted ? SCOPES.filter((scope) => !granted.includes(scope)) : [];
   if (missing.length > 0) throw new Error(`Izin intervals.icu kurang: ${missing.join(", ")}`);
   await saveConnection(userId, { method: "oauth", token: token.access_token, athleteId: token.athlete.id, scopes: granted ?? [] });
+}
+
+/** Cabut izin PACEY untuk pemilik token ini. 401 = sudah tidak berlaku. */
+export async function revokeToken(token: string): Promise<void> {
+  const response = await fetch(REVOKE_URL, { method: "DELETE", headers: { authorization: `Bearer ${token}`, "user-agent": USER_AGENT }, signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS) });
+  if (!response.ok && response.status !== 401) throw new IntervalsHttpError(response.status, "/disconnect-app");
 }

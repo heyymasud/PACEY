@@ -25,6 +25,13 @@ export type JobName = (typeof JOBS)[keyof typeof JOBS];
 export const ROUTE = "activity.route";
 export type RouteData = { athleteId: string; intervalsId: string; deleted: boolean };
 
+/** Job harian dan bulanan untuk semua pengguna. */
+export const RETENTION = "retention.daily";
+export const COST_REPORT = "ai.cost_report";
+export const SERVER_TZ = "Asia/Jakarta";
+export const RETENTION_CRON = "0 2 * * *";
+export const COST_REPORT_CRON = "0 8 1 * *";
+
 const RETRY = { retryLimit: 3, retryDelay: 30, retryBackoff: true };
 
 export function createBoss(connectionString: string, options: { migrate?: boolean; schedule?: boolean; supervise?: boolean } = {}): PgBoss {
@@ -38,7 +45,7 @@ export function createUserQueue(boss: PgBoss, job: string): Promise<void> {
 
 export async function createQueues(boss: PgBoss): Promise<void> {
   for (const job of Object.values(JOBS)) await createUserQueue(boss, job);
-  await boss.createQueue(ROUTE, RETRY);
+  for (const job of [ROUTE, RETENTION, COST_REPORT]) await boss.createQueue(job, RETRY);
 }
 
 /** Job per pengguna tidak boleh dobel untuk slot yang sama: singletonKey = jenis:user:slot (tanggal, jam polling, atau id aktivitas). */

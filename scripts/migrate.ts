@@ -20,7 +20,7 @@ export async function migrate(): Promise<void> {
     // Hak default (000_roles) memberi CRUD ke role aplikasi; riwayat migrasi hanya milik app_owner.
     await client.query("revoke all on schema_migration from app_rls, app_system");
     const done = new Set((await client.query<{ name: string }>("select name from schema_migration")).rows.map((r) => r.name));
-    const files = (await readdir(DIR)).filter((f) => f.endsWith(".sql") && !f.startsWith("000_") && !f.startsWith("006_")).sort();
+    const files = (await readdir(DIR)).filter((f) => f.endsWith(".sql") && !f.startsWith("000_")).sort();
     for (const file of files.filter((f) => !done.has(f))) {
       await client.query("begin");
       try {

@@ -43,6 +43,12 @@ export interface Account {
   userId: string;
 }
 
+export interface AccountDeletion {
+  completed_at: Timestamp | null;
+  requested_at: Generated<Timestamp>;
+  user_id: string;
+}
+
 export interface ActionCard {
   chat_message_id: Int8 | null;
   created_at: Generated<Timestamp>;
@@ -216,6 +222,14 @@ export interface Insight {
   user_id: string;
 }
 
+export interface Invite {
+  code: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  used_at: Timestamp | null;
+  used_by: string | null;
+}
+
 export interface Memory {
   category: string;
   content: string;
@@ -255,6 +269,13 @@ export interface Pause {
   id: Generated<Int8>;
   reason: string;
   started_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface PrivacyConsent {
+  consented_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  policy_version: string;
   user_id: string;
 }
 
@@ -428,6 +449,7 @@ export interface Wilayah {
 
 export interface DB {
   account: Account;
+  account_deletion: AccountDeletion;
   action_card: ActionCard;
   activity: Activity;
   ai_call: AiCall;
@@ -444,10 +466,12 @@ export interface DB {
   fuel_visibility: FuelVisibility;
   goal: Goal;
   insight: Insight;
+  invite: Invite;
   memory: Memory;
   memory_active: MemoryActive;
   notification: Notification;
   pause: Pause;
+  privacy_consent: PrivacyConsent;
   profile: Profile;
   program_week: ProgramWeek;
   push_subscription: PushSubscription;

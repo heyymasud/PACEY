@@ -5,7 +5,7 @@ import { IntervalsAuthError, IntervalsDeferredError, IntervalsHttpError, Interva
 import { reserveRequest } from "./usage";
 
 const BASE_URL = "https://intervals.icu/api/v1";
-const USER_AGENT = "PACEY/1.0"; // user-agent generik dapat diblok Cloudflare (arsitektur § 4.1)
+export const USER_AGENT = "PACEY/1.0"; // user-agent generik dapat diblok Cloudflare (arsitektur § 4.1)
 const TIMEOUT_MS = 30_000;
 /** 8 request/detik, di bawah batas resmi 10/detik per IP. */
 const SPACING_MS = 1000 / 8;

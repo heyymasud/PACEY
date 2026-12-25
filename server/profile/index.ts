@@ -2,7 +2,7 @@
 import { sql, type Transaction, type Updateable } from "kysely";
 import { withUser } from "../db";
 import type { DB, Profile } from "../db/types";
-import { isOAuthConfigured } from "../intervals/oauth";
+import { canUseApiKey, isOAuthConfigured } from "../intervals/oauth";
 import { hasForecast } from "../weather/bmkg";
 import { findWilayah, resolveForecastWilayah, type Wilayah } from "../wilayah";
 import { deviceSchema, goalsSchema, languageSchema, profileSchema, scheduleSchema, toneSchema } from "./schema";
@@ -95,7 +95,7 @@ export async function saveSection(section: Section, userId: string, data: unknow
 /** Semua isian pengguna untuk onboarding dan Pengaturan. Bagian yang belum diisi = null. */
 export async function loadSettings(userId: string) {
   return withUser(userId, async (trx) => {
-    const athlete = await trx.selectFrom("athlete").select(["onboarding_step", "locked_reason", "language", "tone"]).executeTakeFirstOrThrow();
+    const athlete = await trx.selectFrom("athlete").select(["role", "onboarding_step", "locked_reason", "language", "tone"]).executeTakeFirstOrThrow();
     const profile = await trx.selectFrom("profile").leftJoin("wilayah", "wilayah.adm4_code", "profile.adm4_code").selectAll("profile")
       .select(["wilayah.kelurahan", "wilayah.kecamatan", "wilayah.kabkota", "wilayah.provinsi"]).executeTakeFirst();
     const days = await trx.selectFrom("schedule_day").select(["available", "max_minutes"]).orderBy("weekday").execute();
@@ -106,13 +106,14 @@ export async function loadSettings(userId: string) {
     const pause = await trx.selectFrom("pause").select(sql<string>`(started_at at time zone (select timezone from athlete where user_id = pause.user_id))::date::text`.as("since")).where("ended_at", "is", null).executeTakeFirst();
     const screening = await trx.selectFrom("screening").select(["result", "doctor_cleared_at"]).orderBy("id", "desc").limit(1).executeTakeFirst();
     return {
+      isAdmin: athlete.role === "admin",
       onboardingStep: athlete.onboarding_step,
       locked: athlete.locked_reason,
       /** Tanggal mulai jeda; null = program berjalan. */
       pausedSince: pause?.since ?? null,
       language: athlete.language,
       tone: athlete.tone,
-      connection: { status: connection?.status ?? "belum", oauthAvailable: isOAuthConfigured(), deviceHint: lastActivity?.device_name ?? null },
+      connection: { status: connection?.status ?? "belum", oauthAvailable: isOAuthConfigured(), apiKeyAllowed: canUseApiKey(athlete.role === "admin"), deviceHint: lastActivity?.device_name ?? null },
       device: device ? { hrSensor: device.hr_sensor, deviceName: device.device_name } : null,
       profile: profile?.birth_year && profile.adm4_code ? {
         birthYear: profile.birth_year, sex: profile.sex, weightKg: Number(profile.weight_kg), heightCm: Number(profile.height_cm),

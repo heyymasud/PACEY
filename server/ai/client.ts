@@ -5,7 +5,7 @@ import { getConfig } from "../config";
 import { withUser } from "../db";
 import { logger } from "../logger";
 
-export type AiTask = "program" | "insight" | "chat";
+export type AiTask = "program" | "insight" | "chat" | "summary";
 export type JsonRequest<T> = {
   task: AiTask;
   /** null = tanpa pengguna (scripts/ai-smoke.ts): tidak dicatat di ai_call. */
