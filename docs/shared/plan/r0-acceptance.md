@@ -67,4 +67,4 @@ Setuju di chat, simpan ingatan, 👍/👎, sembunyikan/tampilkan di Stok fueling
 
 ## Kualitas ulasan ride
 
-Model gratis: 9 dari 10 ulasan lolos pemeriksa (semua dijawab Gemini); yang gagal diganti kalimat dari mesin aturan. Sebagian yang lolos masih ceroboh ("kemarin" untuk ride hari ini, "di bawah zona target"). Target "berguna ≥80%" hanya bisa dinilai dari 👍/👎 pemilik.
+Diperbaiki 2026-12-25: mesin aturan menentukan isi ulasan, AI menceritakannya, dan hanya bagian yang ditolak yang diganti kalimat bawaan. Dengan 12 bentuk ride buatan, Gemini lolos 24 dari 24 (sebelumnya juga 24 dari 24, tetapi 9 isinya salah atau tidak berdasar; sekarang 0 menurut pembacaan Claude). Di Groq 6 dari 6 ulasan terbit, 3 di antaranya memakai kalimat bawaan untuk sarannya. Ulasan masih bisa tertunda bila jatah model gratis habis: Groq hanya 100 permintaan per hari. Target "berguna ≥80%" hanya bisa dinilai dari 👍/👎 pemilik.
