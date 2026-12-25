@@ -18,6 +18,8 @@ export const JOBS = {
   morning: "daily.morning",
   evening: "weather.evening",
   inactivity: "inactivity.check",
+  progress: "progress.sync",
+  monthly: "progress.monthly",
 } as const;
 export type JobName = (typeof JOBS)[keyof typeof JOBS];
 

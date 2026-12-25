@@ -8,6 +8,8 @@ import { enqueueForUser, type JobName, JOBS, ROUTE, type RouteData } from "../jo
 import { enqueuePendingInsights, writeInsight } from "../insight/write";
 import { logger } from "../logger";
 import { runWeeklyPlan } from "../program";
+import { syncProgress } from "../progress";
+import { announceMonthReport } from "../progress/view";
 import { sendPending } from "../push";
 import { runInLanguage } from "../i18n";
 import { fetchWellness, type WellnessReason } from "../wellness";
@@ -42,6 +44,11 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
   [JOBS.morning]: (_boss, { userId }) => runMorning(userId),
   [JOBS.evening]: (_boss, { userId }) => runEvening(userId),
   [JOBS.inactivity]: (_boss, { userId }) => checkInactivity(userId),
+  [JOBS.progress]: (_boss, { userId }) => syncProgress(userId),
+  [JOBS.monthly]: async (_boss, { userId }) => {
+    await syncProgress(userId);
+    await announceMonthReport(userId);
+  },
   [JOBS.push]: async () => {}, // pengirimannya di runUserJob, sama seperti setelah job lain
   [JOBS.weeklyPlan]: async (_boss, { userId, replan }) => {
     logger.info({ userId, outcome: await runWeeklyPlan(userId, { replan }) }, "weekly.plan");
@@ -51,6 +58,17 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
 
 /** Job yang tidak boleh hilang saat ditunda. Polling & wellness punya slot berikutnya sendiri. */
 const DEFERRABLE: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.chart, JOBS.importHistory, JOBS.reconcile]);
+
+/** Job yang mengubah sesi, ride, atau penilaian. Gagal menghitung XP tidak mengulang job-nya: slot tengah malam menghitung ulang semuanya. */
+const MOVES_PROGRESS: ReadonlySet<JobName> = new Set([JOBS.process, JOBS.morning, JOBS.weeklyPlan]);
+
+async function refreshProgress(userId: string): Promise<void> {
+  try {
+    await syncProgress(userId);
+  } catch (err) {
+    logger.error({ err, userId }, "XP gagal dihitung");
+  }
+}
 
 /** Job apa pun bisa menulis notifikasi. Gagal kirim tidak mengulang job-nya. */
 async function pushNotifications(userId: string): Promise<void> {
@@ -67,7 +85,10 @@ export async function runUserJob(boss: PgBoss, job: JobName, data: UserJobData, 
   const { isActive, language } = await loadStatus(userId);
   if (!isActive) return void logger.info({ job, userId }, "job dilewati: akun tidak aktif");
   try {
-    await runInLanguage(language, () => handler(boss, data));
+    await runInLanguage(language, async () => {
+      await handler(boss, data);
+      if (MOVES_PROGRESS.has(job)) await refreshProgress(userId);
+    });
   } catch (error) {
     if (error instanceof IntervalsDeferredError) {
       logger.warn({ job, userId, retryAt: error.retryAt, reason: error.message }, "job ditunda");

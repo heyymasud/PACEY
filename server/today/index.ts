@@ -10,6 +10,7 @@ import type { DB } from "../db/types";
 import { isWeekGutted } from "../program/gutted";
 import { readZones, selectSessions, type SessionView, toSessionView, type Zones } from "../program/session-view";
 import { mondayOf } from "../program/week";
+import { readProgressCard } from "../progress/view";
 import { freshnessLabel, freshnessPct } from "../rules/freshness";
 import { estimateLoad, type ProgramConfig } from "../rules/program";
 import { readAlert, readEvaluation } from "../safety";
@@ -117,6 +118,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
       uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],
       rides: await readRides(trx, date, timezone),
+      progress: await readProgressCard(trx, date),
       connection: connection?.status ?? "belum",
       lastSyncAt: connection?.last_sync_at ?? null,
     };

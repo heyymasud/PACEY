@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { JOBS } from "../jobs";
 import { findDueJobs } from "./schedule";
 
-const user = { userId: "u", timezone: "Asia/Jakarta", rideTime: "05:30:00", polling: true, needsHistory: false, connected: true, coached: true, eveningTime: "19:30" };
+const user = { userId: "u", timezone: "Asia/Jakarta", rideTime: "05:30:00", polling: true, needsHistory: false, connected: true, coached: true, needsProgress: false, eveningTime: "19:30" };
 /** Semua tick dalam satu hari WIB (UTC+7), dimulai 00:00:40. */
 function runDay(overrides: Partial<typeof user> = {}) {
   const start = Date.parse("2026-12-21T17:00:40Z");
@@ -39,7 +39,14 @@ test("BR-NTF-03: slot mengikuti zona waktu pengguna, juga bila −60 menit melew
 });
 
 test("job harian: pagi −45 menit, tidak aktif 10.00, cuaca malam 19.30; tetap jalan tanpa koneksi, tidak sebelum onboarding selesai", () => {
-  const daily = [["04:45", JOBS.morning, "2026-12-22"], ["10:00", JOBS.inactivity, "2026-12-22"], ["19:30", JOBS.evening, "2026-12-22"]];
+  const daily = [["00:00", JOBS.progress, "2026-12-22"], ["04:45", JOBS.morning, "2026-12-22"], ["10:00", JOBS.inactivity, "2026-12-22"], ["19:30", JOBS.evening, "2026-12-22"]];
   expect(runDay({ connected: false }).map((d) => [d.wib, d.job, d.slot])).toEqual(daily);
   expect(runDay({ connected: false, coached: false })).toEqual([]);
+});
+
+test("FR-GAM-06: tanpa catatan XP dihitung mundur di tick mana pun; rapor bulanan hanya tanggal 1 pukul 08.00", () => {
+  const at = (wib: string) => findDueJobs({ ...user, connected: false }, new Date(`${wib}+07:00`)).map(({ job }) => job);
+  expect(findDueJobs({ ...user, connected: false, needsProgress: true }, new Date("2026-12-22T13:22:00+07:00"))).toEqual([{ job: JOBS.progress, slot: "2026-12-22" }]);
+  expect(at("2027-01-01T08:01:00")).toEqual([JOBS.monthly]);
+  expect(at("2027-01-02T08:01:00")).toEqual([]);
 });

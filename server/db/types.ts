@@ -136,6 +136,20 @@ export interface AuthSession {
   userId: string;
 }
 
+export interface AvatarState {
+  gender: string | null;
+  seen_tier: Generated<number>;
+  tier: Generated<number>;
+  tier_reached_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface Badge {
+  badge_key: string;
+  earned_on: Timestamp;
+  user_id: string;
+}
+
 export interface ChatMessage {
   content: string;
   context_activity_id: Int8 | null;
@@ -250,6 +264,15 @@ export interface MemoryActive {
   source: string | null;
   updated_at: Timestamp | null;
   user_id: string | null;
+}
+
+export interface Mission {
+  completed_on: Timestamp | null;
+  kind: string;
+  status: Generated<string>;
+  target: number;
+  user_id: string;
+  week_start: Timestamp;
 }
 
 export interface Notification {
@@ -454,6 +477,15 @@ export interface Wilayah {
   timezone: string;
 }
 
+export interface XpLedger {
+  created_at: Generated<Timestamp>;
+  date_local: Timestamp;
+  source_id: string;
+  source_type: string;
+  user_id: string;
+  xp: number;
+}
+
 export interface DB {
   account: Account;
   account_deletion: AccountDeletion;
@@ -464,6 +496,8 @@ export interface DB {
   aqi_snapshot: AqiSnapshot;
   athlete: Athlete;
   auth_session: AuthSession;
+  avatar_state: AvatarState;
+  badge: Badge;
   chat_message: ChatMessage;
   config_value: ConfigValue;
   connection: Connection;
@@ -476,6 +510,7 @@ export interface DB {
   invite: Invite;
   memory: Memory;
   memory_active: MemoryActive;
+  mission: Mission;
   notification: Notification;
   pause: Pause;
   privacy_consent: PrivacyConsent;
@@ -495,4 +530,5 @@ export interface DB {
   weekly_report: WeeklyReport;
   wellness: Wellness;
   wilayah: Wilayah;
+  xp_ledger: XpLedger;
 }

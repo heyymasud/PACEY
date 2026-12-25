@@ -14,6 +14,7 @@ export { metricsGET } from "./metrics";
 export { notificationsGET, notificationsReadPOST, pushKeyGET, pushSubscribePOST } from "./notification";
 export { onboardingCompletePOST, weeklyReportGET } from "./program";
 export { pausePOST, pauseResumePOST } from "./pause";
+export { monthReportGET, progressGET, progressPATCH } from "./progress";
 export { ratingPOST } from "./rating";
 export { redFlagPOST, safetyOverridePOST } from "./safety";
 export { actionCardDecidePOST, sessionGET, sessionMovePOST, sessionReplacePOST } from "./session";

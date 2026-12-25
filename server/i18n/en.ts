@@ -284,4 +284,9 @@ export const EN: Record<string, string> = {
   "Hujan Lebat": "Heavy rain",
   "Hujan Petir": "Thunderstorm",
   "Badai Petir": "Severe thunderstorm",
+  "Kamu naik ke tier {tier}": "You reached tier {tier}",
+  "Avatarmu berubah. Lihat juga apa yang membaik selama ini.": "Your avatar has changed. See what has improved so far, too.",
+  "Rapor bulananmu siap": "Your monthly report is ready",
+  "Lihat apa yang berubah selama sebulan terakhir.": "See what changed over the past month.",
+  "Belum ada rapor untuk bulan itu.": "There is no report for that month yet.",
 };

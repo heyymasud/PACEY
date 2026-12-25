@@ -2,6 +2,7 @@ import { reevaluateSafety } from "@server/daily";
 import { loadInsight, rpeSchema, saveRpe } from "@server/insight";
 import { enqueuePendingInsights } from "@server/insight/write";
 import { getWebBoss } from "@server/jobs/web";
+import { syncProgress } from "@server/progress";
 import { runAfterResponse } from "./after-response";
 import { withSession } from "./handler";
 import { pathId } from "./path-id";
@@ -14,6 +15,7 @@ export const insightRpePOST = withSession(async (userId, request) => {
   const activityId = pathId(request);
   await saveRpe(userId, activityId, rpe);
   await reevaluateSafety(userId, { notifyRaise: false }); // "sangat berat" di sesi santai adalah tanda lelah (BR-SAF-01)
+  runAfterResponse("XP gagal dihitung", () => syncProgress(userId));
   runAfterResponse("ulasan ride gagal diantrekan", async () => enqueuePendingInsights(await getWebBoss(), userId));
   return Response.json(await loadInsight(userId, activityId));
 });

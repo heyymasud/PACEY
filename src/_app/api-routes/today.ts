@@ -1,5 +1,6 @@
 import { reevaluateSafety } from "@server/daily";
 import { getWebBoss } from "@server/jobs/web";
+import { syncProgress } from "@server/progress";
 import { loadToday } from "@server/today";
 import { refreshWellnessOnOpen } from "@server/wellness";
 import { checkinSchema, saveCheckin } from "@server/wellness/checkin";
@@ -19,5 +20,6 @@ export const checkinPOST = withSession(async (userId, request) => {
   const checkin = checkinSchema.parse(await request.json());
   await saveCheckin(userId, checkin);
   await reevaluateSafety(userId, { notifyRaise: false }); // pengguna sedang melihat layarnya
+  runAfterResponse("XP gagal dihitung", () => syncProgress(userId));
   return Response.json(checkin);
 });

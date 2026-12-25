@@ -20,8 +20,11 @@ const WELLNESS_RETRY_AFTER = 120;
 // Arsitektur § 5: penyesuaian harian jam gowes −45 menit, pengingat tidak aktif 10.00.
 const MORNING_BEFORE_RIDE = 45;
 const INACTIVITY_AT = 10 * 60;
+// FR-GAM-03: misi baru Senin 00.00; hari istirahat yang baru lewat ikut dihitung. FR-GAM-05: rapor tanggal 1.
+const PROGRESS_AT = 0;
+const MONTHLY_AT = 8 * 60;
 
-export type ScheduledUser = { userId: string; timezone: string; rideTime: string; polling: boolean; needsHistory: boolean; connected: boolean; coached: boolean; eveningTime: string };
+export type ScheduledUser = { userId: string; timezone: string; rideTime: string; polling: boolean; needsHistory: boolean; connected: boolean; coached: boolean; needsProgress: boolean; eveningTime: string };
 export type DueJob = { job: JobName; slot: string; data?: object };
 
 /** Job yang slotnya jatuh di dalam jendela tick ini. */
@@ -33,6 +36,9 @@ export function findDueJobs(user: ScheduledUser, now: Date): DueJob[] {
   if (user.coached) {
     const daily: [number, JobName][] = [[parseTimeOfDay(user.rideTime) - MORNING_BEFORE_RIDE, JOBS.morning], [parseTimeOfDay(user.eveningTime), JOBS.evening], [INACTIVITY_AT, JOBS.inactivity]];
     for (const [at, job] of daily) if (isDue(at)) due.push({ job, slot: date });
+    // FR-GAM-06: pengguna lama tanpa catatan XP dihitung mundur di tick berikutnya.
+    if (isDue(PROGRESS_AT) || user.needsProgress) due.push({ job: JOBS.progress, slot: date });
+    if (date.endsWith("-01") && isDue(MONTHLY_AT)) due.push({ job: JOBS.monthly, slot: date });
   }
   if (!user.connected) return due;
   if (user.polling && minutes >= POLL_FROM && minutes < POLL_UNTIL && minutes % POLL_EVERY_MINUTES < TICK_MINUTES) {
@@ -52,7 +58,8 @@ export async function enqueueDueJobs(boss: PgBoss, now = new Date()): Promise<vo
     .selectFrom("athlete as a")
     .leftJoin("connection as c", "c.user_id", "a.user_id")
     .leftJoin("profile as p", "p.user_id", "a.user_id")
-    .select(["a.user_id", "a.onboarding_step", "c.status", "c.method", "c.poll_fallback", "c.history_imported_at", "a.timezone", "p.ride_time"])
+    .leftJoin("avatar_state as v", "v.user_id", "a.user_id")
+    .select(["a.user_id", "a.onboarding_step", "c.status", "c.method", "c.poll_fallback", "c.history_imported_at", "a.timezone", "p.ride_time", "v.tier"])
     // Sesi hari ini yang jamnya dipindah lewat usulan cuaca: pesan pagi mengikuti jam barunya.
     .select((eb) => eb.selectFrom("session as s").select("s.ride_time").whereRef("s.user_id", "=", "a.user_id").where("s.status", "in", OPEN_STATUSES).where("s.ride_time", "is not", null)
       .where("s.date", "=", sql<Date>`(${now}::timestamptz at time zone a.timezone)::date`).limit(1).as("session_time"))
@@ -61,7 +68,7 @@ export async function enqueueDueJobs(boss: PgBoss, now = new Date()): Promise<vo
   for (const row of rows) {
     const user = {
       userId: row.user_id, timezone: row.timezone, rideTime: row.session_time ?? row.ride_time ?? defaultRideTime, eveningTime, polling: row.method === "api_key" || row.poll_fallback === true,
-      needsHistory: row.history_imported_at === null, connected: row.status === "terhubung", coached: row.onboarding_step >= ONBOARDING_DONE,
+      needsHistory: row.history_imported_at === null, connected: row.status === "terhubung", coached: row.onboarding_step >= ONBOARDING_DONE, needsProgress: row.tier === null,
     };
     // Polling yang gagal tidak diulang: slot berikutnya 15 menit lagi (AC-DAT-02).
     for (const { job, slot, data } of findDueJobs(user, now)) await enqueueForUser(boss, job, user.userId, slot, data, job === JOBS.poll ? { retryLimit: 0 } : {});
