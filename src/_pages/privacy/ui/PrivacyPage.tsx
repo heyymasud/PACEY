@@ -53,19 +53,19 @@ export function PrivacyPage() {
           <li>Datamu tidak dijual, tidak dipakai untuk iklan, dan tidak terlihat oleh pengguna lain.</li>
           <li>Program, ulasan ride, dan obrolan dengan coach dibuat oleh penyedia AI di luar negeri. Obrolan memuat data kesehatanmu.</li>
           <li>PACEY bukan layanan medis.</li>
-          <li>Kamu bisa meminta salinan atau penghapusan datamu kapan saja.</li>
+          <li>Kamu bisa menghapus akunmu sendiri di Pengaturan, atau meminta salinan datamu, kapan saja.</li>
         </Items>
       </Panel>
       <Contents />
 
       <Section title="Siapa pengelolanya">
-        <p>PACEY adalah aplikasi pelatih sepeda yang dikelola {OPERATOR}. Akun hanya dibuat oleh pengelola; tidak ada pendaftaran umum.</p>
+        <p>PACEY adalah aplikasi pelatih sepeda yang dikelola {OPERATOR}. Akun hanya bisa dibuat lewat tautan undangan dari pengelola; tidak ada pendaftaran umum. Pengelola melihat email, tanggal bergabung, dan status akunmu, dan bisa menonaktifkannya. Layar admin tidak menampilkan data latihan, kesehatan, atau obrolanmu.</p>
         <p>Kontak: <ContactLink /></p>
       </Section>
 
       <Section title="Data yang kami simpan">
         <Items>
-          <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, serta alamat IP dan jenis browser tiap sesi login.</li>
+          <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, alamat IP dan jenis browser tiap sesi login, serta versi kebijakan yang kamu setujui dan waktunya.</li>
           <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride yang kamu pilih, serta penilaian dan ulasannya.</li>
           <li><strong>Detak jantung:</strong> waktu per zona, rata-rata tiap menit, rata-rata dan tertinggi per ride, serta penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, rasa badan yang kamu pilih saat check-in, dan jenis sakitnya bila kamu menjawabnya.</li>
@@ -114,12 +114,13 @@ export function PrivacyPage() {
       </Section>
 
       <Section title="Berapa lama disimpan">
-        <p>Selama akunmu aktif. Hal yang coach ingat bisa kamu koreksi atau hapus sendiri di layar Coach; setelah itu, obrolan sebelumnya tidak lagi dikirim ke AI, tetapi tetap terlihat olehmu. Yang sudah diterima penyedia AI tidak bisa kami tarik kembali. Bila izin intervals.icu dicabut, pengambilan data berhenti, tetapi data yang sudah tersimpan tetap ada sampai kamu memintanya dihapus. Permintaan penghapusan diselesaikan paling lama 30 hari.</p>
+        <p>Selama akunmu ada, juga saat dinonaktifkan. Obrolan yang lebih lama dari 12 bulan diringkas oleh AI menjadi ingatan coach, lalu dihapus. Hal yang coach ingat bisa kamu koreksi atau hapus sendiri di layar Coach; setelah itu, obrolan sebelumnya tidak lagi dikirim ke AI, tetapi tetap terlihat olehmu. Yang sudah diterima penyedia AI tidak bisa kami tarik kembali. Bila koneksi intervals.icu diputus, pengambilan data berhenti, tetapi data yang sudah tersimpan tetap ada sampai akunmu dihapus. Setelah kamu menghapus akun, akunmu langsung tertutup dan semua datanya terhapus paling lama 30 hari; yang tersisa hanya catatan bahwa penghapusan itu pernah diminta dan selesai, serta hitungan pemakaian AI tanpa identitas.</p>
       </Section>
 
       <Section title="Hakmu">
-        <p>Minta melihat, memperbaiki, menyalin, atau menghapus datamu lewat <ContactLink /></p>
-        <p>Izin akses dapat dicabut kapan saja di pengaturan intervals.icu.</p>
+        <p>Hapus akun dan putuskan koneksi intervals.icu sendiri di Pengaturan. Menghapus akun juga menarik persetujuanmu.</p>
+        <p>Minta melihat, memperbaiki, atau menyalin datamu lewat <ContactLink /></p>
+        <p>Izin akses juga dapat dicabut di pengaturan intervals.icu.</p>
       </Section>
 
       <Section title="Keamanan dan cookie">
@@ -131,14 +132,14 @@ export function PrivacyPage() {
       </Section>
 
       <Section title="Perubahan">
-        <p>Tanggal di atas diperbarui tiap kali isi berubah. Perubahan penting diberitahukan sebelum berlaku.</p>
+        <p>Tanggal di atas diperbarui tiap kali isi berubah. Bila perubahannya penting, kamu diminta menyetujuinya lagi sebelum memakai PACEY.</p>
         <p>PACEY bukan bagian dari intervals.icu dan tidak didukung olehnya.</p>
       </Section>
 
       <div lang="en" className="mt-12 border-t border-rule">
         <Section title="English summary">
           <p>
-            PACEY is an invitation-only cycling coach run by {OPERATOR}. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
+            PACEY is an invitation-only cycling coach run by {OPERATOR}. You agree to this policy before any training data is stored. The operator sees your email, join date and account status and can deactivate your account; the admin screen shows no training, health or chat data. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
             your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
             you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, program pauses, your conversations with the coach, what it remembers about you, your ratings, and emergency symptoms you report. We store summaries (including average heart rate per minute of each ride), not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
           </p>
@@ -149,7 +150,7 @@ export function PrivacyPage() {
             location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about, sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
           </p>
           <p>
-            If you revoke access, we stop fetching data and keep what is stored until you ask us to delete it, which we complete within 30 days. PACEY is not a medical or emergency service
+            Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Settings, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
             and is not endorsed by intervals.icu. Contact: <ContactLink />
           </p>
         </Section>

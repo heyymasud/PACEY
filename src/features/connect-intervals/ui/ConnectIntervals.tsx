@@ -1,7 +1,7 @@
 "use client";
 
 import { Bike, KeyRound, UserPlus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Connection } from "@/entities/athlete";
 import { EXTERNAL_URLS } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
@@ -44,12 +44,20 @@ function ApiKeyForm({ onChanged }: { onChanged: () => Promise<unknown> }) {
   );
 }
 
-/** Panduan menghubungkan intervals.icu. OAuth bila sudah aktif; selama belum, API key pribadi (BR-DAT-01). */
+/** Panduan menghubungkan intervals.icu. Lewat OAuth; API key hanya untuk admin selama OAuth belum dipasang (BR-DAT-01). */
 export function ConnectIntervals({ connection, onChanged }: { connection: Connection; onChanged: () => Promise<unknown> }) {
-  if (connection.status === "terhubung") return <ConnectionStatus onChanged={onChanged} />;
+  /** null = belum diputus dari sini. */
+  const [isRevoked, setIsRevoked] = useState<boolean | null>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
+  // Tombol yang memutusnya ikut hilang: fokus pindah ke panduan ini.
+  useEffect(() => { if (isRevoked !== null && connection.status !== "terhubung") guideRef.current?.focus(); }, [isRevoked, connection.status]);
+  if (connection.status === "terhubung") return <ConnectionStatus onChanged={onChanged} onDisconnected={setIsRevoked} />;
+  const isAvailable = connection.oauthAvailable || connection.apiKeyAllowed;
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={guideRef} tabIndex={-1} className="flex flex-col gap-6 outline-none">
+      {isRevoked && <StatusBanner tone="info" title="Koneksi diputus">Data yang sudah ada tetap tersimpan.</StatusBanner>}
       {connection.status === "terputus" && <StatusBanner tone="perhatian" title="Koneksi terputus">Hubungkan lagi supaya ride baru masuk. Data lamamu tetap ada.</StatusBanner>}
+      {isRevoked === false && <StatusBanner tone="perhatian" title="Izin belum tercabut">Koneksi di PACEY sudah putus, tetapi izin di intervals.icu belum tercabut. Cabut sendiri di <External href={EXTERNAL_URLS.intervalsSettings}>pengaturan intervals.icu</External>.</StatusBanner>}
       <ol className="well rounded-control">
         <Step icon={UserPlus} title="Buat akun intervals.icu">
           Gratis. Lewati bila sudah punya. <External href={EXTERNAL_URLS.intervals}>Buka intervals.icu</External>
@@ -58,14 +66,14 @@ export function ConnectIntervals({ connection, onChanged }: { connection: Connec
           Di pengaturannya, hubungkan aplikasi jam atau bike computer-mu supaya ride terkirim otomatis. <External href={EXTERNAL_URLS.intervalsSettings}>Buka pengaturan</External>
         </Step>
         <Step icon={KeyRound} title="Izinkan PACEY membaca">
-          {connection.oauthAvailable ? "Kamu akan diminta menyetujui izin di halaman intervals.icu." : "Salin ID atlet dan API key dari bagian Developer Settings di halaman pengaturan itu, lalu tempel di bawah."}
+          {connection.oauthAvailable || !connection.apiKeyAllowed ? "Kamu akan diminta menyetujui izin di halaman intervals.icu." : "Salin ID atlet dan API key dari bagian Developer Settings di halaman pengaturan itu, lalu tempel di bawah."}
         </Step>
       </ol>
-      {connection.oauthAvailable ? (
+      {!isAvailable && <StatusBanner tone="info" title="Koneksi belum tersedia">Coba lagi nanti.</StatusBanner>}
+      {connection.oauthAvailable && (
         <a href={OAUTH_START_PATH} className="accent-fill flex min-h-14 items-center justify-center rounded-full px-6 py-2 text-center text-lg font-bold hover:underline">Hubungkan</a>
-      ) : (
-        <ApiKeyForm onChanged={onChanged} />
       )}
+      {!connection.oauthAvailable && connection.apiKeyAllowed && <ApiKeyForm onChanged={onChanged} />}
     </div>
   );
 }

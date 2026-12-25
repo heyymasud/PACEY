@@ -1,9 +1,12 @@
+export { accountDELETE, consentPOST } from "./account";
+export { adminInvitesPOST, adminUserPATCH, adminUsersGET } from "./admin";
 export { GET as authGET, POST as authPOST } from "./auth";
 export { chatMessagesGET, chatPOST } from "./chat";
 export { fuelItemsGET, fuelItemsPOST, fuelStockPUT, fuelSwapPOST, fuelVisibilityPUT } from "./fuel";
 export { GET as healthGET } from "./health";
-export { checkConnectionPOST, connectApiKeyPOST } from "./connection";
+export { checkConnectionPOST, connectApiKeyPOST, disconnectPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";
+export { inviteAcceptPOST, inviteGET } from "./invite";
 export { insightGET, insightRpePOST } from "./insight";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
 export { memoriesGET, memoryDELETE, memoryPATCH } from "./memory";

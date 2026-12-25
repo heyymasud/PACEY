@@ -1,7 +1,8 @@
 // Butuh DB termigrasi (tabel better-auth).
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { ROUTES } from "@/shared/config";
+import { POLICY_VERSION, ROUTES } from "@/shared/config";
+import { saveConsent } from "@server/account";
 import { auth } from "@server/auth";
 import { closeDb, withUser } from "@server/db";
 import { createTestUser, deleteTestUsers } from "@server/db/test-user";
@@ -39,6 +40,15 @@ test("DB gagal → form login tetap terbuka", async () => {
   expect(await visit("/masuk", VALID)).toBeNull();
 });
 
+test("FR-ONB-14: belum setuju kebijakan → /persetujuan dari semua layar; sesudahnya layar itu tertutup", async () => {
+  loginAs(userId);
+  expect(await visit("/hari-ini", VALID)).toBe(ROUTES.consent);
+  expect(await visit("/onboarding", VALID)).toBe(ROUTES.consent);
+  expect(await visit("/persetujuan", VALID)).toBeNull();
+  await saveConsent(userId, POLICY_VERSION);
+  expect(await visit("/persetujuan", VALID)).toBe(ROUTES.home);
+});
+
 test("onboarding belum selesai → semua layar aplikasi ke /onboarding, query ikut", async () => {
   loginAs(userId);
   expect(await visit("/masuk", VALID)).toBe(ROUTES.home);
@@ -52,4 +62,18 @@ test("onboarding selesai → layar aplikasi terbuka, /onboarding ke beranda", as
   await withUser(userId, (trx) => trx.updateTable("athlete").set({ onboarding_step: ONBOARDING_DONE }).execute());
   expect(await visit("/pengaturan", VALID)).toBeNull();
   expect(await visit("/onboarding", VALID)).toBe(ROUTES.home);
+});
+
+test("/admin hanya untuk admin", async () => {
+  loginAs(userId);
+  expect(await visit("/admin", VALID)).toBe(ROUTES.home);
+  await withUser(userId, (trx) => trx.updateTable("athlete").set({ role: "admin" }).execute());
+  expect(await visit("/admin", VALID)).toBeNull();
+});
+
+test("BR-ADM-05: akun nonaktif diperlakukan seperti belum login", async () => {
+  loginAs(userId);
+  await withUser(userId, (trx) => trx.updateTable("athlete").set({ status: "nonaktif" }).execute());
+  expect(await visit("/masuk", VALID)).toBeNull();
+  expect(await visit("/hari-ini", VALID)).toBe("/masuk?next=%2Fhari-ini");
 });

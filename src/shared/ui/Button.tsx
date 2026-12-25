@@ -10,6 +10,8 @@ const VARIANTS = {
   /** Satu per layar (DESIGN.md: Satu Aksi Utama). */
   utama: `${LIFT} accent-fill min-h-14 w-full px-[min(1.5rem,7.5vw)] py-2 text-lg font-bold`,
   biasa: `${LIFT} key min-h-12 px-[min(1.25rem,6.25vw)] py-2 text-base font-semibold aria-expanded:picked`,
+  /** Konfirmasi yang tidak bisa dibatalkan. */
+  bahaya: `${LIFT} alarm-block min-h-12 px-[min(1.25rem,6.25vw)] py-2 text-base font-bold`,
   teks: "not-disabled:hover:decoration-2 min-h-11 min-w-11 text-base font-medium underline underline-offset-4",
 } as const;
 

@@ -18,8 +18,8 @@ export async function apiFetch<T>(path: string, options: { method?: "GET" | "POS
     if (signal?.aborted) throw error;
     throw new ApiError(0, OFFLINE);
   }
-  if (response.status === 401) window.location.reload(); // proxy.ts mengarahkan ke /masuk?next=…
   const payload = await response.json().catch(() => null);
+  if (response.status === 401 || payload?.error?.code === "CONSENT_REQUIRED") window.location.reload(); // proxy.ts mengarahkan ke /masuk?next=… atau /persetujuan
   if (!response.ok) throw new ApiError(response.status, payload?.error?.message ?? OFFLINE, payload?.error?.fields);
   return payload as T;
 }

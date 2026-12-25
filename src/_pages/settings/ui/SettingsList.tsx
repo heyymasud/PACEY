@@ -6,34 +6,18 @@ import { type SaveResult, saveSection, type SectionData, useSettings } from "@/e
 import { ConnectIntervals } from "@/features/connect-intervals";
 import { DoctorClearance } from "@/features/doctor-clearance";
 import { DeviceForm, GoalsForm, ProfileForm, ScheduleForm } from "@/features/edit-athlete";
+import { DeleteAccount, SignOut } from "@/features/leave-account";
 import { PauseForm, ResumeButton } from "@/features/pause-program";
 import { disablePush } from "@/features/push-subscribe";
 import { THEME_LABELS, ThemeChoice, useTheme } from "@/features/switch-theme";
-import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
-import { useSubmit } from "@/shared/lib";
-import { Button, LINK_CLASS, LoadError, StaleNotice, StatusBanner } from "@/shared/ui";
+import { LINK_CLASS, LoadError, StaleNotice } from "@/shared/ui";
 import { CONNECTION_SUMMARY, deviceSummary, goalsSummary, pauseSummary, profileSummary, scheduleSummary } from "../lib/summaries";
 import { SettingsGroup, SettingsLink, SettingsRow } from "./SettingsRow";
 
 const NEXT_WEEK = "Tersimpan. Berlaku mulai program minggu depan; minggu ini tidak berubah."; // BR-PRG-13
 
 type RowId = keyof SectionData | "pause" | "connection" | "theme";
-
-function SignOut() {
-  const { pending, submit, message } = useSubmit(async () => {
-    await disablePush().catch(() => { /* tidak boleh menahan keluar */ });
-    const { error } = await authClient.signOut();
-    if (error) throw new Error("Belum bisa keluar. Periksa koneksi lalu coba lagi.");
-    window.location.replace(ROUTES.login); // dokumen baru: cache halaman akun ini tidak boleh terbawa ke akun berikutnya
-  });
-  return (
-    <>
-      {message && <StatusBanner tone="galat" title="Belum keluar">{message}</StatusBanner>}
-      <Button onClick={submit} pendingLabel={pending && "Keluar…"}>Keluar</Button>
-    </>
-  );
-}
 
 export function SettingsList() {
   const { settings, error, stale, refresh, retry } = useSettings();
@@ -95,12 +79,14 @@ export function SettingsList() {
         <SettingsGroup title="Aplikasi">
           <SettingsRow title="Koneksi intervals.icu" summary={CONNECTION_SUMMARY[settings.connection.status]} {...row("connection")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></SettingsRow>
           <SettingsRow title="Tampilan" summary={THEME_LABELS[theme]} {...row("theme")}><ThemeChoice /></SettingsRow>
+          {settings.isAdmin && <SettingsLink href={ROUTES.admin} title="Admin" summary="Undang teman dan atur akun" />}
           <p className="border-t border-rule px-5 py-4 text-base text-muted">PACEY berbahasa Indonesia dengan nada santai. Pilihan lain menyusul.</p>
         </SettingsGroup>
       </div>
       <div className="flex flex-col items-start gap-4">
-        <SignOut />
+        <SignOut beforeLeave={disablePush} />
         <Link href={ROUTES.privacy} className={`${LINK_CLASS} text-base text-muted`}>Kebijakan privasi</Link>
+        <DeleteAccount beforeLeave={disablePush} />
       </div>
     </div>
   );

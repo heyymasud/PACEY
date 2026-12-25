@@ -1,6 +1,11 @@
 export const ROUTES = {
   login: "/masuk",
   privacy: "/privasi",
+  /** Persetujuan kebijakan privasi, sebelum onboarding. */
+  consent: "/persetujuan",
+  /** Halaman satu undangan: pakai invitePath(). */
+  invite: "/undangan",
+  admin: "/admin",
   onboarding: "/onboarding",
   /** Tujuan setelah login, onboarding, OAuth, dan dari ikon PWA = halaman Hari ini. */
   home: "/hari-ini",
@@ -20,6 +25,9 @@ export const ROUTES = {
   componentGallery: "/komponen",
 } as const;
 
+/** Login setelah akun dihapus, supaya layarnya bisa memberi tahu. */
+export const DELETED_LOGIN_PATH = `${ROUTES.login}?akun=dihapus`;
+export const invitePath = (code: string) => `${ROUTES.invite}/${encodeURIComponent(code)}`;
 export const sessionPath = (sessionId: string) => `${ROUTES.session}/${encodeURIComponent(sessionId)}`;
 /** Stok fueling yang dibuka dari satu sesi, supaya tombol kembalinya ke sesi itu. */
 export const sessionStockPath = (sessionId: string) => `${ROUTES.fuelStock}?${new URLSearchParams({ sesi: sessionId })}`;

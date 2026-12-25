@@ -1,15 +1,16 @@
 "use client";
 
-import { AlertTriangle, Eye, EyeOff } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { safeNext } from "@/shared/lib";
-import { Button, TextField } from "@/shared/ui";
+import { Button, PasswordField, StatusBanner, TextField } from "@/shared/ui";
 
 const MESSAGES = {
   invalid: "Email atau kata sandi salah.",
+  inactive: "Akun ini tidak aktif. Hubungi orang yang mengundangmu.",
   tooMany: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
   network: "Tidak bisa terhubung. Periksa koneksi lalu coba lagi.",
   emailEmpty: "Isi email.",
@@ -20,12 +21,12 @@ type FieldErrors = { email?: string; password?: string };
 
 export function LoginForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"), ROUTES.home);
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"), ROUTES.home);
   const formRef = useRef<HTMLFormElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -59,7 +60,8 @@ export function LoginForm() {
       setPassword("");
       // 400 = format email ditolak server; 401 = kredensial salah.
       const invalid = authError.status === 400 || authError.status === 401;
-      setError(authError.status === 429 ? MESSAGES.tooMany : invalid ? MESSAGES.invalid : MESSAGES.network);
+      const isInactive = authError.code === "ACCOUNT_INACTIVE";
+      setError(authError.status === 429 ? MESSAGES.tooMany : isInactive ? MESSAGES.inactive : invalid ? MESSAGES.invalid : MESSAGES.network);
     } catch {
       setError(MESSAGES.network);
     }
@@ -68,6 +70,7 @@ export function LoginForm() {
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      {params.get("akun") === "dihapus" && <StatusBanner tone="info" title="Akunmu dihapus">Datamu selesai dihapus paling lama 30 hari.</StatusBanner>}
       <div>
         <TextField
           ref={emailRef}
@@ -82,26 +85,7 @@ export function LoginForm() {
           onChange={(e) => setEmail(e.target.value)}
           error={fieldErrors.email}
         />
-        <TextField
-          label="Kata sandi"
-          type={showPassword ? "text" : "password"}
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={fieldErrors.password}
-          trailing={
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-pressed={showPassword}
-              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              className="-mr-2 flex size-11 items-center justify-center text-muted hover:text-ink"
-            >
-              {showPassword ? <EyeOff aria-hidden size={22} /> : <Eye aria-hidden size={22} />}
-            </button>
-          }
-        />
+        <PasswordField autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={fieldErrors.password} />
       </div>
 
       <div aria-live="assertive">

@@ -9,10 +9,11 @@ export type Goals = { primary: Goal; secondary: Goal | null };
 export type Schedule = { days: { available: boolean; maxMinutes: number }[]; longRideWeekday: number | null; rideTime: string };
 export type ProfileBase = { birthYear: number; sex: Sex; weightKg: number; heightCm: number; bikes: Bike[]; vegetarian: boolean; allergies: string[]; foodRestrictions: string[] };
 export type Profile = ProfileBase & { wilayah: Wilayah };
-export type Connection = { status: "belum" | "terhubung" | "terputus"; oauthAvailable: boolean; deviceHint: string | null };
+export type Connection = { status: "belum" | "terhubung" | "terputus"; oauthAvailable: boolean; /** Hanya admin, selama OAuth belum dipasang. */ apiKeyAllowed: boolean; deviceHint: string | null };
 
 /** Jawaban GET /api/settings; bagian yang belum diisi = null. */
 export type Settings = {
+  isAdmin: boolean;
   onboardingStep: number;
   locked: "skrining" | "bendera_merah" | null;
   /** Tanggal mulai jeda; null = program berjalan. */

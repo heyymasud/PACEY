@@ -1,4 +1,6 @@
 // Pembungkus route handler (arsitektur § 8): sesi, cek Origin non-GET (CSRF § 10.1), format error seragam.
+import { POLICY_VERSION } from "@/shared/config";
+import { type Access, loadAccess } from "@server/account";
 import { auth } from "@server/auth";
 import { requireEnv } from "@server/db";
 import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsDeniedError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
@@ -40,18 +42,30 @@ function toErrorResponse(error: unknown): Response {
   return apiError(500, "INTERNAL", "Terjadi kesalahan. Coba lagi.");
 }
 
-/** Handler untuk pengguna yang sudah login. */
-export function withSession(handler: (userId: string, request: Request) => Promise<Response>) {
+/** Handler tanpa sesi: cek Origin dan format galat saja. */
+export function withErrors(handler: (request: Request) => Promise<Response>) {
   return async (request: Request): Promise<Response> => {
     try {
       if (request.method !== "GET" && request.headers.get("origin") !== new URL(requireEnv("BETTER_AUTH_URL")).origin) {
         return apiError(403, "BAD_ORIGIN", "Permintaan ditolak.");
       }
-      const session = await auth.api.getSession({ headers: request.headers });
-      if (!session) return apiError(401, "UNAUTHENTICATED", "Masuk dulu.");
-      return await handler(session.user.id, request);
+      return await handler(request);
     } catch (error) {
       return toErrorResponse(error);
     }
   };
+}
+
+type SessionOptions = { /** false = boleh sebelum kebijakan privasi disetujui. */ needsConsent?: boolean; needsAdmin?: boolean };
+
+/** Handler untuk pengguna yang sudah login, akunnya aktif, dan sudah menyetujui kebijakan privasi (FR-ONB-14, BR-ADM-05). */
+export function withSession(handler: (userId: string, request: Request, access: Access) => Promise<Response>, { needsConsent = true, needsAdmin = false }: SessionOptions = {}) {
+  return withErrors(async (request) => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    const access = session && (await loadAccess(session.user.id, POLICY_VERSION));
+    if (!session || !access?.isActive) return apiError(401, "UNAUTHENTICATED", "Masuk dulu.");
+    if (needsConsent && !access.hasConsent) return apiError(403, "CONSENT_REQUIRED", "Setujui kebijakan privasi dulu.");
+    if (needsAdmin && !access.isAdmin) return apiError(403, "FORBIDDEN", "Hanya untuk admin.");
+    return handler(session.user.id, request, access);
+  });
 }
