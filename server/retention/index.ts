@@ -1,6 +1,7 @@
 // retention.daily (arsitektur § 5): hapus akun yang diminta (BR-ADM-03) dan obrolan lebih dari 12 bulan setelah diringkas (BR-ADM-04).
 import { type GenerateJson, generateJson } from "../ai/client";
 import { summarizeChat } from "../ai/summary";
+import { readVoice } from "../ai/voice";
 import { getSystemDb, withUser } from "../db";
 import { logger } from "../logger";
 import { readForgetCutoff, saveMemory } from "../memory";
@@ -30,13 +31,14 @@ async function deleteAccount(userId: string, now: Date): Promise<void> {
 
 /** true = masih ada sisa. Gejala darurat dan obrolan sebelum ingatan dihapus tidak dikirim ke AI (BR-SAF-03, BR-CHT-05), tetapi ikut dihapus. */
 async function shrinkChat(userId: string, oldest: Date, now: Date, generate: GenerateJson): Promise<boolean> {
-  const { rows, cutoff } = await withUser(userId, async (trx) => ({
+  const { rows, cutoff, voice } = await withUser(userId, async (trx) => ({
+    voice: await readVoice(trx),
     rows: await trx.selectFrom("chat_message").select(["id", "role", "content", "kind", "created_at"]).where("created_at", "<", oldest).orderBy("id").limit(BATCH).execute(),
     cutoff: await readForgetCutoff(trx),
   }));
   if (rows.length === 0) return false;
   const usable = rows.filter(({ kind, created_at }) => kind !== "bendera_merah" && !(cutoff && created_at <= cutoff));
-  const items = usable.length === 0 ? [] : await summarizeChat(usable, { userId, generate, signal: AbortSignal.timeout(AI_TIMEOUT_MS) });
+  const items = usable.length === 0 ? [] : await summarizeChat(usable, { userId, language: voice.language, generate, signal: AbortSignal.timeout(AI_TIMEOUT_MS) });
   const terms = await loadRedFlagTerms();
   await withUser(userId, async (trx) => {
     for (const content of items) if (detectRedFlag(content, terms) === null) await saveMemory(trx, userId, { category: "ringkasan", content }, now, now);

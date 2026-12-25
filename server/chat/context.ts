@@ -7,6 +7,7 @@ import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
 import { loadFuelItemsIn, readSessionFueling } from "../fueling";
 import { buildInsightPrompt } from "../ai/insight-prompt";
+import { readVoice } from "../ai/voice";
 import { readInsightFacts } from "../insight/facts";
 import { readForgetCutoff, readMemories } from "../memory";
 import { mondayOf } from "../program/week";
@@ -14,7 +15,7 @@ import { listForbiddenWords } from "../rules/chat-guard";
 import { describeFueling } from "../rules/fueling-text";
 import { freshnessLabel, freshnessPct } from "../rules/freshness";
 import type { SessionKind } from "../rules/program";
-import { nameDay, nameSession } from "../rules/session-names";
+import { englishDay, indonesianDay, nameDay, nameSession } from "../rules/session-names";
 import { readAlert } from "../safety";
 import { ACTIVE_STATUSES } from "../session/status";
 import { addDays, localClock } from "../time";
@@ -93,7 +94,7 @@ async function readHistory(trx: Transaction<DB>, before: string) {
 /** Sesi yang harinya disebut di pesan; tanpa itu, sesi berikutnya. */
 function findAskedSession<T extends { date: string }>(message: string, open: T[], tomorrow: string): T | undefined {
   const text = message.toLowerCase().replace(/\bminggu (?:ini|depan|lalu)\b/g, "");
-  return open.find(({ date }) => text.includes(nameDay(date).toLowerCase()) || (date === tomorrow && /\bbesok\b/.test(text))) ?? open[0];
+  return open.find(({ date }) => [indonesianDay(date), englishDay(date)].some((day) => text.includes(day.toLowerCase())) || (date === tomorrow && /\b(?:besok|tomorrow)\b/.test(text))) ?? open[0];
 }
 
 export async function loadChatContext(userId: string, { message, messageId, rideId, now }: { message: string; messageId: string; rideId: string | null; now: Date }) {
@@ -128,7 +129,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
       makanan_boleh: items.filter(({ allowed }) => allowed).sort((a, b) => Number(b.inStock) - Number(a.inStock)).slice(0, MAX_FOODS).map(({ name }) => name),
     };
     return {
-      data, hasMedicalCondition: person.data.tubuh.ada_kondisi_medis === true, status: program.status, history: await readHistory(trx, messageId),
+      data, voice: await readVoice(trx), hasMedicalCondition: person.data.tubuh.ada_kondisi_medis === true, status: program.status, history: await readHistory(trx, messageId),
       sessions: open.map(({ id, date }) => ({ id, date })), nextMonday: addDays(mondayOf(today), 7), dates: calendar.map(({ tanggal }) => tanggal),
       forbiddenFoods: [...listForbiddenWords(person.avoid), ...items.filter(({ allowed }) => !allowed).map(({ name }) => name)],
       fueling: describeFueling(next && fueling ? { session: nameSession({ kind: next.kind as SessionKind, durationMin: next.duration_min }), day: nameDay(next.date), plan: fueling.plan } : null),

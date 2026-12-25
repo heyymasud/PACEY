@@ -40,6 +40,7 @@ const wellnessSchema = z.object({
 const streamSchema = z.object({ type: z.string(), data: z.array(z.number().nullable()).nullish() });
 const rideSettingsSchema = z.object({ hr_zones: z.array(z.number()).nullish(), max_hr: z.number().nullish() });
 const athleteSchema = z.object({ id: z.string() });
+const uploadSchema = z.object({ activities: z.array(z.object({ id: z.string() })).nullish() });
 
 export type IntervalsActivity = z.infer<typeof activitySchema>;
 export type IntervalsWellness = z.infer<typeof wellnessSchema>;
@@ -78,15 +79,17 @@ function parseActivity(raw: unknown): IntervalsActivity | null {
 export function createIntervalsClient(userId: string, auth: IntervalsAuth, options: { priority?: boolean } = {}) {
   const authorization = auth.method === "oauth" ? `Bearer ${auth.token}` : `Basic ${Buffer.from(`API_KEY:${auth.token}`).toString("base64")}`;
 
-  async function request<T>(path: string, schema: z.ZodType<T>, query: Record<string, string> = {}, update?: object): Promise<T> {
+  async function request<T>(path: string, schema: z.ZodType<T>, query: Record<string, string> = {}, body?: object): Promise<T> {
     const blocked = blockedUntil.get(userId) ?? 0;
     if (blocked > Date.now()) throw new IntervalsDeferredError(new Date(blocked), "masih dalam Retry-After");
     await reserveRequest(userId, options.priority ?? false);
     await waitForSlot();
     const search = new URLSearchParams(query).toString();
+    /** FormData = unggah file (POST; fetch menulis content-type-nya); objek lain = perubahan pengaturan. */
+    const isUpload = body instanceof FormData;
     const response = await fetch(`${BASE_URL}${path}${search && `?${search}`}`, {
-      headers: { authorization, "user-agent": USER_AGENT, accept: "application/json", ...(update && { "content-type": "application/json" }) },
-      ...(update && { method: "PUT", body: JSON.stringify(update) }),
+      headers: { authorization, "user-agent": USER_AGENT, accept: "application/json", ...(body && !isUpload && { "content-type": "application/json" }) },
+      ...(body && { method: isUpload ? "POST" : "PUT", body: isUpload ? body : JSON.stringify(body) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch((cause: unknown) => {
       throw new IntervalsUnavailableError(`intervals.icu tidak terjangkau untuk ${path}`, { cause });
@@ -136,6 +139,12 @@ export function createIntervalsClient(userId: string, auth: IntervalsAuth, optio
     async getRideHrZones(athleteId: string): Promise<{ zones: number[]; maxHr: number | null }> {
       const settings = await request(`/athlete/${encodeURIComponent(athleteId)}/sport-settings/Ride`, rideSettingsSchema);
       return { zones: settings.hr_zones ?? [], maxHr: settings.max_hr ?? null };
+    },
+    /** FR-DAT-07: 201 = baru, 200 = intervals.icu sudah punya ride ini (V-07, belum diuji pada akun nyata). `0` = pemilik token. */
+    async uploadActivity(file: Blob, fileName: string): Promise<string | null> {
+      const form = new FormData();
+      form.set("file", file, fileName);
+      return (await request("/athlete/0/activities", uploadSchema, {}, form)).activities?.[0]?.id ?? null;
     },
     /** Kolom lain (FTP, LTHR, zona power) tidak berubah bila tidak dikirim (V-06, diuji pada akun nyata 2026-12-24). */
     async updateRideHrZones(athleteId: string, { zones, maxHr }: { zones: number[]; maxHr: number }): Promise<void> {

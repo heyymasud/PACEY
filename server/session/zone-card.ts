@@ -1,4 +1,5 @@
 // Kartu usulan zona HR: dibuat setelah ride diproses, ditulis ke intervals.icu hanya setelah pengguna setuju (FR-DAT-06, AC-DAT-04; arsitektur § 3.3g).
+import { t } from "../i18n";
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { isOffroadWrist, isWristSensor } from "../assessment";
@@ -56,13 +57,13 @@ export async function writeZones(userId: string, rawPayload: unknown): Promise<H
       if (!isSameSettings(current, from)) return null;
       await client.updateRideHrZones(athleteId, to).catch((error: unknown) => {
         // 403 saat menulis = izin pengaturan tidak ada, bukan token dicabut: koneksi tidak diputus.
-        if (error instanceof IntervalsAuthError && error.status === 403) throw new IntervalsDeniedError("intervals.icu tidak mengizinkan PACEY mengubah zona. Ubah sendiri di intervals.icu.");
+        if (error instanceof IntervalsAuthError && error.status === 403) throw new IntervalsDeniedError(t("intervals.icu tidak mengizinkan PACEY mengubah zona. Ubah sendiri di intervals.icu."));
         throw error;
       });
       return to;
     });
   } catch (error) {
-    if (error instanceof IntervalsAuthError || error instanceof NotConnectedError) throw new IntervalsDeniedError("Koneksi intervals.icu terputus. Hubungkan lagi di Pengaturan.");
+    if (error instanceof IntervalsAuthError || error instanceof NotConnectedError) throw new IntervalsDeniedError(t("Koneksi intervals.icu terputus. Hubungkan lagi di Pengaturan."));
     throw error;
   }
 }

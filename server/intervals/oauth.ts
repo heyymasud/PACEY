@@ -9,7 +9,14 @@ const AUTHORIZE_URL = "https://intervals.icu/oauth/authorize";
 const TOKEN_URL = "https://intervals.icu/api/oauth/token";
 const REVOKE_URL = "https://intervals.icu/api/v1/disconnect-app";
 // WRITE sudah mencakup READ (V-01).
-const SCOPES = ["ACTIVITY:READ", "WELLNESS:READ", "SETTINGS:WRITE"];
+const UPLOAD_SCOPE = "ACTIVITY:WRITE";
+/** Yang wajib ada. Izin unggah boleh ditolak: ride tetap terbaca, hanya tidak bisa mengunggah (keputusan pemilik 2026-12-25). */
+const REQUIRED_SCOPES = ["ACTIVITY:READ", "WELLNESS:READ", "SETTINGS:WRITE"];
+const SCOPES = [...REQUIRED_SCOPES, UPLOAD_SCOPE];
+const isGranted = (granted: string[], scope: string) => granted.includes(scope) || granted.includes(scope.replace(":READ", ":WRITE"));
+
+/** API key pribadi berhak penuh; OAuth hanya bila izinnya diberikan (koneksi sebelum R1 belum punya). */
+export const canUpload = ({ method, scopes }: { method: string | null; scopes: string[] }): boolean => method !== "oauth" || scopes.includes(UPLOAD_SCOPE);
 const TIMEOUT_MS = 30_000;
 /** Pengguna menunggu jawabannya di layar. */
 const REVOKE_TIMEOUT_MS = 10_000;
@@ -42,7 +49,7 @@ export async function connectWithOAuthCode(userId: string, code: string): Promis
   const token = tokenSchema.parse(await response.json());
   const granted = token.scope?.split(/[\s,]+/);
   // Izin sebagian akan ditolak 403 di tengah impor, jadi ditolak di sini sebelum disimpan.
-  const missing = granted ? SCOPES.filter((scope) => !granted.includes(scope)) : [];
+  const missing = granted ? REQUIRED_SCOPES.filter((scope) => !isGranted(granted, scope)) : [];
   if (missing.length > 0) throw new Error(`Izin intervals.icu kurang: ${missing.join(", ")}`);
   await saveConnection(userId, { method: "oauth", token: token.access_token, athleteId: token.athlete.id, scopes: granted ?? [] });
 }

@@ -1,4 +1,6 @@
 // Rencana fueling deterministik (arsitektur § 3.3e; BR-FUE-01/03…07). Angka karbo hanya dari fuel_item, cairan dari config_value.
+import { type FuelLevel, TRAINED_ABOVE_MIN } from "./fueling-level";
+
 export const FUEL_KINDS = ["makanan", "minuman", "gel_bar"] as const;
 export type FuelItem = { id: string; name: string; kind: (typeof FUEL_KINDS)[number]; carbG: number; portionDesc: string; tags: string[]; own?: boolean };
 /** `avoid` = alergi + pantangan, teks bebas huruf kecil. */
@@ -17,6 +19,8 @@ export type CarbPlan = {
   carry: CarryItem[];
   /** Stok kosong atau tidak ada yang bisa dipakai: memakai daftar terkurasi (EC-FUE-01). */
   usesDefaults: boolean;
+  /** Level Terlatih berlaku untuk durasi ini; `tanpa_fruktosa` = batasnya tetap 60 g/jam karena tidak ada sumber fruktosa yang jelas. */
+  trained: "berlaku" | "tanpa_fruktosa" | null;
 };
 export type FuelPlan = {
   /** null = sesi pendek (cukup minum) atau kondisi medis. */
@@ -25,7 +29,7 @@ export type FuelPlan = {
   medical: boolean;
   drink: { sipEveryMin: [number, number]; mlPerHour: [number, number] | null; hot: boolean };
 };
-export type FuelInput = { durationMin: number; stock: FuelItem[]; curated: FuelItem[]; needs: FoodNeeds; medical: boolean; avgSpeedKmh: number | null; heatIndexC: number | null; fluid: FluidTable };
+export type FuelInput = { level: FuelLevel; durationMin: number; stock: FuelItem[]; curated: FuelItem[]; needs: FoodNeeds; medical: boolean; avgSpeedKmh: number | null; heatIndexC: number | null; fluid: FluidTable };
 
 const VEGETARIAN = "vegetarian";
 const SAFE_PREFIX = "aman:";
@@ -43,7 +47,10 @@ const KNOWN_TERMS = [VEGETARIAN, "halal", "kafein", "kacang", "gluten", "susu", 
 const DRINK_ONLY_BELOW_MIN = 60;
 const STANDARD_MAX_MIN = 120;
 const STANDARD_G_PER_H = 30;
+/** Juga batas serapan karbo selain fruktosa; di atasnya hanya dari campuran glukosa dan fruktosa. */
 const LONG_MAX_G_PER_H = 60;
+const TRAINED_MAX_G_PER_H = 90;
+const FRUCTOSE = "fruktosa";
 /** Jeda makan yang mudah diingat. */
 const STOP_EVERY_MIN = 30;
 const LONG_STOP_EVERY_MIN = 20;
@@ -104,15 +111,23 @@ function planStops(items: FuelItem[], { durationMin, totalG, gPerHour, isMaximum
   const every = isMaximum ? LONG_STOP_EVERY_MIN : STOP_EVERY_MIN;
   const count = Math.floor((durationMin - LAST_STOP_BEFORE_END_MIN) / every);
   const stops: CarbPlan["stops"] = [];
-  const grams: { minute: number; g: number }[] = [];
+  const grams: { minute: number; g: number; mixed: boolean }[] = [];
   let eaten = 0;
+  /** Sisa jatah di jam terakhir dan sejak berangkat, untuk item yang ikut dihitung `counts`. */
+  const roomFor = (minute: number, limit: number, counts: (stop: { mixed: boolean }) => boolean) => {
+    const counted = grams.filter(counts);
+    const sum = (rows: typeof grams) => rows.reduce((total, { g }) => total + g, 0);
+    return Math.min((limit * minute) / 60 - sum(counted), limit - sum(counted.filter((stop) => stop.minute > minute - 60)));
+  };
   for (let i = 0; i < count; i++) {
     const item = items[i % items.length];
     if (!item) break;
     const minute = (i + 1) * every;
     const goal = (totalG * (i + 1)) / count;
     // BR-FUE-01: batas per jam berlaku untuk jam mana pun, bukan rata-rata seluruh ride.
-    const room = Math.min((gPerHour * minute) / 60 - eaten, gPerHour - grams.filter((stop) => stop.minute > minute - 60).reduce((sum, { g }) => sum + g, 0));
+    const mixed = item.tags.includes(FRUCTOSE);
+    // BR-FUE-02: di atas 60 g/jam hanya sumber fruktosa yang boleh menambah.
+    const room = Math.min(roomFor(minute, gPerHour, () => true), mixed ? Infinity : roomFor(minute, LONG_MAX_G_PER_H, (stop) => !stop.mixed));
     const unit = unitOf(item);
     const unitG = unit * item.carbG;
     // Batas atas tidak boleh dilewati; target ±30 g/jam boleh dibulatkan ke porsi terdekat.
@@ -120,7 +135,7 @@ function planStops(items: FuelItem[], { durationMin, totalG, gPerHour, isMaximum
     if (units === 0) continue;
     const portions = units * unit;
     eaten += units * unitG;
-    grams.push({ minute, g: units * unitG });
+    grams.push({ minute, g: units * unitG, mixed });
     stops.push({ minute, km: avgSpeedKmh === null ? null : Math.round((avgSpeedKmh * minute) / 60), itemId: item.id, name: item.name, portionDesc: item.portionDesc, portions });
   }
   return { stops, plannedG: Math.round(eaten) };
@@ -137,14 +152,19 @@ function findAlternatives(item: FuelItem, candidates: FuelItem[], usedIds: strin
 export const pickDefaults = (curated: FuelItem[], needs: FoodNeeds): FuelItem[] => curated.filter(isUsable(needs)).slice(0, MAX_PLAN_ITEMS);
 export const hasUsable = (stock: FuelItem[], needs: FoodNeeds): boolean => stock.some(isUsable(needs));
 
-function planCarbs({ durationMin, stock, curated, needs, avgSpeedKmh }: FuelInput): CarbPlan {
+function planCarbs({ level, durationMin, stock, curated, needs, avgSpeedKmh }: FuelInput): CarbPlan {
   const isMaximum = durationMin > STANDARD_MAX_MIN;
-  const gPerHour = isMaximum ? LONG_MAX_G_PER_H : STANDARD_G_PER_H;
-  const totalG = Math.round((gPerHour * durationMin) / 60);
+  const isTrained = level === "terlatih" && durationMin > TRAINED_ABOVE_MIN;
   const usable = isUsable(needs);
   const own = stock.filter(usable);
   const defaults = curated.filter(usable);
-  const items = (own.length > 0 ? own : defaults).slice(0, MAX_PLAN_ITEMS);
+  const isMixed = ({ tags }: FuelItem) => tags.includes(FRUCTOSE);
+  const pool = own.length > 0 ? own : defaults;
+  // Terlatih: sumber fruktosa didahulukan, supaya tidak terpotong oleh batas jumlah item.
+  const items = (isTrained ? [...pool.filter(isMixed), ...pool.filter((item) => !isMixed(item))] : pool).slice(0, MAX_PLAN_ITEMS);
+  const trained = !isTrained ? null : items.some(isMixed) ? "berlaku" : "tanpa_fruktosa";
+  const gPerHour = trained === "berlaku" ? TRAINED_MAX_G_PER_H : isMaximum ? LONG_MAX_G_PER_H : STANDARD_G_PER_H;
+  const totalG = Math.round((gPerHour * durationMin) / 60);
   const { stops, plannedG } = planStops(items, { durationMin, totalG, gPerHour, isMaximum }, avgSpeedKmh);
   const used = items.filter(({ id }) => stops.some((stop) => stop.itemId === id));
   const usedIds = used.map(({ id }) => id);
@@ -154,7 +174,7 @@ function planCarbs({ durationMin, stock, curated, needs, avgSpeedKmh }: FuelInpu
     portions: stops.filter((stop) => stop.itemId === item.id).reduce((sum, stop) => sum + stop.portions, 0),
     alternatives: findAlternatives(item, candidates, usedIds),
   }));
-  return { gPerHour, isMaximum, totalG, plannedG, stops, carry, usesDefaults: own.length === 0 };
+  return { gPerHour, isMaximum, totalG, plannedG, stops, carry, usesDefaults: own.length === 0, trained };
 }
 
 export function planFueling(input: FuelInput): FuelPlan {

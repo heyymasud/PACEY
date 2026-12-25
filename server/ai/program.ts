@@ -1,8 +1,10 @@
 // AI menyusun minggu di dalam pagar mesin aturan (arsitektur § 2.3, § 3.4; BR-PRG-14, NFR-AIS-01).
 import { z } from "zod";
+import { t } from "../i18n";
 import { logger } from "../logger";
 import { type Constraints, estimateLoad, fallbackWeek, type Goal, type PlannedSession, SESSION_KINDS, SESSION_LIBRARY, validateWeek } from "../rules/program";
 import { AiInvalidOutputError, type GenerateJson } from "./client";
+import { describeStyle, type Voice } from "./voice";
 
 /** Semua yang dikirim ke LLM (NFR-PRV-02): tanpa nama, umur, berat, lokasi, atau data kesehatan. */
 export type ProgramFacts = {
@@ -32,7 +34,7 @@ const draftSchema = z.object({
 });
 type RawDraft = z.infer<typeof draftSchema>;
 
-export const PROGRAM_SYSTEM_PROMPT = `Kamu pelatih sepeda PACEY untuk pesepeda pemula di Indonesia. Susun sesi satu minggu di dalam batas yang diberikan, lalu jelaskan alasannya.
+export const buildProgramSystem = (voice: Voice) => `Kamu pelatih sepeda PACEY untuk pesepeda pemula di Indonesia. Susun sesi satu minggu di dalam batas yang diberikan, lalu jelaskan alasannya.
 
 Jenis sesi (kind):
 - istirahat: durationMin 0, blocks [].
@@ -52,7 +54,7 @@ Aturan wajib:
 - Durasi dalam kelipatan 5 menit.
 
 Gaya penjelasan:
-- Bahasa Indonesia santai, hangat, lugas, pakai "kamu". Tanpa jargon Inggris, tanpa istilah CTL/ATL/ramp.
+- ${describeStyle(voice)}. Tanpa istilah teknis yang sulit, tanpa istilah CTL/ATL/ramp.
 - "explanation" minggu: 2-3 kalimat, kenapa minggu ini disusun begini. "explanation" sesi: 1 kalimat manfaat sesi itu.
 - "review": 1-2 kalimat tentang minggu lalu bila datanya diberikan, tanpa menghakimi; selain itu null.
 - Jangan menyebut angka gizi atau kalori, jangan mendiagnosis, dan jangan menyarankan gowes dalam kondisi sangat lapar.
@@ -90,12 +92,12 @@ function toSessions(raw: RawDraft["sessions"], c: Constraints): ExplainedSession
   const given = raw.filter((s) => s.kind !== "istirahat" || s.weekday >= c.firstWeekday)
     .map((s) => ({ ...s, ...(s.kind === "istirahat" && { durationMin: 0, blocks: [] }), zoneTarget: SESSION_LIBRARY[s.kind].zone }));
   const missing = DAY_NAMES.flatMap((_, weekday) => (weekday < c.firstWeekday || given.some((s) => s.weekday === weekday) ? [] : [weekday]))
-    .map((weekday) => ({ weekday, kind: "istirahat" as const, durationMin: 0, zoneTarget: null, blocks: [], explanation: "Hari istirahat supaya badan menyerap latihan." }));
+    .map((weekday) => ({ weekday, kind: "istirahat" as const, durationMin: 0, zoneTarget: null, blocks: [], explanation: t("Hari istirahat supaya badan menyerap latihan.") }));
   return [...given, ...missing].sort((a, b) => a.weekday - b.weekday);
 }
 
 /** BR-FUE-03, BR-PRG-17: program tidak punya angka gizi, jadi angka gizi apa pun di teks adalah karangan. */
-const NUTRITION_NUMBER = /\d\s*(?:g|gr|gram|mg|kkal|kcal|kalori|kilokalori)\b/i;
+const NUTRITION_NUMBER = /\d\s*(?:g|gr|grams?|mg|milligrams?|kkal|kcal|kalori|kilokalori|calories?)\b/i;
 
 function findProblems({ explanation, review, sessions }: WeekDraft, c: Constraints): string[] {
   const problems = validateWeek(sessions, c).map((v) => (v.rule === "BR-PRG-03" ? `${v.message}: drafmu ${Math.ceil(sessions.reduce((sum, s) => sum + estimateLoad(s, c.loadPerHour), 0))}, batas ${Math.floor(c.maxLoad)}` : v.message));
@@ -105,16 +107,16 @@ function findProblems({ explanation, review, sessions }: WeekDraft, c: Constrain
   return problems;
 }
 
-export type DraftOptions = { userId: string | null; signal: AbortSignal; generate: GenerateJson };
+export type DraftOptions = { userId: string | null; voice: Voice; signal: AbortSignal; generate: GenerateJson };
 
 /** Draf AI yang lolos semua aturan, atau null setelah dua kali gagal (AC-PRG-03). AiUnavailableError diteruskan ke pemanggil. */
-export async function draftWeek(facts: ProgramFacts, c: Constraints, { userId, signal, generate }: DraftOptions): Promise<WeekDraft | null> {
+export async function draftWeek(facts: ProgramFacts, c: Constraints, { userId, voice, signal, generate }: DraftOptions): Promise<WeekDraft | null> {
   const base = buildProgramPrompt(facts, c);
   let feedback = "";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let problems: string[];
     try {
-      const raw = await generate({ task: "program", userId, system: PROGRAM_SYSTEM_PROMPT, user: base + feedback, schema: draftSchema, signal });
+      const raw = await generate({ task: "program", userId, system: buildProgramSystem(voice), user: base + feedback, schema: draftSchema, signal });
       const draft = { explanation: raw.explanation, review: facts.lastWeek && raw.review, sessions: toSessions(raw.sessions, c) };
       problems = findProblems(draft, c);
       if (problems.length === 0) return draft;

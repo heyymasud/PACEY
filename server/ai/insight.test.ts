@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { type InsightFacts, templateInsight } from "../rules/insight";
 import { AiInvalidOutputError, AiUnavailableError, type GenerateJson } from "./client";
+import { DEFAULT_VOICE } from "./voice";
 import { draftInsight } from "./insight";
 import type { InsightDraft } from "./insight-check";
 
@@ -21,7 +22,7 @@ const reply = (...answers: (InsightDraft | Error)[]): GenerateJson => async ({ u
   if (answer instanceof Error || !answer) throw answer ?? new Error("habis");
   return schema.parse(answer);
 };
-const run = (generate: GenerateJson) => draftInsight(FACTS, { userId: null, signal: AbortSignal.timeout(1000), generate });
+const run = (generate: GenerateJson) => draftInsight(FACTS, { userId: null, voice: DEFAULT_VOICE, signal: AbortSignal.timeout(1000), generate });
 
 test("ulang 1× dengan alasan, lalu menyerah; AI mati diteruskan", async () => {
   prompts.length = 0;

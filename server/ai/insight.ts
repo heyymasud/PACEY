@@ -4,7 +4,8 @@ import { logger } from "../logger";
 import { type InsightFacts, templateInsight } from "../rules/insight";
 import { AiInvalidOutputError, AiUnavailableError, type GenerateJson } from "./client";
 import { findInsightProblems, type InsightDraft, type InsightSections, SECTIONS } from "./insight-check";
-import { buildInsightPrompt, INSIGHT_SYSTEM_PROMPT } from "./insight-prompt";
+import { buildInsightPrompt, buildInsightSystem } from "./insight-prompt";
+import type { Voice } from "./voice";
 
 const MAX_ATTEMPTS = 2;
 const text = z.string().trim().min(1).max(400);
@@ -16,24 +17,24 @@ const draftSchema = z.object({
 });
 
 /** Desimal Indonesia: "21.3" → "21,3". */
-const toComma = (value: string) => value.replace(/(\d)\.(\d)/g, "$1,$2");
+const toComma = (value: string, { language }: Voice) => (language === "en" ? value : value.replace(/(\d)\.(\d)/g, "$1,$2"));
 
-export type InsightDraftOptions = { userId: string | null; signal: AbortSignal; generate: GenerateJson };
+export type InsightDraftOptions = { userId: string | null; voice: Voice; signal: AbortSignal; generate: GenerateJson };
 
 /**
  * Ulasan AI, atau null bila tidak ada satu bagian pun yang lolos. Diulang 1× bila ada bagian yang ditolak; yang tetap ditolak
  * diganti kalimat mesin aturan. AiUnavailableError diteruskan hanya bila belum ada bagian yang lolos.
  */
-export async function draftInsight(facts: InsightFacts, { userId, signal, generate }: InsightDraftOptions): Promise<InsightDraft | null> {
+export async function draftInsight(facts: InsightFacts, { userId, voice, signal, generate }: InsightDraftOptions): Promise<InsightDraft | null> {
   const base = buildInsightPrompt(facts);
   const accepted: Partial<InsightSections> = {};
   let feedback = "";
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let problems: string[];
     try {
-      const draft = await generate({ task: "insight", userId, system: INSIGHT_SYSTEM_PROMPT, user: base + feedback, schema: draftSchema, signal });
+      const draft = await generate({ task: "insight", userId, system: buildInsightSystem(voice), user: base + feedback, schema: draftSchema, signal });
       const found = findInsightProblems(draft, facts);
-      for (const section of SECTIONS) if (found[section].length === 0) accepted[section] = toComma(draft[section]);
+      for (const section of SECTIONS) if (found[section].length === 0) accepted[section] = toComma(draft[section], voice);
       problems = SECTIONS.flatMap((section) => found[section].map((problem) => `${section} ("${draft[section]}"): ${problem}`));
       if (problems.length === 0) break;
       logger.warn({ userId, attempt, problems: SECTIONS.flatMap((section) => found[section].map((problem) => `${section}: ${problem}`)) }, "draf insight AI ditolak");

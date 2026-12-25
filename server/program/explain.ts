@@ -1,4 +1,5 @@
 // Penjelasan tanpa AI (FR-PRG-04, NFR-REL-02): kalimat tetap dari fase, catatan pagar, dan jenis sesi.
+import { t } from "../i18n";
 import type { ProgramFacts, WeekDraft } from "../ai/program";
 import { type Constraints, fallbackWeek, type Phase, type SessionKind } from "../rules/program";
 
@@ -25,15 +26,15 @@ const SESSIONS: Record<SessionKind, string> = {
 };
 
 export function reviewWeek({ rides, minutes, plannedSessions }: NonNullable<ProgramFacts["lastWeek"]>): string {
-  if (rides === 0) return "Minggu lalu belum ada gowes yang tercatat. Tidak apa-apa, minggu ini mulai lagi pelan-pelan.";
-  return `Minggu lalu kamu gowes ${rides} kali, total ${minutes} menit, dari ${plannedSessions} sesi yang direncanakan.`;
+  if (rides === 0) return t("Minggu lalu belum ada gowes yang tercatat. Tidak apa-apa, minggu ini mulai lagi pelan-pelan.");
+  return t("Minggu lalu kamu gowes {rides} kali, total {minutes} menit, dari {plannedSessions} sesi yang direncanakan.", { rides, minutes, plannedSessions });
 }
 
 export function templateWeek(c: Constraints, lastWeek: ProgramFacts["lastWeek"]): WeekDraft {
-  const sessions = fallbackWeek(c).map((session) => ({ ...session, explanation: SESSIONS[session.kind] }));
+  const sessions = fallbackWeek(c).map((session) => ({ ...session, explanation: t(SESSIONS[session.kind]) }));
   const empty = c.notes.find((note) => note === "tanpa_hari" || note === "sisa_minggu_kosong");
   const hasRide = sessions.some(({ kind }) => kind !== "istirahat");
-  const explanation = empty ? NOTES[empty] : !hasRide ? NO_ROOM
-    : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter(Boolean).join(" ");
+  const explanation = empty ? t(NOTES[empty]) : !hasRide ? t(NO_ROOM)
+    : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter((part): part is string => Boolean(part)).map((part) => t(part)).join(" ");
   return { explanation, review: lastWeek && reviewWeek(lastWeek), sessions };
 }

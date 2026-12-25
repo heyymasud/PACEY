@@ -1,8 +1,10 @@
 // Maksud pesan yang tidak boleh bergantung pada model gratis: bertanya, hari tujuan, dan hari yang tidak bisa (BR-CHT-02, FR-CHT-03). Fungsi murni.
 // ponytail: daftar kata per anak kalimat, bukan pemahaman bahasa. Kalimat tanpa tanda baca bisa salah baca, dan "besok" di pesan lama dihitung dari hari ini;
 // salah baca biasanya hanya membuat coach bertanya, tetapi susunan baru masih bisa lolos ("Jumat bisa hujan"). Kartunya selalu menampilkan harinya dan menunggu persetujuan pengguna.
+import { currentLanguage } from "../i18n";
 import { addDays } from "../time";
-import { nameDay } from "./session-names";
+import { toIndonesian } from "./english-wish";
+import { indonesianDay } from "./session-names";
 
 const NOT = "(?:nggak|ngga|enggak|gak|ga|gk|tdk|tak|tidak|bukan)";
 /** "Nggak bisa tidur" atau "nggak bisa ditukar" bukan halangan gowes. */
@@ -21,12 +23,12 @@ const MONTHS = "(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)\\w*";
 const ANY_DAY = `(?:(?:${Object.values(DAY_WORDS).join("|")})(?:nya)?\\b|(?:besok|bsk|lusa|hari ini)\\b|(?:tanggal|tgl) \\d{1,2}|\\d{1,2} ${MONTHS})`;
 
 /** "Minggu ini" = pekan ini, kecuali "hari minggu ini"; "Jumat besok" = Jumat. */
-const tidy = (text: string) => text.toLowerCase().replace(new RegExp(`\\b(?:${NOT} (?:apa[- ]?apa|apa2|papa)|gapapa|gpp)\\b`, "g"), "boleh").replace(/jum['’]at/g, "jumat").replace(/(?<!hari )\bminggu (?:ini|depan|lalu)\b/g, "").replace(new RegExp(`\\b(${Object.values(DAY_WORDS).join("|")}) besok\\b`, "g"), "$1");
+const tidy = (message: string) => (currentLanguage() === "en" ? toIndonesian(message) : message.toLowerCase()).replace(new RegExp(`\\b(?:${NOT} (?:apa[- ]?apa|apa2|papa)|gapapa|gpp)\\b`, "g"), "boleh").replace(/jum['’]at/g, "jumat").replace(/(?<!hari )\bminggu (?:ini|depan|lalu)\b/g, "").replace(new RegExp(`\\b(${Object.values(DAY_WORDS).join("|")}) besok\\b`, "g"), "$1");
 
 export function mentions(text: string, date: string, today: string): boolean {
   const day = Number(date.slice(8));
   const relative = [...(date === today ? ["hari ini"] : []), ...(date === addDays(today, 1) ? ["besok", "bsk"] : []), ...(date === addDays(today, 2) ? ["lusa"] : [])];
-  const words = [`(?:${DAY_WORDS[nameDay(date)]})(?:nya)?`, ...relative].join("|");
+  const words = [`(?:${DAY_WORDS[indonesianDay(date)]})(?:nya)?`, ...relative].join("|");
   return new RegExp(`\\b(?:${words})\\b|\\b(?:tanggal|tgl|ke) ${day}\\b(?! menit)|\\b${day} ${MONTHS}`).test(tidy(text));
 }
 

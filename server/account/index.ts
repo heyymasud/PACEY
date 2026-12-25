@@ -3,18 +3,20 @@ import { getOwnerPool, withUser } from "../db";
 import { disconnect } from "../intervals/disconnect";
 import { ONBOARDING_DONE } from "../profile/onboarding";
 
-export type Access = { isActive: boolean; isAdmin: boolean; hasConsent: boolean; onboardingDone: boolean };
+export type Access = { isActive: boolean; isAdmin: boolean; hasConsent: boolean; onboardingDone: boolean; language: "id" | "en" };
 
 /** Dibaca di setiap halaman dan API: akun yang dinonaktifkan tertutup walau sesinya masih ada. */
 export async function loadAccess(userId: string, policyVersion: string): Promise<Access> {
-  const row = await withUser(userId, (trx) => trx.selectFrom("athlete").select(["status", "role", "onboarding_step"])
+  const row = await withUser(userId, (trx) => trx.selectFrom("athlete").select(["status", "role", "onboarding_step", "language"])
     .select((eb) => eb.exists(eb.selectFrom("privacy_consent").select("id").where("policy_version", "=", policyVersion)).as("consented")).executeTakeFirst());
-  return { isActive: row?.status === "aktif", isAdmin: row?.role === "admin", hasConsent: Boolean(row?.consented), onboardingDone: row !== undefined && row.onboarding_step >= ONBOARDING_DONE };
+  return { isActive: row?.status === "aktif", isAdmin: row?.role === "admin", hasConsent: Boolean(row?.consented), onboardingDone: row !== undefined && row.onboarding_step >= ONBOARDING_DONE, language: row?.language === "en" ? "en" : "id" };
 }
 
-export async function isActive(userId: string): Promise<boolean> {
-  return (await withUser(userId, (trx) => trx.selectFrom("athlete").select("status").executeTakeFirst()))?.status === "aktif";
+export async function loadStatus(userId: string): Promise<Pick<Access, "isActive" | "language">> {
+  const row = await withUser(userId, (trx) => trx.selectFrom("athlete").select(["status", "language"]).executeTakeFirst());
+  return { isActive: row?.status === "aktif", language: row?.language === "en" ? "en" : "id" };
 }
+export const isActive = async (userId: string): Promise<boolean> => (await loadStatus(userId)).isActive;
 
 export async function saveConsent(userId: string, policyVersion: string): Promise<void> {
   await withUser(userId, (trx) => trx.insertInto("privacy_consent").values({ user_id: userId, policy_version: policyVersion }).onConflict((oc) => oc.doNothing()).execute());

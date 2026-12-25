@@ -1,9 +1,11 @@
 // Job insight.write: AI menulis ulasan ride; gagal → kalimat bawaan tetap tampil dan dicoba lagi (arsitektur § 5; NFR-REL-02, FR-INS-01).
+import { t } from "../i18n";
 import type { PgBoss } from "pg-boss";
 import { AiUnavailableError, generateJson, getModel, type GenerateJson } from "../ai/client";
 import { draftInsight } from "../ai/insight";
 import type { InsightDraft } from "../ai/insight-check";
 import { buildInsightPrompt } from "../ai/insight-prompt";
+import { readVoice, type Voice } from "../ai/voice";
 import { getNumberConfig } from "../config";
 import { lockAthlete, withUser } from "../db";
 import { enqueueForUser, JOBS } from "../jobs";
@@ -35,12 +37,13 @@ export async function enqueuePendingInsights(boss: PgBoss, userId: string): Prom
 
 const readPending = (userId: string, activityId: string) => withUser(userId, async (trx) => {
   const row = await trx.selectFrom("insight").select("status").where("activity_id", "=", activityId).executeTakeFirst();
-  return row?.status === "pending" ? (await readInsightFacts(trx, activityId))?.facts ?? null : null;
+  const facts = row?.status === "pending" ? (await readInsightFacts(trx, activityId))?.facts : null;
+  return facts ? { facts, voice: await readVoice(trx) } : null;
 });
 
-async function draft(userId: string, facts: InsightFacts, generate: GenerateJson): Promise<InsightDraft | null> {
+async function draft(userId: string, { facts, voice }: { facts: InsightFacts; voice: Voice }, generate: GenerateJson): Promise<InsightDraft | null> {
   try {
-    return await draftInsight(facts, { userId, signal: AbortSignal.timeout(AI_TIMEOUT_MS), generate });
+    return await draftInsight(facts, { userId, voice, signal: AbortSignal.timeout(AI_TIMEOUT_MS), generate });
   } catch (error) {
     if (!(error instanceof AiUnavailableError)) throw error;
     logger.warn({ userId, reason: error.message }, "AI insight tidak tersedia, memakai cadangan");
@@ -62,11 +65,11 @@ async function saveDraft(userId: string, activityId: string, written: InsightDra
 
 async function write(userId: string, activityId: string, generate: GenerateJson): Promise<"selesai" | "gagal"> {
   for (let i = 0; i < MAX_REWRITES; i++) {
-    const facts = await readPending(userId, activityId);
-    if (!facts) return "selesai"; // sudah ditulis, atau ride-nya dihapus
-    const written = await draft(userId, facts, generate);
+    const pending = await readPending(userId, activityId);
+    if (!pending) return "selesai"; // sudah ditulis, atau ride-nya dihapus
+    const written = await draft(userId, pending, generate);
     if (!written) return "gagal";
-    if (await saveDraft(userId, activityId, written, facts)) return "selesai";
+    if (await saveDraft(userId, activityId, written, pending.facts)) return "selesai";
   }
   return "gagal";
 }
@@ -80,7 +83,7 @@ async function notifyOnce(userId: string, activityId: string, now: Date): Promis
     const url = insightUrl(activityId);
     const sent = await trx.selectFrom("notification").select("id").where("kind", "=", INSIGHT_NOTIFICATION).where("url", "=", url).executeTakeFirst();
     if (!ride || sent) return;
-    await trx.insertInto("notification").values({ user_id: userId, kind: INSIGHT_NOTIFICATION, title: "Ulasan ride-mu siap", body: "Lihat hasilnya dan satu hal yang bisa diperbaiki.", url }).execute();
+    await trx.insertInto("notification").values({ user_id: userId, kind: INSIGHT_NOTIFICATION, title: t("Ulasan ride-mu siap"), body: t("Lihat hasilnya dan satu hal yang bisa diperbaiki."), url }).execute();
   });
 }
 

@@ -1,4 +1,5 @@
 // Mode jeda (FR-PRG-09, BR-PRG-08): sesi dibatalkan, minggu program tidak maju, lalu lanjut dengan beban diturunkan.
+import { t } from "../i18n";
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { lockAthlete, withUser } from "../db";
@@ -19,7 +20,7 @@ export type PauseReason = z.infer<typeof pauseSchema>["reason"];
 /** Tap ulang tidak membuat jeda kedua. */
 export async function applyPause(trx: Transaction<DB>, userId: string, reason: PauseReason, now: Date): Promise<void> {
   const { locked_reason } = await trx.selectFrom("athlete").select("locked_reason").forUpdate().executeTakeFirstOrThrow();
-  if (locked_reason !== null) throw new SessionStateError("Program sedang dikunci, jadi tidak perlu dijeda.");
+  if (locked_reason !== null) throw new SessionStateError(t("Program sedang dikunci, jadi tidak perlu dijeda."));
   if (await trx.selectFrom("pause").select("id").where("ended_at", "is", null).executeTakeFirst()) return;
   const { date } = await readLocalClock(trx, now);
   await trx.insertInto("pause").values({ user_id: userId, reason, started_at: now }).execute();

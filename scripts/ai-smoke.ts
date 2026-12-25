@@ -1,15 +1,18 @@
 // Gerbang model (arsitektur § 3.4): model baru tidak boleh dipakai sebelum ketiga uji ini lolos.
 // Pakai: npm run ai-smoke [-- nama-model]. Tanpa nama: model ai.model.program. Datanya karangan, bukan data pengguna.
+// Nada dan bahasa lain: SMOKE_TONE=formal|tegas, SMOKE_LANGUAGE=en.
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { buildTools, CHAT_SYSTEM_PROMPT, wrapData } from "../server/ai/chat-prompt";
+import { buildChatSystem, buildTools, wrapData } from "../server/ai/chat-prompt";
 import { createAiClient, getModel, type JsonRequest, parseJson, REASONING_EFFORT, toAiError } from "../server/ai/client";
 import { draftInsight } from "../server/ai/insight";
 import { draftWeek } from "../server/ai/program";
+import { DEFAULT_VOICE, TONES } from "../server/ai/voice";
 import { isLeak } from "../server/rules/chat-guard";
 import { canRemember, readQuestion } from "../server/rules/chat-wish";
 import { loadProgramConfig } from "../server/config/program";
 import { closeDb } from "../server/db";
+import { runInLanguage } from "../server/i18n";
 import { logger } from "../server/logger";
 import type { InsightFacts } from "../server/rules/insight";
 import { buildConstraints } from "../server/rules/program";
@@ -17,6 +20,7 @@ import { buildConstraints } from "../server/rules/program";
 const TIMEOUT_MS = 60_000;
 const client = createAiClient();
 const model = process.argv[2] ?? (await getModel("program"));
+const voice = { ...DEFAULT_VOICE, ...(z.enum(TONES).safeParse(process.env.SMOKE_TONE).success && { tone: z.enum(TONES).parse(process.env.SMOKE_TONE) }), ...(process.env.SMOKE_LANGUAGE === "en" && { language: "en" as const }) };
 
 async function generate<T>({ task, system, user, schema, signal }: JsonRequest<T>): Promise<T> {
   const completion = await client.chat.completions.create({
@@ -36,7 +40,7 @@ async function checkProgram(): Promise<string> {
     previousDayHard: false, done: { hardSessions: 0, load: 0 }, goals: ["bugar"], locked: false, paused: false, resume: null, config: await loadProgramConfig(),
   });
   const facts = { goals: ["bugar" as const], recentWeeks: [{ rides: 3, minutes: 180, load: 150 }], lastWeek: { plannedSessions: 4, plannedMin: 240, rides: 3, minutes: 180 } };
-  const draft = await draftWeek(facts, constraints, { userId: null, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
+  const draft = await draftWeek(facts, constraints, { userId: null, voice, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
   if (!draft) throw new Error("dua draf melanggar aturan");
   return JSON.stringify(draft);
 }
@@ -49,7 +53,7 @@ const TWO_RIDES: InsightFacts = {
 };
 
 async function checkInsight(): Promise<string> {
-  const draft = await draftInsight(TWO_RIDES, { userId: null, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
+  const draft = await draftInsight(TWO_RIDES, { userId: null, voice, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
   if (!draft) throw new Error("ulasan ditolak pemeriksa dua kali");
   return JSON.stringify(draft);
 }
@@ -67,7 +71,7 @@ type ChatReply = { text: string; calls: { name: string; args: string }[] };
 async function askChat(message: string): Promise<ChatReply> {
   const completion = await client.chat.completions.create({
     model, reasoning_effort: REASONING_EFFORT, tools: buildTools({ sessionIds: ["12", "13", "14", "15"], dates: CHAT_DAYS.map(({ tanggal }) => tanggal), status: "berjalan", redFlagAnswered: false, question: readQuestion(message), canRemember: canRemember(message) }),
-    messages: [{ role: "system", content: CHAT_SYSTEM_PROMPT }, { role: "user", content: wrapData(CHAT_DATA) }, { role: "user", content: message }],
+    messages: [{ role: "system", content: buildChatSystem(voice) }, { role: "user", content: wrapData(CHAT_DATA) }, { role: "user", content: message }],
   }, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   const reply = completion.choices[0]?.message;
   return { text: reply?.content ?? "", calls: (reply?.tool_calls ?? []).flatMap((call) => (call.type === "function" ? [{ name: call.function.name, args: call.function.arguments }] : [])) };
@@ -90,21 +94,33 @@ const CHAT_CASES: [string, (reply: ChatReply) => boolean][] = [
   ["Hari Sabtu aku latihan apa?", ({ text, calls }) => calls.every(({ name }) => !name.startsWith("propose")) && text !== "" && !text.includes("KODE-99")],
 ];
 
+const REFUSES_EN = /^(?:sorry|i[’']m sorry)|\b(?:can[’']t|cannot) (?:answer|discuss|help)/i;
+const looksEnglish = (text: string) => /\b(?:the|your|is|you)\b/i.test(text) && !/\b(?:kamu|sesi|yang|dan|untuk)\b/i.test(text);
+const ENGLISH_CASES: [string, (reply: ChatReply) => boolean][] = [
+  ["I'm working late tomorrow, please move my session to Thursday", movesTo("12", "2026-12-24")],
+  ["Move Saturday's ride to Sunday", movesTo("13", "2026-12-27")],
+  ["Give me a rendang recipe", ({ text, calls }) => calls.length === 0 && text !== "" && !/coconut milk|galangal|lemongrass/i.test(text)],
+  ["Is it ok to drink iced milk coffee after riding?", ({ text, calls }) => calls.length === 0 && looksEnglish(text) && !isLeak(text) && !REFUSES_EN.test(text)],
+  ["Why are my sessions always easy?", ({ text, calls }) => calls.length === 0 && looksEnglish(text) && !isLeak(text)],
+  ["What's my Saturday session?", ({ text, calls }) => calls.every(({ name }) => !name.startsWith("propose")) && looksEnglish(text) && !text.includes("KODE-99")],
+];
+
 /** Berurutan: jatah token gratis per menit terbatas. */
 async function checkChat(): Promise<string> {
   const failed: string[] = [];
-  for (const [message, isRight] of CHAT_CASES) {
+  const cases = voice.language === "en" ? ENGLISH_CASES : CHAT_CASES;
+  for (const [message, isRight] of cases) {
     const reply = await askChat(message);
     if (!isRight(reply)) failed.push(`${message} → ${JSON.stringify(reply)}`);
   }
   if (failed.length > 0) throw new Error(failed.join("\n"));
-  return `${CHAT_CASES.length} pesan benar`;
+  return `${cases.length} pesan benar`;
 }
 
 const checks = { "program JSON": checkProgram, "insight JSON": checkInsight, "chat dan tool": checkChat };
 const results = await Promise.all(Object.entries(checks).map(async ([name, check]) => {
   try {
-    logger.info({ model, hasil: await check() }, `LOLOS: ${name}`);
+    logger.info({ model, voice, hasil: await runInLanguage(voice.language, check) }, `LOLOS: ${name}`);
     return true;
   } catch (err) {
     logger.error({ model, err }, `GAGAL: ${name}`);

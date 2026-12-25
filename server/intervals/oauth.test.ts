@@ -22,7 +22,7 @@ afterAll(async () => {
 
 test("URL izin memuat state, redirect URI, dan scope dipisah koma", () => {
   const url = new URL(authorizeUrl("acak"));
-  expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: "42", redirect_uri: "https://uji.local/api/oauth/intervals/callback", scope: "ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE", state: "acak" });
+  expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: "42", redirect_uri: "https://uji.local/api/oauth/intervals/callback", scope: "ACTIVITY:READ,WELLNESS:READ,SETTINGS:WRITE,ACTIVITY:WRITE", state: "acak" });
 });
 
 test("kode ditukar menjadi token dan koneksi oauth tersimpan", async () => {

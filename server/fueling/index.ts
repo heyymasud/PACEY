@@ -1,9 +1,12 @@
 // Stok fueling, pantangan, dan rencana fueling sesi (FR-FUE-01…09; arsitektur § 3.3e, § 8.6). Aturannya di server/rules/fueling.ts.
 import type { Selectable, Transaction } from "kysely";
+import { t } from "../i18n";
 import { z } from "zod";
 import { getConfig } from "../config";
 import { lockAthlete, withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
+import { readFuelLevel, resetFuelLevel } from "../session/fueling-card";
+import { readMedical } from "./medical";
 import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling";
 
 const SPEED_RIDES = 5;
@@ -26,11 +29,6 @@ async function readNeeds(trx: Transaction<DB>): Promise<FoodNeeds> {
 /** Hanya pantangan yang benar-benar dikonfirmasi: yang ditambahkan di tab lain harus dicek lagi. */
 const confirmedTerms = async (trx: Transaction<DB>, checkedFor: string[]) => needTerms(await readNeeds(trx)).filter((term) => checkedFor.includes(term));
 
-/** Skrining terbaru yang menentukan (BR-FUE-06). */
-async function readMedical(trx: Transaction<DB>): Promise<boolean> {
-  const screening = await trx.selectFrom("screening").select("has_medical_condition").orderBy("id", "desc").limit(1).executeTakeFirst();
-  return screening?.has_medical_condition ?? false;
-}
 
 async function readItems(trx: Transaction<DB>) {
   const rows = await trx.selectFrom("fuel_item").selectAll().orderBy("id").execute();
@@ -50,14 +48,20 @@ export async function loadFuelItemsIn(trx: Transaction<DB>) {
 export async function loadFuelItems(userId: string) {
   return withUser(userId, async (trx) => {
     const needs = await readNeeds(trx);
-    return { items: await loadFuelItemsIn(trx), needs: needTerms(needs), freeText: freeTextTerms(needs), medical: await readMedical(trx) };
+    return { items: await loadFuelItemsIn(trx), needs: needTerms(needs), freeText: freeTextTerms(needs), medical: await readMedical(trx), level: await readFuelLevel(trx) };
   });
 }
+
+/** Naik ke Terlatih hanya lewat kartu usulan; turunnya bebas kapan saja (FR-FUE-06). */
+export const setStandardLevel = (userId: string, now = new Date()): Promise<void> => withUser(userId, async (trx) => {
+  await lockAthlete(trx);
+  await resetFuelLevel(trx, now);
+});
 
 export const fuelItemSchema = z.object({
   name: z.string().trim().min(1, "Isi nama item.").max(60, "Maksimal 60 huruf."),
   kind: z.enum(FUEL_KINDS, "Pilih kelompoknya."),
-  carbGPerPortion: z.number("Isi gram karbo dari label.").positive("Karbo harus lebih dari 0 gram.").max(MAX_CARB_G, `Maksimal ${MAX_CARB_G} gram per porsi.`),
+  carbGPerPortion: z.number("Isi gram karbo dari label.").positive("Karbo harus lebih dari 0 gram.").max(MAX_CARB_G, { error: () => t("Maksimal {max} gram per porsi.", { max: MAX_CARB_G }) }),
   portionDesc: z.string().trim().min(1, "Isi ukuran porsinya.").max(60, "Maksimal 60 huruf."),
   /** Pantangan yang labelnya sudah dicek pengguna, persis seperti yang tampil di formulirnya. */
   checkedFor: z.array(z.string().max(60)).max(MAX_TERMS),
@@ -130,7 +134,7 @@ async function readSpeedKmh(trx: Transaction<DB>, kind: string): Promise<number 
 export async function readRideFueling(trx: Transaction<DB>, durationMin: number) {
   const needs = await readNeeds(trx);
   const curated = (await readItems(trx)).items.filter(({ own }) => !own);
-  const plan = planFueling({ durationMin, needs, fluid: await readFluidTable(), curated, stock: [], medical: await readMedical(trx), avgSpeedKmh: null, heatIndexC: null });
+  const plan = planFueling({ level: await readFuelLevel(trx), durationMin, needs, fluid: await readFluidTable(), curated, stock: [], medical: await readMedical(trx), avgSpeedKmh: null, heatIndexC: null });
   return {
     medical: plan.medical,
     carbs: plan.carbs && { gPerHour: plan.carbs.gPerHour, isMaximum: plan.carbs.isMaximum, totalG: plan.carbs.totalG },
@@ -150,7 +154,7 @@ export async function readSessionFueling(trx: Transaction<DB>, { kind, durationM
   const { items, stock } = await readItems(trx);
   const curated = items.filter(({ own }) => !own);
   const plan = planFueling({
-    durationMin, needs, fluid, curated, stock, medical: await readMedical(trx),
+    level: await readFuelLevel(trx), durationMin, needs, fluid, curated, stock, medical: await readMedical(trx),
     avgSpeedKmh: await readSpeedKmh(trx, kind), heatIndexC,
   });
   return { plan, preRide: suggestPreRide(startMin, curated, needs) };

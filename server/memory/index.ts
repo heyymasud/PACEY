@@ -1,4 +1,5 @@
 // Ingatan coach: disimpan otomatis dari chat, bisa dilihat, dikoreksi, dan dihapus (FR-CHT-04/05, BR-CHT-05).
+import { t } from "../i18n";
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { lockAthlete, withUser } from "../db";
@@ -51,7 +52,7 @@ async function changeMemory(userId: string, id: string, values: { content: strin
 /** Gejala darurat tidak disimpan sebagai ingatan, karena ingatan dikirim ke AI (BR-SAF-03). Tidak mengunci program: isinya bisa kejadian lama. */
 export async function correctMemory(userId: string, id: string, content: string, now = new Date()): Promise<void> {
   if (detectRedFlag(content, await loadRedFlagTerms()) !== null) {
-    throw new SessionStateError("Ini terdengar seperti gejala darurat, jadi tidak disimpan. Kalau kamu merasakannya, berhenti gowes dan telepon 112 atau 119, lalu buka Coach dan pilih Lapor gejala darurat.");
+    throw new SessionStateError(t("Ini terdengar seperti gejala darurat, jadi tidak disimpan. Kalau kamu merasakannya, berhenti gowes dan telepon 112 atau 119, lalu buka Coach dan pilih Lapor gejala darurat."));
   }
   await changeMemory(userId, id, { content, updated_at: now });
 }

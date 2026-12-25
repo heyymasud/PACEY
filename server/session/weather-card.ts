@@ -1,4 +1,5 @@
 // Usulan cuaca: dibuat dari prakiraan, program baru berubah setelah pengguna setuju (BR-WEA-01…03, BR-PRG-14; arsitektur § 3.3f).
+import { t } from "../i18n";
 import { sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { getNumberConfig } from "../config";
@@ -98,7 +99,7 @@ export async function syncWeatherCard(trx: Transaction<DB>, userId: string, sess
 
 const expireWeatherCards = (trx: Transaction<DB>, sessionId: string) => trx.updateTable("action_card").set({ status: "expired" }).where("kind", "=", "cuaca").where("status", "=", "pending").where(sql`payload->>'sessionId'`, "=", sessionId).execute();
 
-const relativeDay = (date: string, today: string) => (date === today ? "hari ini" : date === addDays(today, 1) ? "besok" : "hari itu");
+const relativeDay = (date: string, today: string) => t(date === today ? "hari ini" : date === addDays(today, 1) ? "besok" : "hari itu");
 
 /** Jam gowesnya (atau jam yang diusulkan) hari ini sudah lewat. */
 const isTooLate = ({ from, to }: Payload, clock: LocalClock) => from.date === clock.date && parseTimeOfDay(to.type === "jam" ? to.rideTime : from.rideTime) <= clock.minutes;
@@ -134,6 +135,6 @@ export async function acceptWeatherCard(trx: Transaction<DB>, payload: Payload, 
     await applyMove(trx, context, to.date, now);
     return sessionId;
   }
-  const next = to.type === "istirahat" ? rest("Cuaca tidak aman untuk gowes. Istirahat, tidak dihitung terlewat.") : { ...to, zoneTarget: SESSION_LIBRARY[to.kind as SessionKind].zone, explanation: "Dipersingkat karena cuaca. Intinya tetap sama." };
+  const next = to.type === "istirahat" ? rest(t("Cuaca tidak aman untuk gowes. Istirahat, tidak dihitung terlewat.")) : { ...to, zoneTarget: SESSION_LIBRARY[to.kind as SessionKind].zone, explanation: t("Dipersingkat karena cuaca. Intinya tetap sama.") };
   return replaceSession(trx, sessionId, next, { changedBy: "pengguna", cause: WEATHER_CAUSE, now });
 }

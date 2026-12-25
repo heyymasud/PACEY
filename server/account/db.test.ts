@@ -53,7 +53,7 @@ afterAll(async () => {
 test("FR-ADM-01: undangan membuat akun yang langsung bisa masuk, kosong, dan belum setuju privasi", async () => {
   const { userId, email } = await invited();
   expect((await signIn(email)).user.id).toBe(userId);
-  expect(await loadAccess(userId, "v1")).toEqual({ isActive: true, isAdmin: false, hasConsent: false, onboardingDone: false });
+  expect(await loadAccess(userId, "v1")).toEqual({ isActive: true, isAdmin: false, hasConsent: false, onboardingDone: false, language: "id" });
 });
 
 test("EC-ADM-01: tautan yang sudah dipakai ditolak, juga setelah akunnya terhapus", async () => {

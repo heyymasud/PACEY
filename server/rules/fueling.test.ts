@@ -12,7 +12,7 @@ const CURATED = [pisang, gula, madu, dodol, singkong, kacang];
 const NO_NEEDS: FoodNeeds = { vegetarian: false, avoid: [] };
 const FLUID: FuelInput["fluid"] = { sip_every_min: [15, 20], ml_per_h: [400, 800], hot_heat_index_c: 32 };
 
-const plan = (values: Partial<FuelInput>) => planFueling({ durationMin: 90, stock: [], curated: CURATED, needs: NO_NEEDS, medical: false, avgSpeedKmh: 18, heatIndexC: null, fluid: FLUID, ...values });
+const plan = (values: Partial<FuelInput>) => planFueling({ level: "standar", durationMin: 90, stock: [], curated: CURATED, needs: NO_NEEDS, medical: false, avgSpeedKmh: 18, heatIndexC: null, fluid: FLUID, ...values });
 
 test("AC-FUE-04: sesi 45 menit hanya minum", () => {
   expect(plan({ durationMin: 45, stock: [pisang] })).toEqual({ carbs: null, medical: false, drink: { sipEveryMin: [15, 20], mlPerHour: [400, 800], hot: false } });
@@ -23,6 +23,28 @@ test("AC-FUE-01: sesi 90 menit ±30 g/jam dari stok, per menit dan km", () => {
   expect(carbs).toMatchObject({ gPerHour: 30, isMaximum: false, totalG: 45, plannedG: 48, usesDefaults: false });
   expect(carbs?.stops).toMatchObject([{ minute: 30, km: 9, name: "Pisang ambon", portions: 2 }, { minute: 60, km: 18, portions: 2 }]);
   expect(carbs?.carry).toMatchObject([{ itemId: "1", portions: 4 }]);
+});
+
+test("BR-FUE-02: Terlatih menaikkan batas hanya di atas 150 menit dan hanya dengan sumber fruktosa", () => {
+  const madu90 = { ...madu, tags: [...madu.tags, "fruktosa"] };
+  const gel = item("9", "Gel", 30, ["saat_ride"], "gel_bar");
+  const trained = (values: Partial<FuelInput>) => plan({ level: "terlatih", ...values }).carbs;
+  expect(plan({ durationMin: 200, stock: [madu90, gel] }).carbs).toMatchObject({ gPerHour: 60, trained: null });
+  expect(trained({ durationMin: 150, stock: [madu90, gel] })).toMatchObject({ gPerHour: 60, trained: null });
+  expect(trained({ durationMin: 90, stock: [madu90] })).toMatchObject({ gPerHour: 30, trained: null });
+  expect(trained({ durationMin: 200, stock: [gel] })).toMatchObject({ gPerHour: 60, trained: "tanpa_fruktosa" });
+  expect(trained({ durationMin: 200, stock: [gel, dodol, item("8", "Bar", 20, ["saat_ride"]), madu90] })).toMatchObject({ gPerHour: 90, trained: "berlaku" });
+  expect(plan({ level: "terlatih", durationMin: 200, medical: true, stock: [madu90] }).carbs).toBeNull();
+  for (const stock of [[madu90], [madu90, gel], [gel, madu90, dodol], [gel, dodol]]) {
+    for (let durationMin = 155; durationMin <= 300; durationMin += 5) {
+      const stops = trained({ durationMin, stock })?.stops ?? [];
+      const gramsIn = (end: number, ids: string[]) => stops.filter(({ minute, itemId }) => minute > end - 60 && minute <= end && ids.includes(itemId)).reduce((sum, { itemId, portions }) => sum + portions * (stock.find(({ id }) => id === itemId)?.carbG ?? 0), 0);
+      for (const { minute } of stops) {
+        expect(gramsIn(minute, stock.map(({ id }) => id))).toBeLessThanOrEqual(90);
+        expect(gramsIn(minute, stock.filter(({ tags }) => !tags.includes("fruktosa")).map(({ id }) => id))).toBeLessThanOrEqual(60);
+      }
+    }
+  }
 });
 
 test("BR-FUE-01: batas level inklusif", () => {

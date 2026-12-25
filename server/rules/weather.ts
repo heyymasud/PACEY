@@ -1,4 +1,5 @@
 // Cuaca jam gowes → masalah → satu usulan (BR-WEA-01/02; arsitektur § 3.3f). Fungsi murni.
+import { t } from "../i18n";
 import { STEP_MIN } from "./program-constraints";
 import { type Block, SESSION_LIBRARY, type SessionKind } from "./program";
 import { formatTimeOfDay } from "../time";
@@ -50,7 +51,7 @@ export function readRideWeather(slots: Slot[], hours: AqiHour[], startMs: number
   const air = hours.filter(({ at }) => overlaps(at, HOUR_MS)).map(({ aqi }) => aqi);
   return {
     tempC: Math.round(hottest.tempC), heatIndexC: Math.round(heatIndexC(hottest.tempC, hottest.humidity)), windKmh: Math.round(Math.max(...during.map(({ windKmh }) => windKmh))),
-    rain: wettest.rain, desc: wettest.desc, aqi: air.length > 0 ? Math.round(Math.max(...air)) : null,
+    rain: wettest.rain, desc: t(wettest.desc), aqi: air.length > 0 ? Math.round(Math.max(...air)) : null,
   };
 }
 
@@ -122,7 +123,7 @@ export function proposeForWeather({ session, startMin, weather, times, days, thr
 const HEADLINES: Record<Problem, string> = {
   petir: "Petir", hujan_lebat: "Hujan", panas_bahaya: "Panas berbahaya", udara_buruk: "Udara sangat tidak sehat", panas: "Panas", udara_sedang: "Udara tidak sehat", hujan_ringan: "Hujan ringan",
 };
-export const headline = (problem: Problem, when: string) => `${HEADLINES[problem]} di jam gowes ${when}`;
+export const headline = (problem: Problem, when: string) => t("{problem} di jam gowes {when}", { problem: t(HEADLINES[problem]), when });
 
 const REASONS: Record<WeatherChange["type"], string> = {
   jam: "Di jam ini prakiraannya lebih aman.",
@@ -130,7 +131,7 @@ const REASONS: Record<WeatherChange["type"], string> = {
   singkat: "Sesi yang lebih singkat mengurangi waktumu di cuaca seperti ini.",
   istirahat: "Tidak ada jam yang aman di hari itu, dan tidak ada hari kosong yang prakiraannya aman. Istirahat tidak dihitung terlewat.",
 };
-export const explainChange = ({ type }: WeatherChange) => REASONS[type];
+export const explainChange = ({ type }: WeatherChange) => t(REASONS[type]);
 
 const TIPS: Record<Exclude<Problem, "hujan_lebat">, string> = {
   hujan_ringan: "Hujan ringan: nyalakan lampu, rem lebih awal, dan hindari garis cat jalan yang licin.",
@@ -144,5 +145,5 @@ const TIPS: Record<Exclude<Problem, "hujan_lebat">, string> = {
 /** Problem urut dari yang paling gawat. Kelompok lebat juga berisi "Hujan Sedang", jadi sarannya memakai kata BMKG sendiri. */
 export function tipFor([worst]: Problem[], desc: string): string | null {
   if (!worst) return null;
-  return worst === "hujan_lebat" ? `${desc.charAt(0).toUpperCase()}${desc.slice(1).toLowerCase()}: tunda sampai reda.` : TIPS[worst];
+  return worst === "hujan_lebat" ? t("{desc}: tunda sampai reda.", { desc: `${desc.charAt(0).toUpperCase()}${desc.slice(1).toLowerCase()}` }) : t(TIPS[worst]);
 }

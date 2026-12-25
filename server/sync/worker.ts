@@ -1,6 +1,6 @@
 // Pendaftaran handler job di proses worker.
 import type { PgBoss } from "pg-boss";
-import { isActive } from "../account";
+import { loadStatus } from "../account";
 import { addHrChart, processActivity } from "../activities";
 import { checkInactivity, reevaluateSafety, runEvening, runMorning } from "../daily";
 import { IntervalsAuthError, IntervalsDeferredError, NotConnectedError } from "../intervals/errors";
@@ -9,6 +9,7 @@ import { enqueuePendingInsights, writeInsight } from "../insight/write";
 import { logger } from "../logger";
 import { runWeeklyPlan } from "../program";
 import { sendPending } from "../push";
+import { runInLanguage } from "../i18n";
 import { fetchWellness, type WellnessReason } from "../wellness";
 import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
 
@@ -63,9 +64,10 @@ async function pushNotifications(userId: string): Promise<void> {
 export async function runUserJob(boss: PgBoss, job: JobName, data: UserJobData, handler = HANDLERS[job]): Promise<void> {
   const { userId, slot } = data;
   // Job yang sudah mengantre saat akunnya dinonaktifkan atau dihapus (BR-ADM-05).
-  if (!(await isActive(userId))) return void logger.info({ job, userId }, "job dilewati: akun tidak aktif");
+  const { isActive, language } = await loadStatus(userId);
+  if (!isActive) return void logger.info({ job, userId }, "job dilewati: akun tidak aktif");
   try {
-    await handler(boss, data);
+    await runInLanguage(language, () => handler(boss, data));
   } catch (error) {
     if (error instanceof IntervalsDeferredError) {
       logger.warn({ job, userId, retryAt: error.retryAt, reason: error.message }, "job ditunda");

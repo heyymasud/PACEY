@@ -1,4 +1,5 @@
 // Ride → sesi program → label kepatuhan (arsitektur § 2.2, § 6.3; BR-PRG-15, FR-DAT-09). Aturannya di server/rules/compliance.ts.
+import { t } from "../i18n";
 import type { Transaction } from "kysely";
 import { getNumberConfig } from "../config";
 import type { DB } from "../db/types";
@@ -83,7 +84,7 @@ async function cancelMakeup(trx: Transaction<DB>, sessionId: string, now: Date):
   await expireSessionCards(trx, makeup.id);
   const restored = await trx.updateTable("session").set({ status: "terjadwal", updated_at: now }).where("program_week_id", "=", makeup.program_week_id).where("date", "=", asDate(makeup.date)).where("category", "=", "istirahat").where("status", "=", "diganti").executeTakeFirst();
   // Pindahannya sempat digeser pengguna: harinya tidak punya istirahat asli, jadi dibuatkan supaya minggunya tetap utuh.
-  if (Number(restored.numUpdatedRows) === 0) await replaceSession(trx, makeup.id, rest("Ride yang sempat terlewat ternyata sudah masuk, jadi sesi pindahan ini tidak perlu."), { changedBy: "sistem", now });
+  if (Number(restored.numUpdatedRows) === 0) await replaceSession(trx, makeup.id, rest(t("Ride yang sempat terlewat ternyata sudah masuk, jadi sesi pindahan ini tidak perlu.")), { changedBy: "sistem", now });
 }
 
 /** Nilai ulang satu sesi dari semua ride-nya, dan ulasan ride-ride itu ditulis ulang karena faktanya berubah. Tanpa ride lagi (dihapus atau bukan sepeda) → penilaian dicabut dan sesinya kembali terbuka. */

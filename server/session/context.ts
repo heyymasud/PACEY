@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { Transaction } from "kysely";
 import { getNumberConfig } from "../config";
 import { asDate, dateText } from "../db/dates";
@@ -47,11 +48,11 @@ export const oldestValidCard = async (now: Date) => new Date(now.getTime() - (aw
 /** Kunci baris atlet: geser, ganti, dan penyusunan ulang tidak berjalan bersamaan. */
 export async function lockForChange(trx: Transaction<DB>): Promise<void> {
   const { locked_reason } = await trx.selectFrom("athlete").select("locked_reason").forUpdate().executeTakeFirstOrThrow();
-  if (locked_reason !== null) throw new SessionStateError("Program sedang dikunci, jadi sesinya belum bisa diubah."); // BR-PRG-12
+  if (locked_reason !== null) throw new SessionStateError(t("Program sedang dikunci, jadi sesinya belum bisa diubah.")); // BR-PRG-12
 }
 
 export function assertChangeable(context: SessionContext): void {
-  if (!isChangeable(context)) throw new SessionStateError("Sesi ini sudah lewat atau selesai, jadi tidak bisa diubah.");
+  if (!isChangeable(context)) throw new SessionStateError(t("Sesi ini sudah lewat atau selesai, jadi tidak bisa diubah."));
 }
 
 /** Hari lain yang tersisa di minggu yang sama dan sesi yang akan bertukar tempat (BR-PRG-07). */

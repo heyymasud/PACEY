@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { buildConstraints, type ProgramInput, validateWeek } from "../rules/program";
 import { AiInvalidOutputError, AiUnavailableError, type GenerateJson } from "./client";
+import { DEFAULT_VOICE } from "./voice";
 import { buildProgramPrompt, draftWeek, type ProgramFacts } from "./program";
 
 const input: ProgramInput = {
@@ -27,7 +28,7 @@ function fakeAi(...answers: unknown[]) {
     if (answer instanceof Error) throw answer;
     return schema.parse(answer);
   };
-  return { prompts, run: () => draftWeek(facts, c, { userId: null, signal: AbortSignal.timeout(1000), generate }) };
+  return { prompts, run: () => draftWeek(facts, c, { userId: null, voice: DEFAULT_VOICE, signal: AbortSignal.timeout(1000), generate }) };
 }
 
 test("draf yang lolos dipakai; hari yang tidak disebut menjadi istirahat, zona dari pustaka", async () => {

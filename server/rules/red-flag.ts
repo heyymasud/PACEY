@@ -13,16 +13,18 @@ const WINDOW = 5;
 const MIN_FUZZY_LENGTH = 5;
 const NOT = "tidak";
 const ALIASES: Record<string, string> = Object.fromEntries([
-  [NOT, "nggak ngga enggak engga gak ga gk g tdk tak ndak nda kagak kaga bukan bkn tanpa belum blm no not without"],
+  [NOT, "nggak ngga enggak engga gak ga gk g tdk tak ndak nda kagak kaga bukan bkn tanpa belum blm no not without never don dont doesn doesnt didn didnt isn isnt wasn wasnt haven havent hasn hasnt"],
   ["sakit", "skt skit sakt sakid atit"], ["nyeri", "nyri nyer"], ["dada", "dda dadda dad"], ["napas", "nafas npas nfas"], ["bernapas", "bernafas"], ["pingsan", "pinsan"],
   ["kliyengan", "keleyengan kleyengan"], ["berdebar", "deg2an"], ["mau", "mo"], ["bisa", "bs bsa"],
 ].flatMap(([to = "", from = ""]) => from.split(" ").map((word) => [word, to])));
 /** Dua kata yang biasa ditulis menyatu. */
 const JOINED: [RegExp, string][] = [[/\bg(?:a|k|ak|e)?b(?:i?sa|s)\b/g, "tidak bisa"], [/\b(sakit|nyeri|sesak)dada/g, "$1 dada"]];
 /** Kata biasa yang hanya beda satu huruf dari istilah gejala. */
-const REAL_WORDS = ["sejak", "megah", "lambung", "lumbung", "kuning", "sabar", "sandar", "genap", "barat", "sudah", "kurang", "gelas", "gelar", "beras", "panah", "sesat", "sesuk", "sesaat", "sesal", "semak", "serak", "berdebat", "pinggan", "sakti"];
+const REAL_WORDS = ["sejak", "megah", "lambung", "lumbung", "kuning", "sabar", "sandar", "genap", "barat", "sudah", "kurang", "gelas", "gelar", "beras", "panah", "sesat", "sesuk", "sesaat", "sesal", "semak", "serak", "berdebat", "pinggan", "sakti",
+  "cheat", "chess", "chests", "heat", "hear", "heard", "grasping", "breath", "racing"];
 /** Kata di antara negasi dan gejalanya: "nggak ada rasa nyeri". */
-const FILLERS = ["ada", "merasa", "merasakan", "ngerasa", "ngerasain", "terasa", "rasa", "lagi", "sampai", "pernah", "yang", "kok"];
+const FILLERS = ["ada", "merasa", "merasakan", "ngerasa", "ngerasain", "terasa", "rasa", "lagi", "sampai", "pernah", "yang", "kok",
+  "t", "have", "had", "any", "a", "the", "my", "in", "feel", "feeling", "felt", "really", "actually", "been", "ever"];
 const SUFFIX = /(?:ku|nya|mu)$/;
 
 /** Satu huruf hilang, lebih, salah, atau tertukar; huruf pertama harus benar. */

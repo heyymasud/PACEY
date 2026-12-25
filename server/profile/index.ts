@@ -2,7 +2,7 @@
 import { sql, type Transaction, type Updateable } from "kysely";
 import { withUser } from "../db";
 import type { DB, Profile } from "../db/types";
-import { canUseApiKey, isOAuthConfigured } from "../intervals/oauth";
+import { canUpload, canUseApiKey, isOAuthConfigured } from "../intervals/oauth";
 import { hasForecast } from "../weather/bmkg";
 import { findWilayah, resolveForecastWilayah, type Wilayah } from "../wilayah";
 import { deviceSchema, goalsSchema, languageSchema, profileSchema, scheduleSchema, toneSchema } from "./schema";
@@ -101,7 +101,7 @@ export async function loadSettings(userId: string) {
     const days = await trx.selectFrom("schedule_day").select(["available", "max_minutes"]).orderBy("weekday").execute();
     const device = await trx.selectFrom("device").select(["hr_sensor", "device_name"]).executeTakeFirst();
     const goal = await trx.selectFrom("goal").select(["primary_goal", "secondary_goal"]).executeTakeFirst();
-    const connection = await trx.selectFrom("connection").select("status").executeTakeFirst();
+    const connection = await trx.selectFrom("connection").select(["status", "method", "scopes"]).executeTakeFirst();
     const lastActivity = await trx.selectFrom("activity").select("device_name").where("device_name", "is not", null).orderBy("start_at", "desc").limit(1).executeTakeFirst();
     const pause = await trx.selectFrom("pause").select(sql<string>`(started_at at time zone (select timezone from athlete where user_id = pause.user_id))::date::text`.as("since")).where("ended_at", "is", null).executeTakeFirst();
     const screening = await trx.selectFrom("screening").select(["result", "doctor_cleared_at"]).orderBy("id", "desc").limit(1).executeTakeFirst();
@@ -113,7 +113,7 @@ export async function loadSettings(userId: string) {
       pausedSince: pause?.since ?? null,
       language: athlete.language,
       tone: athlete.tone,
-      connection: { status: connection?.status ?? "belum", oauthAvailable: isOAuthConfigured(), apiKeyAllowed: canUseApiKey(athlete.role === "admin"), deviceHint: lastActivity?.device_name ?? null },
+      connection: { status: connection?.status ?? "belum", canUpload: connection?.status === "terhubung" && canUpload(connection), oauthAvailable: isOAuthConfigured(), apiKeyAllowed: canUseApiKey(athlete.role === "admin"), deviceHint: lastActivity?.device_name ?? null },
       device: device ? { hrSensor: device.hr_sensor, deviceName: device.device_name } : null,
       profile: profile?.birth_year && profile.adm4_code ? {
         birthYear: profile.birth_year, sex: profile.sex, weightKg: Number(profile.weight_kg), heightCm: Number(profile.height_cm),

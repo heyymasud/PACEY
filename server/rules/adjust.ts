@@ -1,4 +1,5 @@
 // Penyesuaian harian program (BR-PRG-05, BR-PRG-06, BR-SAF-01/02/05; arsitektur § 3.3d). Fungsi murni.
+import { t } from "../i18n";
 import { SESSION_LIBRARY } from "./program";
 import type { SafetyEvaluation } from "./safety";
 import { checkPlacement, easy, isHard, type PlacedSession, type Replacement, rest, shorten } from "./session-change";
@@ -6,11 +7,11 @@ import { checkPlacement, easy, isHard, type PlacedSession, type Replacement, res
 type Sized = Pick<PlacedSession, "kind" | "durationMin">;
 
 function safetyReason({ signals, action }: SafetyEvaluation): string {
-  if (signals.includes("sakit")) return "Kamu sedang sakit. Istirahat dulu sampai dua hari bebas gejala. Sesi ini tidak perlu dikejar.";
-  if (action === "istirahat") return "Badanmu memberi tanda lelah yang kuat. Istirahat dulu. Sesi ini tidak perlu dikejar.";
-  if (signals.includes("mulai_ringan")) return "Kamu baru pulih dari sakit, jadi mulai lagi dengan ringan.";
-  if (signals.includes("pilek")) return "Selama pilek, cukup sesi santai.";
-  return "Badanmu memberi tanda lelah, jadi sesi ini diringankan.";
+  if (signals.includes("sakit")) return t("Kamu sedang sakit. Istirahat dulu sampai dua hari bebas gejala. Sesi ini tidak perlu dikejar.");
+  if (action === "istirahat") return t("Badanmu memberi tanda lelah yang kuat. Istirahat dulu. Sesi ini tidak perlu dikejar.");
+  if (signals.includes("mulai_ringan")) return t("Kamu baru pulih dari sakit, jadi mulai lagi dengan ringan.");
+  if (signals.includes("pilek")) return t("Selama pilek, cukup sesi santai.");
+  return t("Badanmu memberi tanda lelah, jadi sesi ini diringankan.");
 }
 
 /** Sesi hari ini setelah peringatan; null = tidak perlu diubah. Berat → santai berdurasi sama, santai → dipersingkat (keputusan pemilik 2026-12-23). */
@@ -55,5 +56,5 @@ export function isHardFreeRide({ load, zone3PlusMin }: { load: number | null; zo
 
 export function easeAfterHardRide(session: Sized): Replacement {
   const { min, max } = SESSION_LIBRARY.endurance;
-  return easy("endurance", Math.min(max, Math.max(min, session.durationMin)), "Ride bebasmu sudah berat, jadi sesi berat ini diganti santai supaya badan sempat pulih.");
+  return easy("endurance", Math.min(max, Math.max(min, session.durationMin)), t("Ride bebasmu sudah berat, jadi sesi berat ini diganti santai supaya badan sempat pulih."));
 }

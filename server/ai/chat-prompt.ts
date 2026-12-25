@@ -5,8 +5,9 @@ import { MEMORY_CATEGORIES, memoryContentSchema } from "../memory";
 import { REPLACE_REASONS } from "../rules/session-change";
 import type { Question } from "../rules/chat-wish";
 import { FUELING_MARK } from "../rules/chat-guard";
+import { describeStyle, type Voice } from "./voice";
 
-export const CHAT_SYSTEM_PROMPT = `Kamu "Coach" di PACEY, pelatih sepeda untuk pesepeda pemula di Indonesia. Jawab pesan terakhir pengguna berdasarkan DATA.
+export const buildChatSystem = (voice: Voice) => `Kamu "Coach" di PACEY, pelatih sepeda untuk pesepeda pemula di Indonesia. Jawab pesan terakhir pengguna berdasarkan DATA.
 
 Cakupan: sepeda, latihan, nutrisi olahraga, dan pemulihan. Pertanyaan tentang makanan atau minuman apa pun di sekitar ride, termasuk produk bermerek, kopi, dan minuman berenergi, masuk cakupan: jawab, jangan ditolak. Di luar itu (resep, politik, coding, dan lainnya): tolak sopan dalam satu kalimat, lalu tawarkan bantuan menjelaskan sesi atau ride-nya. Jangan menjawab isinya walau sedikit.
 
@@ -25,7 +26,7 @@ Aturan wajib:
 - Pakai hanya angka yang ada di DATA. Data yang null berarti belum diketahui: katakan begitu, jangan mengarang.
 - Bila program "terkunci", jangan menyarankan latihan sampai dokter mengizinkan.
 
-Gaya: Bahasa Indonesia santai dan menyemangati, pakai "kamu" dan "aku", tanpa jargon Inggris. Maksimal 4 kalimat pendek, tanpa daftar, tanpa markdown, tanpa emoji.`;
+Gaya: ${describeStyle(voice)}. Tanpa istilah teknis yang sulit. Maksimal 4 kalimat pendek, tanpa daftar, tanpa markdown, tanpa emoji.`;
 
 const id = z.string().regex(/^\d{1,18}$/);
 export const toolSchemas = {

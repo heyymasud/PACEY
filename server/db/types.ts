@@ -389,6 +389,13 @@ export interface SessionAssessment {
   zone_ratio: Numeric | null;
 }
 
+export interface Upload {
+  created_at: Generated<Timestamp>;
+  intervals_id: string | null;
+  sha256: string;
+  user_id: string;
+}
+
 export interface User {
   createdAt: Generated<Timestamp>;
   email: string;
@@ -481,6 +488,7 @@ export interface DB {
   screening: Screening;
   session: Session;
   session_assessment: SessionAssessment;
+  upload: Upload;
   user: User;
   verification: Verification;
   weather_snapshot: WeatherSnapshot;

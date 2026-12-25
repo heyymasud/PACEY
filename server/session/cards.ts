@@ -1,4 +1,5 @@
 // Kartu aksi: menyimpan usulan dan keputusannya. Program baru berubah setelah pengguna menyetujui (BR-CHT-02, BR-PRG-14; arsitektur § 6.3).
+import { t } from "../i18n";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { getSystemDb, lockAthlete, withUser } from "../db";
@@ -9,6 +10,7 @@ import { checkReplacement, violatedRules } from "../rules/session-change";
 import { replaceSession } from "./apply";
 import { isChangeable, lockForChange, oldestValidCard, readContext, type SessionContext } from "./context";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "./errors";
+import { acceptFuelLevel, FUEL_LEVEL_CARD } from "./fueling-card";
 import { applyMove, assertCanMove } from "./move";
 import { acceptWeatherCard, weatherPayloadSchema } from "./weather-card";
 import { saveZones, writeZones } from "./zone-card";
@@ -83,6 +85,7 @@ async function acceptCard(trx: Transaction<DB>, userId: string, row: { kind: str
     const sessionId = await acceptWeatherCard(trx, payload, await readSession(payload.sessionId), now);
     return sessionId === null ? invalid() : accepted(sessionId);
   }
+  if (row.kind === FUEL_LEVEL_CARD) return (await acceptFuelLevel(trx, now)) ? accepted(null) : invalid();
   const card = parseCard(row);
   if (!card) throw new SessionNotFoundError();
   switch (card.kind) {
@@ -97,9 +100,9 @@ async function acceptCard(trx: Transaction<DB>, userId: string, row: { kind: str
 
 async function readOpenCard(trx: Transaction<DB>, cardId: string, oldest: Date) {
   await lockForChange(trx);
-  const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut", "zona"]).executeTakeFirst();
+  const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut", "zona", FUEL_LEVEL_CARD]).executeTakeFirst();
   if (!card) throw new SessionNotFoundError();
-  if (card.status !== "pending" || card.created_at < oldest) throw new SessionStateError("Usulan ini sudah tidak berlaku. Minta usulan baru.");
+  if (card.status !== "pending" || card.created_at < oldest) throw new SessionStateError(t("Usulan ini sudah tidak berlaku. Minta usulan baru."));
   return card;
 }
 

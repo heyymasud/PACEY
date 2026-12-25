@@ -3,6 +3,7 @@ import { sql, type Transaction } from "kysely";
 import type { z } from "zod";
 import { AiInvalidOutputError, AiUnavailableError, type GenerateJson, generateJson } from "../ai/client";
 import { draftReplacement } from "../ai/replacement";
+import { readVoice } from "../ai/voice";
 import { withUser } from "../db";
 import type { DB } from "../db/types";
 import { logger } from "../logger";
@@ -42,8 +43,8 @@ export async function proposeCard(trx: Transaction<DB>, userId: string, sessionI
 
 /** Tombol "Ganti sesi". Nyeri selalu istirahat tanpa AI (BR-SAF-06). Panggilan AI di luar transaksi, supaya baris atlet tidak terkunci selama menunggu. */
 export async function requestReplacement(userId: string, sessionId: string, reason: ReplaceReason, now = new Date(), generate: GenerateJson = generateJson): Promise<ReplaceCard> {
-  const before = await withUser(userId, (trx) => readChangeable(trx, sessionId, now));
-  const draft = reason === "nyeri" ? null : await draftReplacement(before, reason, { userId, signal: AbortSignal.timeout(AI_TIMEOUT_MS), generate }).catch((error: unknown) => {
+  const { before, voice } = await withUser(userId, async (trx) => ({ before: await readChangeable(trx, sessionId, now), voice: await readVoice(trx) }));
+  const draft = reason === "nyeri" ? null : await draftReplacement(before, reason, { userId, voice, signal: AbortSignal.timeout(AI_TIMEOUT_MS), generate }).catch((error: unknown) => {
     if (!(error instanceof AiUnavailableError || error instanceof AiInvalidOutputError)) throw error;
     logger.warn({ userId, reason: error.message }, "AI pengganti sesi tidak tersedia, memakai mesin aturan");
     return null;

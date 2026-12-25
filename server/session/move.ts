@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { sql, type Transaction } from "kysely";
 import { withUser } from "../db";
 import { asDate } from "../db/dates";
@@ -34,14 +35,14 @@ export async function applyMove(trx: Transaction<DB>, context: SessionContext, d
 async function assertNoAlertToday(trx: Transaction<DB>, { session, sessions, today }: SessionContext, date: string): Promise<void> {
   const isRideComingIn = date === today ? session.kind !== "istirahat" : session.date === today && sessions.some((other) => other.date === date && other.kind !== "istirahat");
   if (!isRideComingIn || (await readEvaluation(trx, today)).level === null || (await readAlert(trx, today))?.overridden) return;
-  throw new RuleViolationError([{ rule: "BR-SAF-01", message: "Hari ini ada peringatan untuk badanmu, jadi belum bisa menerima sesi lain. Pilih hari lain." }]);
+  throw new RuleViolationError([{ rule: "BR-SAF-01", message: t("Hari ini ada peringatan untuk badanmu, jadi belum bisa menerima sesi lain. Pilih hari lain.") }]);
 }
 
 /** Semua syarat geser, tanpa mengubah apa pun. Dipakai tombol Geser, usulan chat, dan saat usulannya disetujui. */
 export async function assertCanMove(trx: Transaction<DB>, context: SessionContext, date: string): Promise<void> {
   assertChangeable(context);
-  if (!moveOptions(context).some((option) => option.date === date)) throw new SessionStateError("Pilih hari lain yang tersisa di minggu yang sama.");
-  if (await hasRidden(trx, date)) throw new SessionStateError("Hari itu sudah ada ride. Pilih hari lain.");
+  if (!moveOptions(context).some((option) => option.date === date)) throw new SessionStateError(t("Pilih hari lain yang tersisa di minggu yang sama."));
+  if (await hasRidden(trx, date)) throw new SessionStateError(t("Hari itu sudah ada ride. Pilih hari lain."));
   await assertNoAlertToday(trx, context, date);
   const { violations } = planMove(context, date);
   if (violations.length > 0) throw new RuleViolationError(violations);

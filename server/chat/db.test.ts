@@ -1,6 +1,7 @@
 // Butuh DB termigrasi. AI selalu tiruan di sini; uji dengan model sungguhan: npm run ai-smoke.
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { AiLimitError, AiUnavailableError, type ChatRequest, type StreamChat } from "../ai/client";
+import { describeStyle, TONES } from "../ai/voice";
 import { closeDb, withUser } from "../db";
 import { dateText } from "../db/dates";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
@@ -60,6 +61,55 @@ async function send(message: string, ai = fakeAi({ text: "Siap." }), { now = NOW
 }
 const sessions = () => withUser(userId, (trx) => trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "status", "duration_min", "blocks", "zone_target"]).orderBy("id").execute());
 const locked = async () => (await withUser(userId, (trx) => trx.selectFrom("athlete").select("locked_reason").executeTakeFirstOrThrow())).locked_reason;
+
+describe("R1-11 kuota harian", () => {
+  const LIMIT = 20;
+  const fill = (count: number, created_at = NOW) => withUser(userId, (trx) => trx.insertInto("chat_message").values(Array.from({ length: count }, () => ({ user_id: userId, role: "user", content: "x", created_at }))).execute());
+  const remaining = async (now = NOW) => (await loadMessages(userId, { now })).quota.remaining;
+
+  test("AC-CHT-04: kuota habis → tidak diproses dan tidak disimpan; pulih pukul 00.00 waktu lokal", async () => {
+    await fill(LIMIT - 1);
+    expect((await send("satu lagi")).types).toEqual(["token", "done"]);
+    const ai = fakeAi();
+    expect((await send("lewat kuota", ai)).events).toMatchObject([{ type: "error", code: "QUOTA" }]);
+    expect(ai.requests).toHaveLength(0);
+    const { quota, messages } = await loadMessages(userId, { now: NOW });
+    expect(quota).toEqual({ limit: LIMIT, remaining: 0, resetAt: new Date("2026-12-22T17:00:00Z") });
+    expect(messages.some(({ content }) => content === "lewat kuota")).toBe(false);
+    expect(await remaining(new Date("2026-12-22T16:59:00Z"))).toBe(0);
+    expect(await remaining(new Date("2026-12-22T17:00:00Z"))).toBe(LIMIT);
+  });
+
+  test("gejala darurat tetap mengunci saat kuota habis, dan tidak memakan kuota", async () => {
+    await fill(LIMIT);
+    expect((await send("dada sakit saat nanjak tadi")).types).toEqual(["red_flag"]);
+    expect(await locked()).toBe("bendera_merah");
+  });
+
+  test("pesan yang gagal dijawab tidak memakan kuota; dua pesan bersamaan berebut satu jatah", async () => {
+    await send("halo", { ...fakeAi(), stream: async () => { throw new AiUnavailableError("mati"); } });
+    expect(await remaining()).toBe(LIMIT);
+    await fill(LIMIT - 1);
+    const results = await Promise.all([send("a"), send("b")]);
+    expect(results.map(({ types }) => types.includes("done")).sort()).toEqual([false, true]);
+  });
+});
+
+test("BR-CHT-06: ketiga nada mendapat aturan, data, dan tool yang sama; kartunya sama", async () => {
+  const seen = [];
+  for (const tone of TONES) {
+    await saveSection("tone", userId, { tone });
+    const ai = fakeAi({ tools: [["propose_move_session", { session_id: idOf("23"), new_date: "2026-12-25" }]] });
+    const { card } = await send("besok lembur, geser sesi ke Jumat", ai);
+    const [request] = ai.requests;
+    expect(request?.messages[0]?.content).toContain(describeStyle({ language: "id", tone }));
+    seen.push({ system: String(request?.messages[0]?.content).replace(describeStyle({ language: "id", tone }), ""), data: request?.messages[1], tools: request?.tools, card: card?.payload });
+    await withUser(userId, async (trx) => { await trx.deleteFrom("action_card").execute(); await trx.deleteFrom("chat_message").execute(); });
+  }
+  expect(seen[0]?.card).toBeDefined();
+  expect(seen[1]).toEqual(seen[0]);
+  expect(seen[2]).toEqual(seen[0]);
+});
 
 describe("S7-02 bendera merah", () => {
   test("AC-SAF-03: 'dada sakit saat nanjak tadi' → terkunci tanpa satu pun panggilan AI", async () => {

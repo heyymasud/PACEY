@@ -19,6 +19,7 @@ import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
 import { readAfterRide } from "../session/after-ride";
 import { oldestValidCard } from "../session/context";
 import { readWeatherCard } from "../session/weather-card";
+import { readFuelLevelCard } from "../session/fueling-card";
 import { readZoneCard } from "../session/zone-card";
 import { addDays, formatTimeOfDay, localClock } from "../time";
 import { type ForecastOptions, loadUserForecast, readRideStart, SCREEN_TIMEOUT_MS, viewWeather } from "../weather";
@@ -111,6 +112,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       ...(await readWeather(trx, week?.sessions ?? [], forecast, { date, timezone, now, isStopped: week === null })),
       afterRide: await readAfterRide(trx, week?.sessions.find((session) => session.date === date), { date, timezone, now }),
       zoneCard: locked ? null : await readZoneCard(trx, await oldestValidCard(now)),
+      fuelLevelCard: await readFuelLevelCard(trx, await oldestValidCard(now), now),
       alert,
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
       uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],

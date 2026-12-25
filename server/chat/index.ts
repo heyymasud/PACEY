@@ -1,6 +1,7 @@
 // Alur satu pesan chat: bendera merah → simpan → AI → pemeriksa kalimat → kartu (arsitektur § 2.4, § 8.4; FR-CHT-01/02/03/07, BR-SAF-03).
+import { t } from "../i18n";
 import { z } from "zod";
-import { buildTools, CHAT_SYSTEM_PROMPT, toolSchemas, wrapData } from "../ai/chat-prompt";
+import { buildChatSystem, buildTools, toolSchemas, wrapData } from "../ai/chat-prompt";
 import { AiInvalidOutputError, AiLimitError, AiUnavailableError, type ChatAnswer, type StreamChat, streamChat } from "../ai/client";
 import { lockAthlete, withUser } from "../db";
 import { RideNotFoundError } from "../insight";
@@ -14,13 +15,14 @@ import { detectRedFlag } from "../rules/red-flag";
 import { CHAT_SIGNAL, loadRedFlagTerms, lockForRedFlag } from "../safety/red-flag";
 import { type ChatContext, loadChatContext } from "./context";
 import { type CardView, handlePain, type Proposal, proposeMove, proposePause, proposeReplace, proposeResume } from "./proposals";
+import { QuotaExceededError, readQuota } from "./quota";
 
 export const MAX_MESSAGE = 1000;
 const AI_TIMEOUT_MS = 50_000;
 const MAX_MEMORIES_PER_ANSWER = 3;
 
 export const chatSchema = z.object({
-  message: z.string().trim().min(1, "Tulis pesanmu.").max(MAX_MESSAGE, `Maksimal ${MAX_MESSAGE} huruf.`),
+  message: z.string().trim().min(1, "Tulis pesanmu.").max(MAX_MESSAGE, { error: () => t("Maksimal {max} huruf.", { max: MAX_MESSAGE }) }),
   contextActivityId: z.string().regex(/^\d{1,18}$/).nullable().default(null),
   /** Pengguna menjawab "Tidak" pada pertanyaan gejala. Hanya berlaku untuk gejala yang ragu. */
   redFlagDenied: z.boolean().default(false),
@@ -34,7 +36,7 @@ export type ChatEvent =
   | { type: "red_flag" }
   | { type: "red_flag_check" }
   | { type: "done"; messageId: string; health: boolean }
-  | { type: "error"; code: "LIMIT" | "UNAVAILABLE"; message: string };
+  | { type: "error"; code: "LIMIT" | "UNAVAILABLE" | "QUOTA"; message: string };
 export type Emit = (event: ChatEvent) => void;
 
 const toPlain = (text: string) => text.replace(/(ride)_(panjang)/gi, "$1 $2").replace(/\*\*|__|`/g, "").replace(/^\s*(?:#{1,6}|[-*•])\s+/gm, "");
@@ -56,7 +58,7 @@ function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext,
     const problem = findSentenceProblem(text, forbiddenFoods);
     if (!problem) return push(text);
     logger.warn({ problem }, "kalimat chat diganti");
-    const safe = problem === "angka_gizi" ? fueling : SAFE_SENTENCES[problem];
+    const safe = problem === "angka_gizi" ? fueling : t(SAFE_SENTENCES[problem]);
     if (!written.includes(safe)) push(`${safe} `);
   };
   return {
@@ -130,12 +132,15 @@ async function runTools(calls: ChatAnswer["toolCalls"], turn: Turn): Promise<{ c
   } catch (error) {
     if (!(error instanceof z.ZodError || error instanceof SyntaxError)) throw error;
     logger.warn({ userId, tool: call.name }, "argumen tool tidak sah");
-    writer.say("Aku belum menangkap sesi atau harinya. Coba sebutkan lagi, misalnya \"geser sesi Rabu ke Jumat\".");
+    writer.say(t("Aku belum menangkap sesi atau harinya. Coba sebutkan lagi, misalnya \"geser sesi Rabu ke Jumat\"."));
     return { card: null, isRefusal: true };
   }
 }
 
+/** Kuota dan pesannya dalam satu transaksi terkunci: dua pesan bersamaan tidak bisa sama-sama memakai jatah terakhir. */
 const saveUserMessage = (userId: string, { message, contextActivityId }: ChatInput, now: Date) => withUser(userId, async (trx) => {
+  await lockAthlete(trx);
+  if ((await readQuota(trx, now)).remaining === 0) throw new QuotaExceededError();
   const ride = contextActivityId && (await trx.selectFrom("activity").select("id").where("id", "=", contextActivityId).where("is_cycling", "=", true).executeTakeFirst());
   if (contextActivityId && !ride) throw new RideNotFoundError();
   return (await trx.insertInto("chat_message").values({ user_id: userId, role: "user", content: message, context_activity_id: contextActivityId, created_at: now }).returning("id").executeTakeFirstOrThrow()).id;
@@ -164,13 +169,19 @@ async function stopForRedFlag(userId: string, input: ChatInput, now: Date, emit:
 export async function sendMessage(userId: string, input: ChatInput, { emit, now = new Date(), stream = streamChat }: SendOptions): Promise<void> {
   if (await stopForRedFlag(userId, input, now, emit)) return;
   const terms = await loadRedFlagTerms();
-  const questionId = await saveUserMessage(userId, input, now);
+  let questionId: string;
+  try {
+    questionId = await saveUserMessage(userId, input, now);
+  } catch (error) {
+    if (!(error instanceof QuotaExceededError)) throw error;
+    return emit({ type: "error", code: "QUOTA", message: t("Pesan hari ini sudah habis. Bisa mengobrol lagi besok pukul 00.00.") });
+  }
   try {
     const context = await loadChatContext(userId, { message: input.message, messageId: questionId, rideId: input.contextActivityId, now });
     // Makanan yang dipantang dijawab mesin aturan. AI tetap dipanggil supaya keluhan di pesan yang sama tidak terlewat.
     const avoided = findAvoidedFood(input.message, context.forbiddenFoods);
     const writer = createWriter(emit, context, (sentence) => avoided === null || keepsPainQuestion(input.message, sentence, avoided));
-    const messages = [{ role: "system" as const, content: CHAT_SYSTEM_PROMPT }, { role: "user" as const, content: wrapData(context.data) }, ...context.history, { role: "user" as const, content: input.message }];
+    const messages = [{ role: "system" as const, content: buildChatSystem(context.voice) }, { role: "user" as const, content: wrapData(context.data) }, ...context.history, { role: "user" as const, content: input.message }];
     const signal = AbortSignal.timeout(AI_TIMEOUT_MS);
     const ask = (tools: ReturnType<typeof buildTools>) => stream({ userId, messages, tools, signal, onText: writer.add });
     const tools = buildTools({ ...context, sessionIds: context.sessions.map(({ id }) => id), redFlagAnswered: input.redFlagDenied, question: readQuestion(input.message), canRemember: canRemember(input.message) });
@@ -191,7 +202,7 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
       await ask([]);
       writer.flush();
     }
-    if (context.hasMedicalCondition && !card && writer.text() && asksAboutFood(input.message)) writer.say(ASK_DOCTOR);
+    if (context.hasMedicalCondition && !card && writer.text() && asksAboutFood(input.message)) writer.say(t(ASK_DOCTOR));
     const text = writer.text();
     if (!text) throw new AiInvalidOutputError("Jawaban chat kosong");
     const health = touchesHealth(text) || calls.some(({ name }) => name === "report_pain");
@@ -206,6 +217,6 @@ export async function sendMessage(userId: string, input: ChatInput, { emit, now 
     await deleteMessage(userId, questionId);
     if (!(error instanceof AiUnavailableError || error instanceof AiInvalidOutputError)) throw error;
     logger.warn({ userId, reason: error.message }, "chat tidak terjawab");
-    emit(error instanceof AiLimitError ? { type: "error", code: "LIMIT", message: "Jatah AI gratis sedang habis. Coba lagi beberapa menit lagi." } : { type: "error", code: "UNAVAILABLE", message: "Coach sedang tidak bisa menjawab. Coba lagi sebentar lagi." });
+    emit(error instanceof AiLimitError ? { type: "error", code: "LIMIT", message: t("Jatah AI gratis sedang habis. Coba lagi beberapa menit lagi.") } : { type: "error", code: "UNAVAILABLE", message: t("Coach sedang tidak bisa menjawab. Coba lagi sebentar lagi.") });
   }
 }

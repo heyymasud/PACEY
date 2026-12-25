@@ -1,4 +1,5 @@
 // Koneksi intervals.icu per pengguna: simpan token terenkripsi, pakai, tandai terputus (FR-ONB-03, EC-DAT-01, NFR-SEC-01).
+import { t } from "../i18n";
 import pg from "pg";
 import { decrypt, encrypt } from "../crypto";
 import { withUser } from "../db";
@@ -43,8 +44,8 @@ async function markDisconnected(userId: string, rejectedToken: Buffer): Promise<
     await trx.insertInto("notification").values({
       user_id: userId,
       kind: "koneksi",
-      title: "Koneksi intervals.icu terputus",
-      body: "PACEY tidak bisa mengambil ride baru. Hubungkan lagi intervals.icu; data lamamu tetap ada.",
+      title: t("Koneksi intervals.icu terputus"),
+      body: t("PACEY tidak bisa mengambil ride baru. Hubungkan lagi intervals.icu; data lamamu tetap ada."),
       url: "/pengaturan",
     }).execute();
   });

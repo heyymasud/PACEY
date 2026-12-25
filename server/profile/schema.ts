@@ -1,17 +1,19 @@
 // Bentuk data profil dari klien (FR-ONB-02/04/05/07/08). Dipakai onboarding dan Pengaturan; pesan tampil per field.
 import { z } from "zod";
+import { t } from "../i18n";
+import { LANGUAGES, TONES } from "../ai/voice";
 
 /** Aturan latihan remaja & izin wali baru ada di R2 (BR-SAF-09). */
 const MIN_AGE = 18;
 const MAX_AGE = 100;
 const MAX_ITEMS = 20;
 
-const choice = <const T extends [string, ...string[]]>(values: T) => z.enum(values, { error: "Pilih salah satu." });
+const choice = <const T extends readonly [string, ...string[]]>(values: T) => z.enum(values, { error: "Pilih salah satu." });
 const range = (min: number, max: number, unit: string) => {
-  const error = `Isi angka ${min} sampai ${max} ${unit}.`;
+  const error = () => t("Isi angka {min} sampai {max} {unit}.", { min, max, unit });
   return z.number({ error }).min(min, { error }).max(max, { error });
 };
-const textList = z.array(z.string().trim().min(1).max(60, { error: "Maksimal 60 huruf per isian." })).max(MAX_ITEMS, { error: `Maksimal ${MAX_ITEMS} isian.` })
+const textList = z.array(z.string().trim().min(1).max(60, { error: "Maksimal 60 huruf per isian." })).max(MAX_ITEMS, { error: () => t("Maksimal {max} isian.", { max: MAX_ITEMS }) })
   .transform((items) => [...new Set(items.map((item) => item.toLowerCase()))]);
 
 /** "babi" dicakup pilihan tetap "Halal saja" (keputusan pemilik 2026-12-23). */
@@ -27,7 +29,7 @@ export const profileSchema = z.object({
     const age = new Date().getFullYear() - year;
     if (age > MAX_AGE || age < 0) ctx.addIssue({ code: "custom", message: "Periksa lagi tahun lahirmu." });
     // Hanya tahun lahir yang disimpan: selisih tepat 18 bisa masih 17 tahun, jadi ikut ditolak.
-    else if (age <= MIN_AGE) ctx.addIssue({ code: "custom", message: `PACEY hanya untuk yang sudah pasti ${MIN_AGE} tahun: kelahiran ${new Date().getFullYear() - MIN_AGE - 1} atau sebelumnya.` });
+    else if (age <= MIN_AGE) ctx.addIssue({ code: "custom", message: t("PACEY hanya untuk yang sudah pasti {age} tahun: kelahiran {year} atau sebelumnya.", { age: MIN_AGE, year: new Date().getFullYear() - MIN_AGE - 1 }) });
   }),
   sex: choice(["pria", "wanita"]),
   weightKg: range(30, 250, "kg"),
@@ -57,5 +59,5 @@ export const scheduleSchema = z.object({
   path: ["longRideWeekday"], error: "Pilih hari ride panjang dari hari yang bisa.",
 });
 
-export const languageSchema = z.object({ language: choice(["id"]) }); // Inggris: R1
-export const toneSchema = z.object({ tone: choice(["santai"]) }); // Formal & Tegas: R1
+export const languageSchema = z.object({ language: choice(LANGUAGES) });
+export const toneSchema = z.object({ tone: choice(TONES) });

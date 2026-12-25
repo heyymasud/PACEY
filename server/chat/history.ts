@@ -7,6 +7,7 @@ import type { Block } from "../rules/program";
 import { parseCard } from "../session/cards";
 import { oldestValidCard } from "../session/context";
 import type { CardView } from "./proposals";
+import { readQuota } from "./quota";
 
 export const PAGE_SIZE = 30;
 
@@ -37,7 +38,7 @@ export async function loadMessages(userId: string, { before, now = new Date() }:
     const cards = page.length === 0 ? [] : await trx.selectFrom("action_card").select(["id", "kind", "payload", "chat_message_id", sql<string>`case when status = 'pending' and created_at < ${oldest} then 'expired' else status end`.as("status")]).where("chat_message_id", "in", page.map(({ id }) => id)).execute();
     const planned = await readPlans(trx, cards);
     return {
-      locked, hasMore: rows.length > PAGE_SIZE,
+      locked, hasMore: rows.length > PAGE_SIZE, quota: await readQuota(trx, now),
       messages: page.map((row) => ({
         id: row.id, role: row.role, kind: row.kind, content: row.content, health: row.health, createdAt: row.created_at,
         ride: row.context_activity_id && row.ride_date ? { id: row.context_activity_id, date: row.ride_date } : null,

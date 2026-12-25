@@ -1,5 +1,6 @@
 // Tool chat → kartu usulan yang sudah lolos mesin aturan, atau penolakan dengan pilihan yang sah (FR-CHT-03, BR-CHT-02, EC-CHT-01, BR-SAF-06).
 // Kalimatnya dari sini, bukan dari AI, jadi tidak pernah berselisih dengan kartunya.
+import { t } from "../i18n";
 import type { Transaction } from "kysely";
 import type { z } from "zod";
 import type { toolSchemas } from "../ai/chat-prompt";
@@ -36,7 +37,7 @@ async function explainRefusal(work: () => Promise<Proposal>): Promise<Proposal> 
   try {
     return await work();
   } catch (error) {
-    if (error instanceof SessionNotFoundError) return refuse(GONE);
+    if (error instanceof SessionNotFoundError) return refuse(t(GONE));
     if (error instanceof SessionStateError || error instanceof RuleViolationError) return refuse(error.message);
     throw error;
   }
@@ -48,7 +49,7 @@ async function addCard(trx: Transaction<DB>, userId: string, content: CardConten
 
 /** Hari sesudahnya yang terdekat; kalau tidak ada, hari sebelumnya yang terdekat. */
 const nearest = (dates: string[], from: string) => dates.find((date) => date > from) ?? dates.at(-1);
-const listDays = (dates: string[]) => (dates.length > 0 ? ` Yang masih bisa: ${dates.map(nameDate).join(", ")}.` : " Tidak ada hari lain yang bisa di minggu itu. Mau kubuatkan versi yang lebih ringan?");
+const listDays = (dates: string[]) => ` ${dates.length > 0 ? t("Yang masih bisa: {days}.", { days: dates.map(nameDate).join(", ") }) : t("Tidak ada hari lain yang bisa di minggu itu. Mau kubuatkan versi yang lebih ringan?")}`;
 
 const weekOf = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
@@ -94,37 +95,37 @@ export const proposeMove = (userId: string, { session_id, new_date }: Args<"prop
   const isUnclear = !wished && offered.length > 0 && (new_date === null ? asked.length > 1 : avoided.includes(new_date) && !busy.includes(new_date));
   const target = isUnclear ? undefined : [wished, new_date].find((day) => day && (day === wished ? offered : free).includes(day)) ?? nearest(free, date);
   const wishedKind = wished && !offered.includes(wished) ? kindOn(wished) : null;
-  const why = wishedKind ? `Kalau ditukar, ${nameSession({ kind: wishedKind, durationMin: 0 })} justru pindah ke ${nameDay(date)}, hari yang kamu tidak bisa. ` : "";
-  if (target) return { text: `${why}${PROPOSED}`, card: await addCard(trx, userId, { kind: "geser", payload: { sessionId, from: { kind, durationMin, date }, to: { date: target, swapKind: kindOn(target) } } }, now) };
-  if (!isOriginBusy || isUnclear) return refuse(offered.length > 0 ? `${nameSession({ kind, durationMin })} hari ${nameDay(date)} mau digeser ke hari apa? Kalau harinya berisi sesi, keduanya bertukar. Yang bisa: ${offered.map(nameDate).join(", ")}.` : `Sesi ini belum bisa digeser.${listDays([])}`);
-  const card = await proposeCard(trx, userId, sessionId, () => rest("Hari itu kamu berhalangan. Istirahat saja, tidak perlu dikejar."), now);
-  return { text: `${why}Tidak ada hari kosong lain di jadwalmu minggu itu, jadi kuusulkan istirahat. ${PROPOSED}`, card: { ...card, status: "pending" } };
+  const why = wishedKind ? `${t("Kalau ditukar, {session} justru pindah ke {day}, hari yang kamu tidak bisa.", { session: nameSession({ kind: wishedKind, durationMin: 0 }), day: nameDay(date) })} ` : "";
+  if (target) return { text: `${why}${t(PROPOSED)}`, card: await addCard(trx, userId, { kind: "geser", payload: { sessionId, from: { kind, durationMin, date }, to: { date: target, swapKind: kindOn(target) } } }, now) };
+  if (!isOriginBusy || isUnclear) return refuse(offered.length > 0 ? t("{session} hari {day} mau digeser ke hari apa? Kalau harinya berisi sesi, keduanya bertukar. Yang bisa: {days}.", { session: nameSession({ kind, durationMin }), day: nameDay(date), days: offered.map(nameDate).join(", ") }) : `${t("Sesi ini belum bisa digeser.")}${listDays([])}`);
+  const card = await proposeCard(trx, userId, sessionId, () => rest(t("Hari itu kamu berhalangan. Istirahat saja, tidak perlu dikejar.")), now);
+  return { text: `${why}${t("Tidak ada hari kosong lain di jadwalmu minggu itu, jadi kuusulkan istirahat.")} ${t(PROPOSED)}`, card: { ...card, status: "pending" } };
 }));
 
 export const proposeReplace = (userId: string, { session_id, reason, max_minutes }: Args<"propose_replace_session">, now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
   const choose = (session: Parameters<Parameters<typeof proposeCard>[3]>[0]) => {
     if (reason !== "waktu" || max_minutes === null || max_minutes >= session.durationMin) return proposeReplacement(session, reason);
-    if (max_minutes < SESSION_LIBRARY.pemulihan.min) return rest("Waktunya terlalu singkat untuk sesi ini. Istirahat saja, tidak perlu dikejar.");
-    return shorten(session, max_minutes / session.durationMin, "Versi singkat supaya muat di waktumu.", Math.floor);
+    if (max_minutes < SESSION_LIBRARY.pemulihan.min) return rest(t("Waktunya terlalu singkat untuk sesi ini. Istirahat saja, tidak perlu dikejar."));
+    return shorten(session, max_minutes / session.durationMin, t("Versi singkat supaya muat di waktumu."), Math.floor);
   };
-  return { text: PROPOSED, card: { ...(await proposeCard(trx, userId, session_id, choose, now)), status: "pending" } };
+  return { text: t(PROPOSED), card: { ...(await proposeCard(trx, userId, session_id, choose, now)), status: "pending" } };
 }));
 
 export const proposePause = (userId: string, payload: Args<"propose_pause">, now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
-  if (await isProgramStopped(trx)) return refuse("Programmu memang sedang tidak berjalan, jadi tidak perlu dijeda.");
-  return { text: `${PROPOSED} Selama dijeda tidak ada sesi yang dihitung terlewat.`, card: await addCard(trx, userId, { kind: "jeda", payload }, now) };
+  if (await isProgramStopped(trx)) return refuse(t("Programmu memang sedang tidak berjalan, jadi tidak perlu dijeda."));
+  return { text: `${t(PROPOSED)} ${t("Selama dijeda tidak ada sesi yang dihitung terlewat.")}`, card: await addCard(trx, userId, { kind: "jeda", payload }, now) };
 }));
 
 export const proposeResume = (userId: string, now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
   await lockForChange(trx);
-  if (!(await isProgramStopped(trx))) return refuse("Programmu sudah berjalan, tidak perlu dilanjutkan lagi.");
-  return { text: `${PROPOSED} Minggu pertamanya dibuat lebih ringan.`, card: await addCard(trx, userId, { kind: "lanjut", payload: {} }, now) };
+  if (!(await isProgramStopped(trx))) return refuse(t("Programmu sudah berjalan, tidak perlu dilanjutkan lagi."));
+  return { text: `${t(PROPOSED)} ${t("Minggu pertamanya dibuat lebih ringan.")}`, card: await addCard(trx, userId, { kind: "lanjut", payload: {} }, now) };
 }));
 
 /** Tanggal mulai, bukan lamanya: ingatan dibaca lagi berbulan-bulan kemudian. */
 const describePain = ({ location, character, duration_days, swelling }: Args<"report_pain">, today: string) => {
   const since = addDays(today, -Math.round(duration_days));
-  return `Nyeri ${character} di ${location} sejak ${nameDate(since)} ${since.slice(0, 4)}${swelling ? ", bengkak" : ""}`;
+  return t(swelling ? "Nyeri {character} di {location} sejak {date}, bengkak" : "Nyeri {character} di {location} sejak {date}", { character: t(character), location, date: `${nameDate(since)} ${since.slice(0, 4)}` });
 };
 
 /** BR-SAF-06: saran dari aturan, lalu usul jeda atau sesi terdekat diringankan. Keluhannya ikut diingat (FR-CHT-04). */
@@ -138,7 +139,7 @@ export async function handlePain(userId: string, report: Args<"report_pain">, no
     return { nextId: next?.id, isStopped: await isProgramStopped(trx), isSaved, memory };
   });
   const remembered = isSaved ? { memory } : {};
-  if (isStopped) return { text: advice.seeDoctor ? "Periksakan ke dokter atau fisioterapis sebelum gowes lagi." : "Istirahatkan dulu selagi programmu berhenti.", card: null, ...remembered };
+  if (isStopped) return { text: advice.seeDoctor ? t("Periksakan ke dokter atau fisioterapis sebelum gowes lagi.") : t("Istirahatkan dulu selagi programmu berhenti."), card: null, ...remembered };
   if (advice.action === "ringankan" && !nextId) return { text: advice.message, card: null, ...remembered };
   const proposal = advice.action === "jeda" || !nextId ? await proposePause(userId, { reason: "cedera" }, now) : await proposeReplace(userId, { session_id: nextId, reason: "capek", max_minutes: null }, now);
   return { ...proposal, text: `${advice.message} ${proposal.text}`, ...remembered };

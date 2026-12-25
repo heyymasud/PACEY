@@ -1,4 +1,5 @@
 // Web push (arsitektur § 3.3e; FR-NTF-01, AC-NTF-01). Notifikasi selalu ditulis dulu ke tabel; push hanya salinannya.
+import { t } from "../i18n";
 import { sendNotification, WebPushError } from "web-push";
 import { z } from "zod";
 import { withUser } from "../db";
@@ -44,7 +45,7 @@ export async function saveSubscription(userId: string, { endpoint, keys }: Subsc
       if (await trx.selectFrom("push_subscription").select("id").where("endpoint", "=", endpoint).executeTakeFirst()) return false;
       throw new SubscriptionTakenError();
     }
-    await trx.insertInto("notification").values({ user_id: userId, kind: "uji", title: "Notifikasi PACEY aktif", body: "Kabar ulasan ride dan program barumu akan muncul di sini.", url: "/notifikasi" }).execute();
+    await trx.insertInto("notification").values({ user_id: userId, kind: "uji", title: t("Notifikasi PACEY aktif"), body: t("Kabar ulasan ride dan program barumu akan muncul di sini."), url: "/notifikasi" }).execute();
     return true;
   });
 }

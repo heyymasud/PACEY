@@ -1,4 +1,5 @@
 // Peringatan keselamatan harian: data tubuh → mesin aturan → baris safety_alert → sesi hari ini (arsitektur § 3.3d, § 6.3; FR-SAF-01/02/07).
+import { t } from "../i18n";
 import type { Transaction } from "kysely";
 import { getNumberConfig } from "../config";
 import { lockAthlete, withUser } from "../db";
@@ -118,10 +119,10 @@ export async function overrideAlert(userId: string, alertId: string, now = new D
     await lockAthlete(trx);
     const alert = await trx.selectFrom("safety_alert").select(["level", "overridden", dateText("date").as("date")]).where("id", "=", alertId).executeTakeFirst();
     if (!alert) throw new SessionNotFoundError();
-    if (alert.level === "merah") throw new RuleViolationError([{ rule: "BR-SAF-04", message: "Bendera merah tidak bisa diabaikan." }]);
+    if (alert.level === "merah") throw new RuleViolationError([{ rule: "BR-SAF-04", message: t("Bendera merah tidak bisa diabaikan.") }]);
     if (alert.overridden) return;
     const { date } = await readLocalClock(trx, now);
-    if (alert.date !== date || (await isProgramStopped(trx)) || (await hasRidden(trx, date))) throw new SessionStateError("Peringatan ini sudah tidak berlaku. Muat ulang halaman.");
+    if (alert.date !== date || (await isProgramStopped(trx)) || (await hasRidden(trx, date))) throw new SessionStateError(t("Peringatan ini sudah tidak berlaku. Muat ulang halaman."));
     const pair = await readSessionPair(trx, date);
     if (pair?.original) await restoreOriginal(trx, { id: pair.active.id, replacesId: pair.original.id }, now);
     await trx.updateTable("safety_alert").set({ overridden: true }).where("id", "=", alertId).execute();

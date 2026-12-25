@@ -8,6 +8,7 @@ import type { IntervalsActivity, IntervalsClient } from "../intervals/client";
 import { withConnection } from "../intervals/connection";
 import { readZones } from "../program/session-view";
 import { readLocalClock } from "../db/local-clock";
+import { proposeFuelLevel } from "../session/fueling-card";
 import { proposeZoneCard } from "../session/zone-card";
 import { nearestHeatIndex } from "../rules/weather";
 import { loadUserForecast } from "../weather";
@@ -189,6 +190,7 @@ export async function processActivity(userId: string, intervalsId: string, now =
       const { id } = await trx.updateTable("activity").set({ ...hr, processed_at: startedAt }).where("intervals_id", "=", intervalsId).returning("id").executeTakeFirstOrThrow();
       await linkRide(trx, userId, id, now);
       await easeNextHardSession(trx, userId, id, (await readLocalClock(trx, now)).date, now);
+      await proposeFuelLevel(trx, userId, now);
       if (peak) await proposeZoneCard(trx, userId, { ...peak, rideKind: RIDE_KINDS[activity.type] ?? null, date: activity.start_date_local.slice(0, 10) }, now);
     });
   });

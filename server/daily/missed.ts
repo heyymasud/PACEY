@@ -1,4 +1,5 @@
 // Sesi terlewat dan ride bebas berat (BR-PRG-05, BR-PRG-06; arsitektur § 5, § 6.3).
+import { t } from "../i18n";
 import type { Transaction } from "kysely";
 import { loadFreeRideRule, loadProgramConfig } from "../config/program";
 import { asDate, dateText } from "../db/dates";
@@ -52,7 +53,7 @@ export async function settleMissed(trx: Transaction<DB>, userId: string, today: 
     if (!row) throw new Error("sesi terlewat tidak ditemukan");
     const session = { kind: row.kind as SessionKind, durationMin: row.duration_min };
     await trx.updateTable("session").set({ status: "diganti", updated_at: now }).where("status", "in", OPEN_STATUSES).where("date", "=", asDate(date)).where("category", "=", "istirahat").execute();
-    await repeatSession(trx, missedId, date, { ...session, zoneTarget: row.zone_target, blocks: row.blocks as unknown as Block[], explanation: `Pindahan dari ${nameDay(row.date)} yang terlewat. ${row.explanation}` }, { changedBy: "sistem", cause: MISSED_CAUSE, now });
+    await repeatSession(trx, missedId, date, { ...session, zoneTarget: row.zone_target, blocks: row.blocks as unknown as Block[], explanation: `${t("Pindahan dari {day} yang terlewat.", { day: nameDay(row.date) })} ${row.explanation}` }, { changedBy: "sistem", cause: MISSED_CAUSE, now });
     moved.push({ session, from: row.date, to: date });
   }
   return moved;
@@ -92,5 +93,5 @@ export async function easeNextHardSession(trx: Transaction<DB>, userId: string, 
     await applySafety(trx, userId, today, now);
     return;
   }
-  await trx.insertInto("notification").values({ user_id: userId, kind: "program", title: `Sesi ${nameDay(next.date)} dibuat santai`, body: `Ride bebasmu berat, jadi ${nameSession(from)} diganti ${nameSession(to)}.`, url: `/sesi/${id}` }).execute();
+  await trx.insertInto("notification").values({ user_id: userId, kind: "program", title: t("Sesi {day} dibuat santai", { day: nameDay(next.date) }), body: t("Ride bebasmu berat, jadi {session} diganti {lighter}.", { session: nameSession(from), lighter: nameSession(to) }), url: `/sesi/${id}` }).execute();
 }

@@ -2,6 +2,7 @@
 import type { Transaction } from "kysely";
 import { AiUnavailableError, generateJson, type GenerateJson } from "../ai/client";
 import { draftWeek, type ProgramFacts, type WeekDraft } from "../ai/program";
+import { readVoice, type Voice } from "../ai/voice";
 import { loadProgramConfig } from "../config/program";
 import { lockAthlete, withUser } from "../db";
 import { asDate } from "../db/dates";
@@ -31,11 +32,11 @@ type PlannedWeek = WeekDraft & { source: "ai" | "fallback" };
 
 const WORKER_AI_TIMEOUT_MS = 180_000;
 
-async function composeWeek(userId: string, facts: ProgramFacts, c: Constraints, aiTimeoutMs: number, generate: GenerateJson): Promise<PlannedWeek> {
+async function composeWeek(facts: ProgramFacts, c: Constraints, { userId, voice, aiTimeoutMs, generate }: { userId: string; voice: Voice; aiTimeoutMs: number; generate: GenerateJson }): Promise<PlannedWeek> {
   const hasRideDay = c.maxMinutes.some((minutes) => minutes > 0);
   if (hasRideDay) {
     try {
-      const draft = await draftWeek(facts, c, { userId, signal: AbortSignal.timeout(aiTimeoutMs), generate });
+      const draft = await draftWeek(facts, c, { userId, voice, signal: AbortSignal.timeout(aiTimeoutMs), generate });
       // Tanpa ulasan, laporan mingguan dan notifikasinya tidak terbit: dilengkapi dari template.
       if (draft) return { ...draft, review: draft.review ?? (facts.lastWeek && reviewWeek(facts.lastWeek)), source: "ai" };
     } catch (error) {
@@ -83,14 +84,14 @@ export async function planWeek(userId: string, weekStart: string, options: PlanO
   const prepared = await withUser(userId, async (trx) => {
     const { date: today } = await readLocalClock(trx, now);
     const state = await readState(trx, userId, weekStart, today);
-    return blockedOutcome(state, replan) ?? { ...(await readPlanInputs(trx, weekStart, today, config)), today, exists: state.exists };
+    return blockedOutcome(state, replan) ?? { ...(await readPlanInputs(trx, weekStart, today, config)), today, exists: state.exists, voice: await readVoice(trx) };
   });
   if (typeof prepared === "string") return prepared;
 
   const constraints = buildConstraints(prepared.input);
   // Menyusun ulang minggu yang sudah ada: laporan minggu sebelumnya sudah dibuat.
   const facts = prepared.exists ? { ...prepared.facts, lastWeek: null } : prepared.facts;
-  const week = await composeWeek(userId, facts, constraints, aiTimeoutMs, generate);
+  const week = await composeWeek(facts, constraints, { userId, voice: prepared.voice, aiTimeoutMs, generate });
 
   return withUser(userId, async (trx) => {
     await lockAthlete(trx);
