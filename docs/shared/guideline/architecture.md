@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.19 |
+| Versi dokumen | 1.20 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.20 | 2026-12-25 | Sprint R1-B seperti dibangun: dua bahasa (`server/i18n`, `shared/i18n`, `shared/i18n-rsc`), nada coach, kuota chat sebagai event SSE, unggah FIT/GPX, level Terlatih, istilah gejala darurat bahasa Inggris, dan `007_r1b.sql` (§ 3.2, § 4.1, § 7, § 8.1, § 8.4, § 8.6) |
 | 1.19 | 2026-12-25 | R1 dibangun tanpa menunggu uji R0 (PRD 1.15): `gam.tier_xp`, `fue.trained_unlock`, `evt.taper_days_by_ctl` diisi angka sementara T3 oleh migrasi sprint yang memakainya (§ 7) |
 | 1.18 | 2026-12-25 | Sprint R1-A seperti dibangun: `006_r1.sql` hanya berisi undangan, persetujuan, admin, dan penghapusan (tabel gamifikasi, event, dan upload pindah ke migrasi sprint yang memakainya); status akun `nonaktif`; `admin_list_users()` dimiliki `app_owner`; gerbang persetujuan dan akun aktif di `withSession` + `proxy.ts` (§ 3.2, § 5, § 6.2, § 7, § 8.1, § 8.7, § 10.1) |
 | 1.17 | 2026-12-25 | Pertanyaan makanan dan minuman di chat: `server/rules/food-question.ts` menjaga pantangan dan rujukan dokter di luar AI (§ 3.4) |
@@ -297,13 +298,14 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | Modul | Tanggung jawab | Referensi PRD |
 |---|---|---|
 | `_pages/onboarding` (termasuk skrining) + `features/connect-intervals`, `features/edit-athlete` | Layar 1–9 onboarding, simpan & lanjut; target ±5 menit (NFR-USA-01) | FR-ONB-01, FR-ONB-02, FR-ONB-03, FR-ONB-04, FR-ONB-05, FR-ONB-06, FR-ONB-07, FR-ONB-08, FR-ONB-09, FR-ONB-10, FR-ONB-11, FR-ONB-13, FR-ONB-14 (R1), FR-ONB-16, PRD § 8.1 |
-| `_pages/settings` | Ubah profil, jadwal, target, perangkat, bahasa, nada | FR-ONB-12, FR-ONB-02, FR-CHT-08, BR-PRG-13 |
+| `_pages/settings` | Ubah profil, jadwal, target, perangkat, bahasa, nada; unggah ride | FR-ONB-12, FR-ONB-02, FR-CHT-08, FR-DAT-07, BR-PRG-13 |
+| `shared/i18n`, `shared/i18n-rsc`, `features/choose-language`, `server/i18n` | Dua bahasa. Kunci kamus = teks Indonesia (`t("…")`), jadi teks yang belum diterjemahkan tampil dalam bahasa Indonesia; uji menggagalkan kunci yang hilang atau tidak terpakai. Bahasa disimpan di `athlete.language`; cookie `pacey_lang` dipakai sebelum login dan disamakan `proxy.ts`. Di server bahasa dibawa `runInLanguage` (AsyncLocalStorage) per permintaan dan per job. Mesin kata chat berbahasa Indonesia; pesan Inggris dipetakan dulu oleh `server/rules/english-wish.ts` | FR-ONB-02 |
 | `server/intervals` + `_app/api-routes` (oauth, webhooks, sync) + `_pages/today` | OAuth, API key R0, webhook, polling, Sinkronkan sekarang, impor riwayat, tulis zona, upload (R1), putus koneksi (R1) | FR-DAT-01, FR-DAT-10, FR-DAT-02, FR-DAT-03, FR-DAT-04, FR-DAT-06, FR-DAT-07 (R1), FR-DAT-08 (R1), BR-DAT-01, BR-DAT-02, BR-DAT-04, C1, C2 |
 | `server/rules/hr-summary.ts` | Deteksi HR rusak, ringkasan zona | FR-DAT-05, BR-INS-06 |
 | `_pages/today` + `entities/training-day` + `server/today`, `server/wellness/checkin.ts` | Kartu Hari ini, tren, daftar ride, check-in, link intervals.icu | FR-DSB-01, FR-DSB-02, FR-DSB-03, FR-DSB-04, FR-DSB-05, BR-DAT-03 |
 | `server/rules/program.ts`, `adjust.ts` + `server/program` + `server/ai/program.ts` + job `weekly.plan`, `daily.morning` | Program hybrid, fase, kalibrasi, geser/ganti, penyesuaian harian, mode jeda, ride bebas | FR-PRG-01, FR-PRG-02, FR-PRG-03, FR-PRG-04, FR-PRG-05, FR-PRG-06, FR-PRG-07, FR-PRG-08, FR-PRG-09, FR-PRG-10, FR-PRG-11, BR-PRG-01…17 |
 | `server/rules/compliance.ts` + job `activity.process` + `server/ai/insight.ts` | Penilaian, kartu insight 7 bagian, rasa ride, ride bebas, penanda keterbatasan | FR-INS-01, FR-INS-02, FR-INS-03, FR-INS-04, FR-INS-05, FR-INS-06, FR-INS-07, FR-DAT-09, BR-INS-01…08 |
-| `server/rules/fueling.ts` + tabel `fuel_item` | Rencana fueling, saran makan, evaluasi, stok, pantangan, level | FR-FUE-01, FR-FUE-02, FR-FUE-03, FR-FUE-04, FR-FUE-05, FR-FUE-06, FR-FUE-07, FR-FUE-08, FR-FUE-09, BR-FUE-01…07 |
+| `server/rules/fueling.ts`, `fueling-level.ts` + `server/session/fueling-card.ts` + tabel `fuel_item` | Rencana fueling, saran makan, evaluasi, stok, pantangan, level | FR-FUE-01, FR-FUE-02, FR-FUE-03, FR-FUE-04, FR-FUE-05, FR-FUE-06, FR-FUE-07, FR-FUE-08, FR-FUE-09, BR-FUE-01…07 |
 | `_pages/chat` + `_pages/memories` + `_app/api-routes` (chat, memory) + `server/chat` + `server/memory` + `server/ai/chat-prompt.ts` | Chat streaming, tool kartu aksi, memori, cakupan topik, kuota (R1), nada | FR-CHT-01, FR-CHT-02, FR-CHT-03, FR-CHT-04, FR-CHT-05, FR-CHT-06 (R1), FR-CHT-07, FR-CHT-08, BR-CHT-01…06 |
 | `features/rate-coach` + `_pages/metrics-summary` | 👍/👎 + alasan; ringkasan metrik sukses | FR-QLT-01, FR-QLT-02, G1–G4 |
 | `server/rules/safety.ts` + job `daily.morning` | Sinyal harian, 3 level, bendera merah, keluhan nyeri, sakit, abaikan Kuning/Oranye, disclaimer | FR-SAF-01, FR-SAF-02, FR-SAF-03, FR-SAF-04, FR-SAF-05, FR-SAF-06, FR-SAF-07, BR-SAF-01…08 |
@@ -445,7 +447,7 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Hal | Desain |
 |---|---|
 | Mode koneksi | **R0**: API key pribadi pemilik (Basic auth) selama OAuth app belum disetujui. **R1**: OAuth wajib (C1) |
-| Scope OAuth | `ACTIVITY:READ`, `WELLNESS:READ`, `SETTINGS:READ`, `SETTINGS:WRITE` (OQ-01); `ACTIVITY:WRITE` ditambahkan di R1 untuk upload file (FR-DAT-07) |
+| Scope OAuth | `ACTIVITY:READ`, `WELLNESS:READ`, `SETTINGS:READ`, `SETTINGS:WRITE` (OQ-01); `ACTIVITY:WRITE` untuk upload file (FR-DAT-07), diminta saat menghubungkan dan boleh ditolak: koneksi tanpa izin itu tetap membaca ride, hanya tidak bisa mengunggah |
 | Token | Disimpan terenkripsi AES-256-GCM (`connection.token_enc`); tidak ada refresh token → respons 401/403 = koneksi `terputus` (EC-DAT-01), kecuali 403 saat membaca zona (izin pengaturan kurang; zona lama dipakai). Callback OAuth menolak izin yang tidak lengkap |
 | Aktivitas baru | Webhook `ACTIVITY_ANALYZED` (diutamakan karena metrik sudah dihitung) → web meng-enqueue `activity.route` → worker (role sistem) memetakan `athlete_id` ke pengguna → `activity.process`. Hitung ulang ride tersimpan yang lebih tua dari 7 hari dilewati agar hitung ulang massal tidak menghabiskan anggaran; `ACTIVITY_DELETED` selalu diteruskan. Mode API key: polling daftar aktivitas tiap 15 menit **hanya 05.00–21.00 waktu lokal** (BR-DAT-01), melewati aktivitas yang belum selesai dianalisis (`analyzed` kosong) |
 | Polling cadangan OAuth | Bila rekonsiliasi menemukan aktivitas yang terlewat **dan** tidak ada webhook diterima >24 jam untuk pengguna itu → `connection.poll_fallback = true` → pengguna ikut `poll.activities` sampai webhook diterima lagi (BR-DAT-01) |
@@ -469,7 +471,7 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | V-04 | Endpoint & nama stream (`time`, `heartrate`, `velocity_smooth`) | `GET /api/v1/activity/{id}/streams{ext}` (`?types=` larik string, tanpa enum). `heartrate` muncul di spec; `time` & `velocity_smooth` tidak terdokumentasi → dipastikan dengan 5 ride nyata pemilik (2026-12-22): ketiga nama stream benar; `velocity_smooth` berisi null saat GPS hilang dan HR putus berupa 0 | ✅ |
 | V-05 | Field wellness: CTL, ATL, resting HR, durasi tidur, berat | Skema `Wellness`: `ctl`, `atl`, `restingHR`, `sleepSecs`, `weight`. `GET /api/v1/athlete/{id}/wellness/{date}`; daftar `…/wellness?oldest&newest` | ✅ |
 | V-06 | Endpoint baca & tulis zona HR di sport settings | `GET /api/v1/athlete/{id}/sport-settings/{type}` (mis. `Ride`); `PUT …/sport-settings/{type}?recalcHrZones=true\|false` (parameter wajib). Field `hr_zones` (int[]), `lthr`, `max_hr`. Diuji pada akun pemilik (2026-12-24, nilai yang sama ditulis ulang): PUT hanya dengan `max_hr` dan `hr_zones` → 200, 72 kolom lain tidak berubah | ✅ |
-| V-07 | Endpoint upload file (FIT/GPX) dan respons ID aktivitas (R1) | Diverifikasi di R1 | — |
+| V-07 | Endpoint upload file (FIT/GPX) dan respons ID aktivitas (R1) | Dibangun: `POST /api/v1/athlete/0/activities` (multipart `file`), ID dari `activities[0].id`; 201 = baru, 200 = sudah ada. **Belum diuji pada akun nyata**, termasuk apakah izin unggah bisa ditolak sendiri (R1-12c) | — |
 
 **Batas resmi** (forum "API access"): API key 5000/hari & 2500/15 menit; OAuth app default 100 request **per pengguna per hari**; tambahan 10 request/detik per IP; 429 + `Retry-After`; header `X-RateLimit-Remaining`. Batas lunak `intervals.daily_soft_limit` = 90 dan token bucket 8/detik tetap di bawah batas ini. Cloudflare dapat memblok user-agent generik → klien mengirim `User-Agent` yang jelas.
 
@@ -1216,7 +1218,11 @@ revoke all on function admin_list_users() from public;
 grant execute on function admin_list_users() to app_rls;
 ```
 
-### Rancangan tabel R1-B sampai R1-D (belum dibuat)
+### 007_r1b.sql
+
+Tabel `upload` (RLS + force + `own_rows`), `fue.trained_unlock` (T3, dasarnya di `description`), tag `fruktosa` pada item bawaan, dan istilah gejala darurat bahasa Inggris di `saf.red_flag_terms`. SQL lengkapnya di `db/migrations/007_r1b.sql`.
+
+### Rancangan tabel R1-C dan R1-D (belum dibuat)
 
 Masuk migrasi sprint yang memakainya, masing-masing dengan RLS + force + `own_rows`. FK `goal.main_event_id` harus menyertakan `user_id` (lihat 005a).
 
@@ -1282,13 +1288,6 @@ create table event (
 );
 create unique index event_one_main on event (user_id) where is_main and status = 'aktif'; -- BR-EVT-01
 
-create table upload (                                                                   -- FR-DAT-07 dedup
-  user_id      text not null references "user"(id) on delete cascade,
-  sha256       text not null,
-  intervals_id text,
-  created_at   timestamptz not null default now(),
-  primary key (user_id, sha256)
-);
 alter table goal add constraint goal_main_event_fk foreign key (main_event_id) references event(id) on delete set null;
 
 -- Angka R1 (T3). null di rancangan ini = angka sementara belum diusulkan. Migrasi sprint yang memakainya mengisi angka awal yang disetujui pemilik,
@@ -1319,7 +1318,7 @@ Format error seragam: `{ "error": { "code": "RULE_VIOLATION", "message": "Dua se
 | `POST /api/connection/disconnect` (R1) | Hapus token di PACEY dulu, lalu cabut izin di intervals.icu (`DELETE /api/v1/disconnect-app`). Jawaban `{ "revoked": false }` = izin belum tercabut dan pengguna diminta mencabutnya sendiri. Data dan ID atlet tetap | FR-DAT-08, BR-ADM-03 |
 | `POST /api/webhooks/intervals` | Verifikasi (V-02) → enqueue `activity.route` dengan `athleteId` mentah → **balas 200 segera**. Web tidak memakai role sistem; pemetaan ke pengguna dilakukan worker | FR-DAT-01 |
 | `POST /api/sync` | Sinkronkan sekarang: enqueue `poll.activities` untuk pengguna ini (2 hari terakhir) + `wellness.fetch` + `safety.reevaluate` untuk pengguna ini → 202 `{ "queued": true }`; 429 `{ "error": { "code": "SYNC_COOLDOWN", "retryAfterS": 212 } }` bila < 5 menit sejak sync terakhir; 429 `SYNC_DAILY_LIMIT` bila batas lunak request tercapai | FR-DAT-10, BR-DAT-01 |
-| `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 | FR-DAT-07 |
+| `POST /api/uploads` (R1) | multipart FIT/GPX maks 25 MB → hitung SHA-256; sudah ada di `upload` → 200 `{ "duplicate": true }`; selain itu diteruskan ke intervals.icu → alur S1 → `{ "duplicate": false }`. Jenis dibaca dari isi file, nama aslinya tidak dikirim. 413 bila lebih besar; 403 `UPLOAD_NOT_ALLOWED` bila izinnya tidak ada | FR-DAT-07 |
 
 Contoh payload internal job:
 ```json
@@ -1421,9 +1420,9 @@ event: memory          data: {"content":"Cedera lama di lutut kiri"}
 event: done            data: {"messageId":"1203","health":false}
 event: red_flag        data: {}                                    (menggantikan semua event lain)
 event: red_flag_check  data: {}                                    (pesan ditahan; kirim ulang dengan "redFlagDenied": true bila dijawab "Tidak")
-event: error           data: {"code":"LIMIT"|"UNAVAILABLE","message":"…"}
+event: error           data: {"code":"LIMIT"|"UNAVAILABLE"|"QUOTA","message":"…"}
 ```
-429 `{ "error": { "code": "QUOTA", "remaining": 0, "resetAt": "2026-12-23T00:00:00+07:00" } }` (R1, AC-CHT-04) — FR-CHT-01…08
+Kuota habis (AC-CHT-04) dikirim sebagai event `error` ber-kode `QUOTA`, bukan 429, karena gejala darurat diperiksa lebih dulu dan tetap diproses tanpa kuota. Batasnya `cht.daily_quota`, direset pukul 00.00 waktu lokal — FR-CHT-01…08
 
 `GET /api/chat/messages?before=1203` → `{ "locked", "hasMore", "messages": [{ …, "cards", "rating" }] }`, terlama dulu — FR-CHT-01
 
@@ -1446,6 +1445,7 @@ event: error           data: {"code":"LIMIT"|"UNAVAILABLE","message":"…"}
 
 Konfigurasi (`config_value`) tidak punya UI di R0–R1: diubah pemilik lewat `psql` sebagai `app_owner` melalui SSH tunnel.
 `GET /api/fuel/items` → `{ "items": […], "needs": ["kacang","kiwi"], "freeText": ["kiwi"], "medical": false }` (semua item, dengan `allowed`, `hiddenByUser`, `contains`, `toCheck`, `isAnimal`; pencarian disaring di layar), `PUT /api/fuel/visibility` `{ "itemId": "3", "hidden": false, "checkedFor": ["halal"] }` (pantangan di luar profil diabaikan), `POST /api/fuel/items` `{ "name": "Gel X", "kind": "gel_bar", "carbGPerPortion": 22, "portionDesc": "1 sachet", "checkedFor": ["kacang"] }` → 201 dan langsung masuk stok, `PUT /api/fuel/stock` `{ "itemIds": ["3", "9"] }` (daftar utuh), `POST /api/fuel/stock/swap` `{ "fromId": "3", "toId": "9" }` (ganti item) — FR-FUE-04, FR-FUE-05
+`DELETE /api/fuel/level` → kembali ke level Standar; naik ke Terlatih hanya lewat kartu usulan — FR-FUE-06, BR-FUE-02
 `GET /api/push/subscribe` → `{ "publicKey": "…" }` (null = VAPID belum dipasang), `POST` `{ "endpoint": "…", "keys": { "p256dh": "…", "auth": "…" } }` → `{ "isNew": true }`; 409 bila browser itu terdaftar untuk akun lain — FR-NTF-01
 `GET /api/notifications` (30 terakhir), `POST /api/notifications/read` `{ "url": "/insight/455" }` → `{ "unread": 2 }`; tanpa `url` = semuanya dibaca — FR-NTF-02
 `GET /api/wilayah?q=menteng` — pencarian kelurahan untuk FR-ONB-05

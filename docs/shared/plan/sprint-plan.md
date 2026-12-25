@@ -8,7 +8,7 @@ type: plan
 
 | | |
 |---|---|
-| Versi dokumen | 1.4 |
+| Versi dokumen | 1.5 |
 | Tanggal | 2026-12-25 |
 | Status | Draft — menunggu review pemilik |
 | Sumber | [PRD v1.2](../requirement/prd.md) · [Arsitektur v1.2](../guideline/architecture.md) · [Pedoman FSD](../../fsd_guideline.md) |
@@ -23,6 +23,7 @@ type: plan
 | 1.2 | 2026-12-21 | Keputusan pemilik: arah visual (S1-09) dipindah ke Sprint 0 sebagai **S0-12**, sebelum halaman login (S0-06 kini bergantung pada S0-12); S1-10 bergantung pada S0-12 |
 | 1.3 | 2026-12-25 | R1-A dirinci menjadi 19 task S (ID lama + huruf) dengan kolom "Tanpa pemilik"; ID baru PRD 1.14 (FR-ADM-06, BR-ADM-05/06, AC-ADM-03, EC-ADM-02) dipetakan; BR-NTF-04 dipetakan ke S6-07; OQ-18 ditutup |
 | 1.4 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0, dengan angka awal sementara (T3) yang disesuaikan kemudian. R1-13 dan R1-14 tidak lagi bergantung pada UJ-03; R1-15 dan R1-19 memakai angka sementara; task penyesuaian UJ-04 ditambahkan. Gerbang membuka R1 untuk teman tidak berubah |
+| 1.5 | 2026-12-25 | R1-B dirinci menjadi 14 task S (ID lama + huruf) dengan kolom "Tanpa pemilik"; R1-11 hanya bergantung pada hitungan biaya (R1-02a), bukan model berbayar |
 
 ## 1. Metodologi & asumsi
 
@@ -301,13 +302,24 @@ Dirinci per task S pada 2026-12-25. Kolom terakhir: bisa selesai tanpa pemilik?
 
 **R1-B — Pengalaman klub**
 
-| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada |
-|---|---|---|---|---|---|
-| R1-09 | Bahasa Inggris UI & coach | FR-ONB-02 | § 3.2 | L | R1-06 |
-| R1-10 | Nada coach Formal / Tegas (isi saran setara) | FR-CHT-08, BR-CHT-06 | § 3.4 | M | R1-06 |
-| R1-11 | Kuota chat 20 pesan/hari + penghitung sisa | FR-CHT-06, BR-CHT-03, AC-CHT-04 | § 3.4, § 8.4 | M | R1-02 |
-| R1-12 | Upload FIT/GPX + dedup SHA-256 (V-07) | FR-DAT-07, UF-15 | § 4.1, § 8.1 | M | R1-05 |
-| R1-13 | Level fueling Terlatih (ambang sementara T3 yang konservatif) | FR-FUE-06, BR-FUE-02 | § 3.3e, § 7 | M | R1-06 |
+Dirinci per task S pada 2026-12-25. Brief: [pengalaman-klub.md](../design/briefs/pengalaman-klub.md).
+
+| ID | Deskripsi | Ref PRD | Ref arsitektur | Est | Bergantung pada | Tanpa pemilik |
+|---|---|---|---|---|---|---|
+| R1-09a | Fondasi dua bahasa: kamus Inggris berkunci teks Indonesia, bahasa dari `athlete.language` (cookie sebelum login), pilihan di Masuk, Undangan, Persetujuan, onboarding, dan Pengaturan | FR-ONB-02 | § 3.2, § 8.6 | S | R1-06a | ya (brief disetujui) |
+| R1-09b | Semua layar, tanggal, dan angka dalam bahasa Inggris; uji bahwa tidak ada teks tanpa terjemahan | FR-ONB-02 | § 3.2 | S | R1-09a | ya |
+| R1-09c | Teks dari server dalam bahasa Inggris: galat API, mesin aturan, notifikasi, cuaca | FR-ONB-02 | § 3.2, § 8 | S | R1-09a | ya |
+| R1-09d | Coach, ulasan ride, dan penjelasan program dalam bahasa Inggris, dengan pemeriksa kalimat yang setara | FR-ONB-02, BR-CHT-04, BR-FUE-03 | § 3.4 | S | R1-09c | ya |
+| R1-09e | Istilah gejala darurat bahasa Inggris | BR-SAF-03, FR-ONB-02 | § 3.3d | S | — | **tidak**: daftar disetujui pemilik |
+| R1-10a | Pilihan nada Formal dan Tegas di Pengaturan dan prompt | FR-CHT-08 | § 3.4, § 8.6 | S | R1-06a | ya (brief disetujui) |
+| R1-10b | Isi saran setara di semua nada: uji otomatis bahwa hanya instruksi gaya yang berbeda, dan `ai-smoke` per nada | BR-CHT-06 | § 3.4 | S | R1-10a | ya |
+| R1-11a | Kuota harian di server: hitung, tolak 429 dengan waktu reset, gejala darurat tetap diproses | FR-CHT-06, BR-CHT-03, AC-CHT-04 | § 3.4, § 8.4 | S | R1-02a | ya |
+| R1-11b | Penghitung sisa dan keadaan habis di Coach | FR-CHT-06, AC-CHT-04 | § 8.4 | S | R1-11a | ya (brief disetujui) |
+| R1-12a | Migrasi 007 `upload` + RLS + uji isolasi; `POST /api/uploads`: jenis, ukuran, SHA-256, teruskan ke intervals.icu; izin `ACTIVITY:WRITE` | FR-DAT-07 | § 4.1, § 7, § 8.1 | S | R1-05 | ya |
+| R1-12b | Layar Unggah ride | FR-DAT-07, UF-15 | § 8.1 | S | R1-12a | ya (brief disetujui) |
+| R1-12c | **V-07**: unggah file asli ke intervals.icu lewat OAuth, cek ride masuk dan file sama tidak ganda | FR-DAT-07, UF-15 | § 4.1 | S | R1-12b | **tidak**: akun intervals.icu pemilik |
+| R1-13a | `fue.trained_unlock` di `config_value`; rencana ≤90 g/jam hanya untuk ride >150 menit dengan sumber fruktosa | FR-FUE-06, BR-FUE-02 | § 3.3e, § 7 | S | R1-06a | **tidak**: angka disetujui pemilik |
+| R1-13b | Usulan naik ke Terlatih, persetujuan pengguna, dan kembali ke Standar | FR-FUE-06, BR-FUE-02 | § 3.3e, § 6.3 | S | R1-13a | ya (brief disetujui) |
 
 **R1-C — Gamifikasi**
 
