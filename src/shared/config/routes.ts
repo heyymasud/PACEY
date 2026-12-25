@@ -25,6 +25,8 @@ export const ROUTES = {
   componentGallery: "/komponen",
 } as const;
 
+/** Pengaturan dengan bagian Unggah ride terbuka. */
+export const UPLOAD_PATH = `${ROUTES.settings}?buka=unggah`;
 /** Login setelah akun dihapus, supaya layarnya bisa memberi tahu. */
 export const DELETED_LOGIN_PATH = `${ROUTES.login}?akun=dihapus`;
 export const invitePath = (code: string) => `${ROUTES.invite}/${encodeURIComponent(code)}`;

@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -6,6 +8,7 @@ import { WeatherVerdict } from "@/entities/weather";
 import { insightPath, sessionPath } from "@/shared/config";
 import { Badge, ButtonLink } from "@/shared/ui";
 import { AfterRide, type AfterRideActions } from "./AfterRide";
+import { useT } from "@/shared/i18n";
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,6 +28,7 @@ const BUTTON_FIRST = {
 } as const;
 
 function RideDetail({ session, today: { date, weather, hrEstimated, rides }, isPrimary, hasWarningCard }: Omit<SessionDetailProps, "afterRide">) {
+  const t = useT();
   const isDone = session.status === "selesai";
   /** Beberapa ride sehari: yang terlama paling mungkin sesinya. */
   const ride = isDone ? rides.filter((candidate) => candidate.date === date).sort((a, b) => b.minutes - a.minutes)[0] : undefined;
@@ -38,7 +42,7 @@ function RideDetail({ session, today: { date, weather, hrEstimated, rides }, isP
         {/* Saat ada peringatan, ruangnya untuk tombol; rasanya tetap ada di halaman Sesi. */}
         <div className="flex flex-col gap-3"><SessionEffort session={session} hrEstimated={hrEstimated} hasFeel={!isWarning} /></div>
         {/* Cuaca yang melarang berangkat tidak boleh kalah dari ajakan ride. */}
-        <ButtonLink href={ride ? insightPath(ride.id) : sessionPath(session.id)} variant={isPrimary && level !== "tunda" ? "utama" : "biasa"}>{ride ? "Lihat hasil ride" : "Lihat rencana ride"}</ButtonLink>
+        <ButtonLink href={ride ? insightPath(ride.id) : sessionPath(session.id)} variant={isPrimary && level !== "tunda" ? "utama" : "biasa"}>{ride ? t("Lihat hasil ride") : t("Lihat rencana ride")}</ButtonLink>
       </div>
       {!isWarning && verdict}
       <p className="max-w-prose text-lg">{session.explanation}</p>
@@ -47,6 +51,7 @@ function RideDetail({ session, today: { date, weather, hrEstimated, rides }, isP
 }
 
 function SessionDetail({ session, today, afterRide, ...rest }: SessionDetailProps) {
+  const t = useT();
   const hasRide = session.durationMin > 0;
   /** Tanpa koneksi dan tanpa hari kosong, tidak ada yang bisa ditawarkan. */
   const offer = today.connection === "terhubung" || today.afterRide?.moveTo ? today.afterRide : null;
@@ -54,8 +59,8 @@ function SessionDetail({ session, today, afterRide, ...rest }: SessionDetailProp
   return (
     <section className="flex flex-col gap-3">
       <div className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="type-hero wrap-anywhere"><span className="sr-only">Sesi hari ini: </span>{isOver ? <Link href={sessionPath(session.id)} className="inline-flex min-h-11 items-center gap-1 hover:underline">{SESSION_LABELS[session.kind]}<ChevronRight aria-hidden size={28} className="shrink-0" /></Link> : SESSION_LABELS[session.kind]}</h2>
-        {session.status === "selesai" ? <Badge icon={Check}>Selesai</Badge> : hasRide && <span className="text-lg font-bold">{formatRideWindow(today.weather.rideTime, session.durationMin)}</span>}
+        <h2 className="type-hero wrap-anywhere"><span className="sr-only">{t("Sesi hari ini:")}{" "}</span>{isOver ? <Link href={sessionPath(session.id)} className="inline-flex min-h-11 items-center gap-1 hover:underline">{t(SESSION_LABELS[session.kind])}<ChevronRight aria-hidden size={28} className="shrink-0" /></Link> : t(SESSION_LABELS[session.kind])}</h2>
+        {session.status === "selesai" ? <Badge icon={Check}>{t("Selesai")}</Badge> : hasRide && <span className="text-lg font-bold">{formatRideWindow(t, today.weather.rideTime, session.durationMin)}</span>}
       </div>
       {offer && <AfterRide session={session} today={today} moveTo={offer.moveTo} isPrimary={rest.isPrimary} {...afterRide} />}
       {!isOver && (hasRide ? <RideDetail session={session} today={today} {...rest} /> : (
@@ -70,9 +75,10 @@ function SessionDetail({ session, today, afterRide, ...rest }: SessionDetailProp
 
 /** Bagian terbesar: jawaban "hari ini ngapain?" (FR-DSB-01). */
 export function SessionPanel({ today, session, ...rest }: Omit<SessionDetailProps, "session"> & { session: Session | undefined }) {
+  const t = useT();
   if (session) return <SessionDetail session={session} today={today} {...rest} />;
   if (today.pause) return null; // sudah dijelaskan banner jeda
-  if (!today.week) return <Message title="Programmu sedang disusun">Buka lagi beberapa menit lagi.</Message>;
+  if (!today.week) return <Message title={t("Programmu sedang disusun")}>{t("Buka lagi beberapa menit lagi.")}</Message>;
   const hasNext = today.week.sessions.some(({ date }) => date > today.date);
-  return <Message title="Tidak ada sesi">{hasNext ? "Sesi berikutnya ada di daftar minggu ini." : "Program minggu depan disusun Minggu malam."}</Message>;
+  return <Message title={t("Tidak ada sesi")}>{hasNext ? t("Sesi berikutnya ada di daftar minggu ini.") : t("Program minggu depan disusun Minggu malam.")}</Message>;
 }

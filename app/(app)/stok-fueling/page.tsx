@@ -1,1 +1,1 @@
-export { FuelingStockPage as default, fuelingStockMetadata as metadata } from "@/_pages/fueling-stock";
+export { FuelingStockPage as default, fuelingStockMetadata as generateMetadata } from "@/_pages/fueling-stock";

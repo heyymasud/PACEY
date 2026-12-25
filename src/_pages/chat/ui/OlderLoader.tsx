@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useSubmit } from "@/shared/lib";
 import { Button } from "@/shared/ui";
+import { useT } from "@/shared/i18n";
 
 /** Mulai memuat sebelum pengguna sampai di atas, supaya gulirnya tidak tertahan. */
 const AHEAD = "800px 0px 0px";
@@ -11,6 +12,7 @@ type OlderLoaderProps = { /** Pesan terlama yang tampil; berganti setelah tiap m
 
 /** Memuat pesan lama saat digulir ke atas. Tombolnya untuk keyboard, dan untuk mengulang bila gagal. */
 export function OlderLoader({ firstId, isAutomatic, onLoad, onFocusLost }: OlderLoaderProps) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const { pending, submit, message } = useSubmit(async () => {
     await onLoad();
@@ -26,7 +28,7 @@ export function OlderLoader({ firstId, isAutomatic, onLoad, onFocusLost }: Older
   return (
     <div ref={ref} className="flex min-h-11 flex-col items-center gap-2 pt-2">
       {message && <p role="alert" className="text-danger">{message}</p>}
-      <Button variant="teks" onClick={submit} pendingLabel={pending && "Memuat pesan lama…"}>{message ? "Coba lagi" : "Muat pesan lama"}</Button>
+      <Button variant="teks" onClick={submit} pendingLabel={pending && t("Memuat pesan lama…")}>{message ? t("Coba lagi") : t("Muat pesan lama")}</Button>
     </div>
   );
 }

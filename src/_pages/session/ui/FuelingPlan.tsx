@@ -1,28 +1,35 @@
+"use client";
+
 import { formatGrams, type SessionFueling } from "@/entities/fuel-item";
 import { sessionStockPath } from "@/shared/config";
 import { ButtonLink, Panel } from "@/shared/ui";
 import { CARRY_HEADING_ID, CarryRow } from "./CarryRow";
 import { FuelTimeline } from "./FuelTimeline";
+import { useT } from "@/shared/i18n";
 
 type Carbs = NonNullable<SessionFueling["plan"]["carbs"]>;
 
-function CarbTarget({ gPerHour, isMaximum, totalG, plannedG, stops }: Carbs) {
+function CarbTarget({ gPerHour, isMaximum, totalG, plannedG, stops, trained }: Carbs) {
+  const t = useT();
   return (
     <>
-      <p className="type-value">{isMaximum ? "Maks " : "±"}{gPerHour} g <span className="text-lg text-muted">karbo per jam</span></p>
-      <p className="text-base text-muted">{stops.length > 0 ? `Rencana ini berisi sekitar ${formatGrams(plannedG)} karbo.` : `Total sekitar ${formatGrams(totalG)} karbo.`}</p>
+      <p className="type-value">{t("{nilai}{gPerHour} g", { nilai: isMaximum ? `${t("Maks")} ` : "±", gPerHour })}{" "}<span className="text-lg text-muted">{t("karbo per jam")}</span></p>
+      <p className="text-base text-muted">{stops.length > 0 ? t("Rencana ini berisi sekitar {grams} karbo.", { grams: formatGrams(t, plannedG) }) : t("Total sekitar {grams} karbo.", { grams: formatGrams(t, totalG) })}</p>
+      {trained === "berlaku" && <p className="mt-2 max-w-prose text-base"><strong>{t("Level Terlatih.")}</strong>{" "}{t("Ini batas atas, bukan target. Kurangi kalau perutmu tidak nyaman.")}</p>}
+      {trained === "tanpa_fruktosa" && <p className="mt-2 max-w-prose text-base">{t("Level Terlatih, tetapi batasnya tetap 60 g per jam: makanan yang kamu pilih belum jelas mengandung fruktosa. Tambahkan pisang, gula aren, atau madu.")}</p>}
     </>
   );
 }
 
 function CarryPanel({ carbs: { carry, usesDefaults }, sessionId, onSwapped }: { carbs: Carbs; sessionId: string; onSwapped: () => Promise<boolean> }) {
+  const t = useT();
   return (
     <section aria-labelledby={CARRY_HEADING_ID} className="surface px-5 py-4">
-      <h2 id={CARRY_HEADING_ID} tabIndex={-1} className="type-heading outline-none">Bawa</h2>
-      {carry.length === 0 && <p className="mt-2 max-w-prose text-lg">Belum ada item yang cocok dengan alergi atau pantanganmu. Tambahkan makananmu sendiri di stok fueling.</p>}
-      {carry.length > 0 && usesDefaults && <p className="mt-1 text-base">Ini contoh dari daftar bawaan. Isi stokmu supaya sesuai dengan yang ada di rumah.</p>}
+      <h2 id={CARRY_HEADING_ID} tabIndex={-1} className="type-heading outline-none">{t("Bawa")}</h2>
+      {carry.length === 0 && <p className="mt-2 max-w-prose text-lg">{t("Belum ada item yang cocok dengan alergi atau pantanganmu. Tambahkan makananmu sendiri di stok fueling.")}</p>}
+      {carry.length > 0 && usesDefaults && <p className="mt-1 text-base">{t("Ini contoh dari daftar bawaan. Isi stokmu supaya sesuai dengan yang ada di rumah.")}</p>}
       {carry.length > 0 && <ul className="mt-1">{carry.map((item) => <CarryRow key={item.itemId} item={item} onSwapped={onSwapped} />)}</ul>}
-      <div className="mt-3 mb-1"><ButtonLink href={sessionStockPath(sessionId)}>Atur stok fueling</ButtonLink></div>
+      <div className="mt-3 mb-1"><ButtonLink href={sessionStockPath(sessionId)}>{t("Atur stok fueling")}</ButtonLink></div>
     </section>
   );
 }
@@ -31,13 +38,14 @@ type FuelingPlanProps = { sessionId: string; fueling: SessionFueling; durationMi
 
 /** Kartu Sebelum ride: jadwal makan dan minum, lalu yang dibawa (FR-PRG-05, FR-FUE-01/02). */
 export function FuelingPlan({ sessionId, fueling, durationMin, onSwapped }: FuelingPlanProps) {
+  const t = useT();
   const { carbs, medical } = fueling.plan;
   return (
     <>
-      <Panel title="Makan & minum">
+      <Panel title={t("Makan & minum")}>
         {carbs && <CarbTarget {...carbs} />}
-        {!carbs && !medical && <p className="text-lg">Sesi ini cukup minum, tidak perlu makan di jalan.</p>}
-        {medical && <p className="max-w-prose text-lg">Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.</p>}
+        {!carbs && !medical && <p className="text-lg">{t("Sesi ini cukup minum, tidak perlu makan di jalan.")}</p>}
+        {medical && <p className="max-w-prose text-lg">{t("Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.")}</p>}
         <div className="mt-5"><FuelTimeline fueling={fueling} durationMin={durationMin} /></div>
       </Panel>
       {carbs && <CarryPanel sessionId={sessionId} carbs={carbs} onSwapped={onSwapped} />}

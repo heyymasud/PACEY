@@ -1,1 +1,1 @@
-export { ComponentGalleryPage as default, componentGalleryMetadata as metadata } from "@/_pages/component-gallery";
+export { ComponentGalleryPage as default, componentGalleryMetadata as generateMetadata } from "@/_pages/component-gallery";

@@ -1,1 +1,1 @@
-export { metricsMetadata as metadata, MetricsPage as default } from "@/_pages/metrics-summary";
+export { metricsMetadata as generateMetadata, MetricsPage as default } from "@/_pages/metrics-summary";

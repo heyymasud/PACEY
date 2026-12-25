@@ -1,7 +1,10 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Bike, CircleCheck, Droplet, type LucideIcon, Utensils } from "lucide-react";
 import { formatPortions, type SessionFueling } from "@/entities/fuel-item";
 import { drinkText, preRideText } from "../lib/texts";
+import { useT } from "@/shared/i18n";
 
 function Step({ icon: Icon, isMain = false, children }: { icon: LucideIcon; /** Berhenti makan: yang dicari mata di jalan. */ isMain?: boolean; children: ReactNode }) {
   return (
@@ -15,25 +18,26 @@ function Step({ icon: Icon, isMain = false, children }: { icon: LucideIcon; /** 
 
 /** Makan dan minum berurutan waktu, dari sebelum berangkat sampai selesai (FR-FUE-01/02). Semua angka dari server. Tanpa jam berangkat: cuaca bisa sedang melarangnya. */
 export function FuelTimeline({ fueling: { plan, preRide }, durationMin }: { fueling: SessionFueling; durationMin: number }) {
+  const t = useT();
   return (
     <ol>
       <Step icon={Utensils}>
-        <p className="text-lg font-bold">Sebelum berangkat</p>
-        <p className="max-w-prose text-lg">{preRideText(preRide)}</p>
+        <p className="text-lg font-bold">{t("Sebelum berangkat")}</p>
+        <p className="max-w-prose text-lg">{preRideText(t, preRide)}</p>
       </Step>
-      <Step icon={Bike}><p className="text-lg font-bold">Mulai gowes</p></Step>
+      <Step icon={Bike}><p className="text-lg font-bold">{t("Mulai gowes")}</p></Step>
       <Step icon={Droplet}>
-        <p className="text-lg font-bold">Sepanjang jalan</p>
-        <p className="max-w-prose text-lg">{drinkText(plan)}</p>
-        {plan.drink.mlPerHour && <p className="mt-1 text-base text-muted">Rentang ml adalah perkiraan dari panduan ACSM untuk pelari.</p>}
+        <p className="text-lg font-bold">{t("Sepanjang jalan")}</p>
+        <p className="max-w-prose text-lg">{drinkText(t, plan)}</p>
+        {plan.drink.mlPerHour && <p className="mt-1 text-base text-muted">{t("Rentang ml adalah perkiraan dari panduan ACSM untuk pelari.")}</p>}
       </Step>
       {plan.carbs?.stops.map(({ minute, km, name, portions }) => (
         <Step key={minute} icon={Utensils} isMain>
-          <p className="flex flex-wrap items-baseline gap-x-3"><span className="type-value leading-none">Menit {minute}</span>{km !== null && <span className="text-base text-muted">sekitar km {km}</span>}</p>
-          <p className="mt-1 type-heading">{name}, {formatPortions(portions)}</p>
+          <p className="flex flex-wrap items-baseline gap-x-3"><span className="type-value leading-none">{t("Menit {minute}", { minute })}</span>{km !== null && <span className="text-base text-muted">{t("sekitar km {km}", { km })}</span>}</p>
+          <p className="mt-1 type-heading">{name}, {formatPortions(t, portions)}</p>
         </Step>
       ))}
-      <Step icon={CircleCheck}><p className="text-lg font-bold">Selesai di menit {durationMin}</p></Step>
+      <Step icon={CircleCheck}><p className="text-lg font-bold">{t("Selesai di menit {durationMin}", { durationMin })}</p></Step>
     </ol>
   );
 }

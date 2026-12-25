@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useRef, useState } from "react";
+import { LanguageToggle } from "@/features/choose-language";
 import { DeleteAccount, SignOut } from "@/features/leave-account";
 import { disablePush } from "@/features/push-subscribe";
 import { ApiError } from "@/shared/api";
@@ -8,6 +9,7 @@ import { ROUTES } from "@/shared/config";
 import { useSubmit } from "@/shared/lib";
 import { Button, ChoiceField, StatusBanner } from "@/shared/ui";
 import { saveConsent } from "../api/save-consent";
+import { useT } from "@/shared/i18n";
 
 const CONFLICT = 409;
 const CONSENTS = [
@@ -17,6 +19,7 @@ const CONSENTS = [
 type Consent = (typeof CONSENTS)[number]["value"];
 
 export function ConsentForm() {
+  const t = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const [agreed, setAgreed] = useState<Consent[]>([]);
   const [isIncomplete, setIsIncomplete] = useState(false);
@@ -38,14 +41,15 @@ export function ConsentForm() {
   return (
     <>
       <form ref={formRef} onSubmit={send} noValidate className="flex flex-col gap-4">
-        <ChoiceField legend="Persetujuanmu" multiple options={CONSENTS} value={agreed} onChange={setAgreed} error={isIncomplete && agreed.length < CONSENTS.length ? "Centang keduanya untuk lanjut." : undefined} />
-        {message && <StatusBanner tone="galat" title="Belum tersimpan">{message}</StatusBanner>}
-        <Button type="submit" variant="utama" pendingLabel={pending && "Menyimpan…"}>Setuju dan lanjut</Button>
+        <ChoiceField legend={t("Persetujuanmu")} multiple options={CONSENTS} value={agreed} onChange={setAgreed} error={isIncomplete && agreed.length < CONSENTS.length ? t("Centang keduanya untuk lanjut.") : undefined} />
+        {message && <StatusBanner tone="galat" title={t("Belum tersimpan")}>{message}</StatusBanner>}
+        <Button type="submit" variant="utama" pendingLabel={pending && t("Menyimpan…")}>{t("Setuju dan lanjut")}</Button>
       </form>
       <div className="flex flex-col items-start gap-4">
+        <LanguageToggle />
         <SignOut beforeLeave={disablePush} />
         <div className="w-full">
-          <p className="text-base text-muted">Tidak setuju? Akunmu bisa dihapus.</p>
+          <p className="text-base text-muted">{t("Tidak setuju? Akunmu bisa dihapus.")}</p>
           <DeleteAccount beforeLeave={disablePush} />
         </div>
       </div>

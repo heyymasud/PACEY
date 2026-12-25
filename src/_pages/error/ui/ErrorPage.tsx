@@ -4,24 +4,26 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ROUTES } from "@/shared/config";
 import { BrandMark, Button, ButtonLink, TITLE_CLASS } from "@/shared/ui";
+import { useT } from "@/shared/i18n";
 
 /** `retry` dari Next.js: mengambil dan menampilkan ulang layar yang gagal. */
 type ErrorProps = { retry: () => void };
 
 /** Layar gagal tampil di dalam AppShell: navigasinya tetap bisa dipakai. */
 export function ErrorScreen({ retry }: ErrorProps) {
+  const t = useT();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const isHome = usePathname() === ROUTES.home;
   useEffect(() => titleRef.current?.focus(), []);
   return (
     <div className="flex max-w-md flex-col gap-6">
       <div>
-        <h1 ref={titleRef} tabIndex={-1} className={`wrap-anywhere outline-none ${TITLE_CLASS}`}>Layar ini gagal dibuka</h1>
-        <p className="mt-3 text-lg text-muted">Ada yang salah di aplikasinya, bukan di kamu. Data yang sudah tersimpan tidak hilang. Kalau masih gagal, coba beberapa menit lagi.</p>
+        <h1 ref={titleRef} tabIndex={-1} className={`wrap-anywhere outline-none ${TITLE_CLASS}`}>{t("Layar ini gagal dibuka")}</h1>
+        <p className="mt-3 text-lg text-muted">{t("Ada yang salah di aplikasinya, bukan di kamu. Data yang sudah tersimpan tidak hilang. Kalau masih gagal, coba beberapa menit lagi.")}</p>
       </div>
       <div className="flex flex-col gap-3">
-        <Button variant="utama" onClick={() => retry()}>Coba lagi</Button>
-        {!isHome && <ButtonLink href={ROUTES.home}>Ke Hari ini</ButtonLink>}
+        <Button variant="utama" onClick={() => retry()}>{t("Coba lagi")}</Button>
+        {!isHome && <ButtonLink href={ROUTES.home}>{t("Ke Hari ini")}</ButtonLink>}
       </div>
     </div>
   );

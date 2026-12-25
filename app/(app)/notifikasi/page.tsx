@@ -1,1 +1,1 @@
-export { NotificationsPage as default, notificationsMetadata as metadata } from "@/_pages/notifications";
+export { NotificationsPage as default, notificationsMetadata as generateMetadata } from "@/_pages/notifications";

@@ -1,14 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SessionDial } from "@/entities/training-day";
+import { LanguageToggle } from "@/features/choose-language";
 import { ROUTES } from "@/shared/config";
 import { LINK_CLASS } from "@/shared/ui";
+import { useT } from "@/shared/i18n";
 
 /** Contoh sesi: gambar khas PACEY, bukan data siapa pun. */
 const SAMPLE = { durationMin: 60, blocks: [{ minutes: 12, zone: 3 }, { minutes: 12, zone: 3 }], zoneTarget: 3 };
 
 /** Bingkai layar sebelum login: Masuk dan Undangan. */
 export function AuthFrame({ intro, children }: { intro: string; children: ReactNode }) {
+  const t = useT();
   return (
     <main className="grid min-h-dvh place-items-center px-5 py-5">
       <div className="flex w-full min-w-0 max-w-sm flex-col gap-6 sm:max-w-md sm:surface sm:p-10">
@@ -18,7 +23,10 @@ export function AuthFrame({ intro, children }: { intro: string; children: ReactN
           <p className="mt-2 text-lg text-muted">{intro}</p>
         </header>
         {children}
-        <Link href={ROUTES.privacy} className={`${LINK_CLASS} -mt-4 self-start text-base text-muted`}>Kebijakan privasi</Link>
+        <div className="-mt-4 flex flex-col items-start">
+          <LanguageToggle />
+          <Link href={ROUTES.privacy} className={`${LINK_CLASS} text-base text-muted`}>{t("Kebijakan privasi")}</Link>
+        </div>
       </div>
     </main>
   );

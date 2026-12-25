@@ -4,11 +4,13 @@ import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button } from "@/shared/ui";
+import { useT } from "@/shared/i18n";
 
 type SettingsRowProps = { title: string; summary: string; saved: string | null; open: boolean; onToggle: () => void; children: ReactNode };
 
 /** Satu bagian: ringkasan + "Ubah" yang membuka formulir di tempat. Fokus ikut masuk ke formulir dan kembali saat ditutup. */
 export function SettingsRow({ title, summary, saved, open, onToggle, children }: SettingsRowProps) {
+  const t = useT();
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export function SettingsRow({ title, summary, saved, open, onToggle, children }:
           <p role="status" className="mt-2 text-base font-semibold empty:hidden">{saved && <><Check aria-hidden size={20} className="mr-1.5 inline align-text-bottom" />{saved}</>}</p>
         </div>
         <div ref={buttonRef} className="shrink-0">
-          <Button variant="teks" onClick={onToggle} aria-expanded={open} aria-controls={panelId} aria-label={`${open ? "Tutup" : "Ubah"} ${title}`}>{open ? "Tutup" : "Ubah"}</Button>
+          <Button variant="teks" onClick={onToggle} aria-expanded={open} aria-controls={panelId} aria-label={`${open ? t("Tutup") : t("Ubah")} ${title}`}>{open ? t("Tutup") : t("Ubah")}</Button>
         </div>
       </div>
       <div id={panelId} ref={panelRef} tabIndex={-1} hidden={!open} className="mt-4 mb-2 outline-none">{open && children}</div>

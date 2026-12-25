@@ -2,8 +2,9 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
 import { BackLink, INLINE_LINK_CLASS, LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
+import { getLanguage, pageTitle } from "@/shared/i18n-rsc";
 
-export const privacyMetadata = { title: "Kebijakan privasi — PACEY" };
+export const privacyMetadata = pageTitle("Kebijakan privasi");
 
 /** Perbarui tiap kali isi berubah. Hanya menyebut yang benar-benar berjalan di kode (brief kebijakan-privasi § 2). */
 const EFFECTIVE_DATE = "25 Desember 2026";
@@ -14,9 +15,9 @@ const PROSE_LINK = `${INLINE_LINK_CLASS} font-medium wrap-anywhere`;
 const SECTIONS = ["Siapa pengelolanya", "Data yang kami simpan", "Untuk apa", "Pihak lain", "Berapa lama disimpan", "Hakmu", "Keamanan dan cookie", "Bukan layanan medis", "Perubahan", "English summary"] as const;
 const idOf = (title: string) => title.toLowerCase().replaceAll(" ", "-");
 
-function Section({ title, children }: { title: (typeof SECTIONS)[number]; children: ReactNode }) {
+function Section({ title, lang, children }: { title: (typeof SECTIONS)[number]; lang?: string; children: ReactNode }) {
   return (
-    <section id={idOf(title)} className="mt-10 flex flex-col gap-3">
+    <section id={idOf(title)} lang={lang} className="mt-10 flex flex-col gap-3">
       <h2 className="text-2xl leading-tight font-bold tracking-tight">{title}</h2>
       {children}
     </section>
@@ -40,11 +41,44 @@ function ContactLink() {
   return <a href={`mailto:${CONTACT_EMAIL}`} className={PROSE_LINK}>{CONTACT_EMAIL}</a>;
 }
 
-export function PrivacyPage() {
+function EnglishSummary() {
+  return (
+    <Section title="English summary" lang="en">
+      <p>
+        PACEY is an invitation-only cycling coach run by {OPERATOR}. You agree to this policy before any training data is stored. The operator sees your email, join date and account status and can deactivate your account; the admin screen shows no training, health or chat data. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
+        your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
+        you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, program pauses, your conversations with the coach, what it remembers about you, your ratings, and emergency symptoms you report. We store summaries (including average heart rate per minute of each ride), not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted. A ride file you upload, which may contain a GPS track, is passed on to intervals.icu; we keep only its fingerprint so it isn’t sent twice. Cookies are used only for signing in, remembering your language and connecting intervals.icu.
+      </p>
+      <p>
+        Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, program phase and week, long ride day, available minutes per day and weekly
+        training totals, and to review a ride we send its duration, distance, load, minutes per heart rate zone, how it felt, the planned session and result, notes about data quality and heat, other rides that day (part of day, duration) with the
+        breaks between them, and one similar earlier ride (how many days ago, duration, distance, load), to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). For these two tasks we never send your name, email, age, weight,
+        location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about, sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
+      </p>
+      <p>
+        Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Settings, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
+        and is not endorsed by intervals.icu. Contact: <ContactLink />
+      </p>
+    </Section>
+  );
+}
+
+/** Kebijakan lengkapnya berbahasa Indonesia. Pembaca bahasa Inggris melihat ringkasannya dulu. */
+export async function PrivacyPage() {
+  const isEnglish = (await getLanguage()) === "en";
+  const Title = isEnglish ? "h2" : "h1";
   return (
     <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
       <BackLink href={ROUTES.login}>PACEY</BackLink>
-      <h1 className={`mt-6 ${TITLE_CLASS}`}>Kebijakan privasi</h1>
+      {isEnglish && (
+        <div className="mb-12 border-b border-rule pb-12">
+          <h1 className={`mt-6 ${TITLE_CLASS}`}>Privacy policy</h1>
+          <p className="mt-3 text-muted">In effect since 25 December 2026. The full policy below is in Indonesian; this summary covers its main points.</p>
+          <EnglishSummary />
+        </div>
+      )}
+      <div lang="id">
+      <Title className={`mt-6 ${TITLE_CLASS}`}>Kebijakan privasi</Title>
       <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
 
       <Panel title="Ringkasnya">
@@ -79,11 +113,11 @@ export function PrivacyPage() {
           <li><strong>Koneksi:</strong> ID intervals.icu, dan token akses yang disimpan terenkripsi.</li>
           <li><strong>Catatan teknis server:</strong> alamat IP dan halaman yang diminta, untuk keamanan dan mencari gangguan.</li>
         </Items>
-        <p>Kami tidak meminta atau menyimpan jalur GPS.</p>
+        <p>Kami tidak meminta atau menyimpan jalur GPS. File ride yang kamu unggah sendiri, yang bisa memuat jalur GPS, diteruskan ke intervals.icu tanpa disimpan. Yang kami simpan hanya sidik filenya supaya tidak terkirim dua kali.</p>
       </Section>
 
       <Section title="Untuk apa">
-        <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Jawaban cek kesehatan dan laporan gejala darurat dipakai untuk mengunci program sampai kamu diizinkan dokter. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya.</p>
+        <p>Menampilkan kondisi tubuhmu, menilai latihan, dan menyusun saran sesi. Jawaban cek kesehatan dan laporan gejala darurat dipakai untuk mengunci program sampai kamu diizinkan dokter. Zona di intervals.icu hanya diubah setelah kamu menyetujuinya. File ride yang kamu unggah diteruskan ke intervals.icu; PACEY hanya menyimpan sidik jari filenya supaya tidak terkirim dua kali.</p>
         <p>Kami sendiri tidak memakai datamu untuk melatih model AI. Penyedia AI yang kami pakai mungkin melakukannya; lihat “Pihak lain”.</p>
       </Section>
 
@@ -124,7 +158,7 @@ export function PrivacyPage() {
       </Section>
 
       <Section title="Keamanan dan cookie">
-        <p>Semua lalu lintas memakai HTTPS dan data tiap pengguna dipisahkan di database. Cookie hanya dipakai untuk login dan menghubungkan intervals.icu; tidak ada cookie iklan atau pelacak.</p>
+        <p>Semua lalu lintas memakai HTTPS dan data tiap pengguna dipisahkan di database. Cookie hanya dipakai untuk login, mengingat bahasa pilihanmu, dan menghubungkan intervals.icu; tidak ada cookie iklan atau pelacak.</p>
       </Section>
 
       <Section title="Bukan layanan medis">
@@ -136,25 +170,8 @@ export function PrivacyPage() {
         <p>PACEY bukan bagian dari intervals.icu dan tidak didukung olehnya.</p>
       </Section>
 
-      <div lang="en" className="mt-12 border-t border-rule">
-        <Section title="English summary">
-          <p>
-            PACEY is an invitation-only cycling coach run by {OPERATOR}. You agree to this policy before any training data is stored. The operator sees your email, join date and account status and can deactivate your account; the admin screen shows no training, health or chat data. With your permission it reads activities, heart rate, wellness data and zone settings from intervals.icu to assess
-            your training and suggest sessions. You also give us your profile, food restrictions, training schedule and answers to six health questions; a risky answer locks the program until
-            you confirm a doctor has cleared you. BMKG, the Indonesian weather agency, receives only your village code, and Open-Meteo (Switzerland) only your village coordinates rounded to about 1 km. We also store fatigue alerts, the kind of illness you report, program pauses, your conversations with the coach, what it remembers about you, your ratings, and emergency symptoms you report. We store summaries (including average heart rate per minute of each ride), not GPS tracks or raw heart rate streams, on a server in Indonesia, and access tokens are encrypted.
-          </p>
-          <p>
-            Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, program phase and week, long ride day, available minutes per day and weekly
-            training totals, and to review a ride we send its duration, distance, load, minutes per heart rate zone, how it felt, the planned session and result, notes about data quality and heat, other rides that day (part of day, duration) with the
-            breaks between them, and one similar earlier ride (how many days ago, duration, distance, load), to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). For these two tasks we never send your name, email, age, weight,
-            location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about, sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
-          </p>
-          <p>
-            Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Settings, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
-            and is not endorsed by intervals.icu. Contact: <ContactLink />
-          </p>
-        </Section>
       </div>
+      {!isEnglish && <div className="mt-12 border-t border-rule"><EnglishSummary /></div>}
     </main>
   );
 }

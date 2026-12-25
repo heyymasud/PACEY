@@ -7,6 +7,7 @@ import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { safeNext } from "@/shared/lib";
 import { Button, PasswordField, StatusBanner, TextField } from "@/shared/ui";
+import { useT } from "@/shared/i18n";
 
 const MESSAGES = {
   invalid: "Email atau kata sandi salah.",
@@ -20,6 +21,7 @@ const MESSAGES = {
 type FieldErrors = { email?: string; password?: string };
 
 export function LoginForm() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"), ROUTES.home);
@@ -43,8 +45,8 @@ export function LoginForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors: FieldErrors = {
-      email: email.trim() ? undefined : MESSAGES.emailEmpty,
-      password: password ? undefined : MESSAGES.passwordEmpty,
+      email: email.trim() ? undefined : t(MESSAGES.emailEmpty),
+      password: password ? undefined : t(MESSAGES.passwordEmpty),
     };
     setFieldErrors(errors);
     setError(null);
@@ -55,26 +57,27 @@ export function LoginForm() {
       const { error: authError } = await authClient.signIn.email({ email: email.trim(), password });
       if (!authError) {
         router.replace(next);
+        router.refresh(); // bahasa di akun bisa berbeda dari bahasa layar ini
         return;
       }
       setPassword("");
       // 400 = format email ditolak server; 401 = kredensial salah.
       const invalid = authError.status === 400 || authError.status === 401;
       const isInactive = authError.code === "ACCOUNT_INACTIVE";
-      setError(authError.status === 429 ? MESSAGES.tooMany : isInactive ? MESSAGES.inactive : invalid ? MESSAGES.invalid : MESSAGES.network);
+      setError(authError.status === 429 ? t(MESSAGES.tooMany) : isInactive ? t(MESSAGES.inactive) : invalid ? t(MESSAGES.invalid) : t(MESSAGES.network));
     } catch {
-      setError(MESSAGES.network);
+      setError(t(MESSAGES.network));
     }
     setPending(false);
   }
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      {params.get("akun") === "dihapus" && <StatusBanner tone="info" title="Akunmu dihapus">Datamu selesai dihapus paling lama 30 hari.</StatusBanner>}
+      {params.get("akun") === "dihapus" && <StatusBanner tone="info" title={t("Akunmu dihapus")}>{t("Datamu selesai dihapus paling lama 30 hari.")}</StatusBanner>}
       <div>
         <TextField
           ref={emailRef}
-          label="Email"
+          label={t("Email")}
           type="email"
           name="email"
           inputMode="email"
@@ -97,15 +100,15 @@ export function LoginForm() {
         )}
       </div>
 
-      <Button type="submit" variant="utama" pendingLabel={pending && "Masuk…"}>Masuk</Button>
+      <Button type="submit" variant="utama" pendingLabel={pending && t("Masuk…")}>{t("Masuk")}</Button>
 
       <div>
         <Button variant="teks" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-controls="forgot-help">
-          Lupa kata sandi?
+          {t("Lupa kata sandi?")}
         </Button>
         {showHelp && (
           <p id="forgot-help" className="text-base text-muted">
-            Hubungi pemilik PACEY untuk mengatur ulang kata sandi.
+            {t("Hubungi pemilik PACEY untuk mengatur ulang kata sandi.")}
           </p>
         )}
       </div>

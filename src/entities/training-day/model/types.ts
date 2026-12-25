@@ -70,6 +70,9 @@ type HrSettings = { maxHr: number; zone2Max: number };
 /** Usulan zona HR dari HR maksimum baru di ride tanggal `date`. */
 export type ZoneCard = { id: string; date: string; from: HrSettings; to: HrSettings };
 
+/** Usulan level fueling Terlatih; `ctl` dan `longRides` = alasannya. */
+export type FuelLevelCard = { id: string; ctl: number; longRides: number };
+
 /** Jawaban GET /api/today; data yang belum ada = null. */
 export type Today = {
   date: string;
@@ -87,6 +90,7 @@ export type Today = {
   weather: WeatherView;
   weatherCard: WeatherCard | null;
   zoneCard: ZoneCard | null;
+  fuelLevelCard: FuelLevelCard | null;
   /** Jam sesi hari ini sudah selesai dan ride-nya belum masuk. `moveTo` = hari kosong terdekat minggu ini. */
   afterRide: { moveTo: string | null } | null;
   rides: Ride[];

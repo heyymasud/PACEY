@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { InfoTip } from "./InfoTip";
 import { LABEL_CLASS } from "./label-class";
+import { useT } from "../i18n";
 
 type DataFieldProps = {
   label: string;
@@ -12,7 +15,8 @@ type DataFieldProps = {
 };
 
 /** Label lalu nilai; cekungannya (`well`) milik pembungkusnya. */
-export function DataField({ label, value, unit, emptyText = "Belum ada data", info }: DataFieldProps) {
+export function DataField({ label, value, unit, emptyText, info }: DataFieldProps) {
+  const t = useT();
   return (
     <div className="min-w-0">
       {info ? (
@@ -21,7 +25,7 @@ export function DataField({ label, value, unit, emptyText = "Belum ada data", in
         <span className={`block ${LABEL_CLASS}`}>{label}</span>
       )}
       {value === null ? (
-        <p className="mt-1 text-base text-muted">{emptyText}</p>
+        <p className="mt-1 text-base text-muted">{emptyText ?? t("Belum ada data")}</p>
       ) : (
         <p className="mt-0.5 text-2xl font-bold tracking-tight wrap-anywhere">
           {value}

@@ -1,4 +1,7 @@
+"use client";
+
 import { type ReactNode, useId } from "react";
+import { useT } from "../i18n";
 import { LABEL_CLASS } from "./label-class";
 
 type Option<T extends string> = { value: T; label: string; help?: string; disabled?: boolean; /** Tombol di ujung baris, di luar label. */ trailing?: ReactNode };
@@ -16,8 +19,9 @@ type ChoiceFieldProps<T extends string> = {
   onChange: (value: T[]) => void;
 };
 
-/** Pilihan radio/checkbox asli browser sebagai baris timbul; terpilih = tertekan bergaris emas + tanda di kontrolnya. */
+/** Labelnya diterjemahkan di sini, jadi daftar pilihannya boleh konstanta modul. Pilihan radio/checkbox asli browser sebagai baris timbul; terpilih = tertekan bergaris emas + tanda di kontrolnya. */
 export function ChoiceField<T extends string>({ legend, hideLegend = false, help, error, options, multiple = false, value, onChange }: ChoiceFieldProps<T>) {
+  const t = useT();
   const id = useId();
   const describedBy = [error && `${id}-galat`, help && `${id}-bantuan`].filter(Boolean).join(" ") || undefined;
   return (
@@ -42,8 +46,8 @@ export function ChoiceField<T extends string>({ legend, hideLegend = false, help
                   className="size-5 shrink-0 accent-mark outline-none"
                 />
                 <span className="min-w-0 wrap-anywhere">
-                  <span className="block text-base leading-snug font-semibold">{option.label}</span>
-                  {option.help && <span className="mt-0.5 block text-sm text-muted">{option.help}</span>}
+                  <span className="block text-base leading-snug font-semibold">{t(option.label)}</span>
+                  {option.help && <span className="mt-0.5 block text-sm text-muted">{t(option.help)}</span>}
                 </span>
               </label>
               {option.trailing}

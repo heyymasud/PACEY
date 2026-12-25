@@ -1,6 +1,7 @@
 import { type ChatEvent, chatSchema, sendMessage } from "@server/chat";
 import { loadMessages } from "@server/chat/history";
 import { RideNotFoundError } from "@server/insight";
+import { t } from "@server/i18n";
 import { logger } from "@server/logger";
 import { z } from "zod";
 import { withSession } from "./handler";
@@ -20,7 +21,7 @@ export const chatPOST = withSession(async (userId, request) => {
       } catch (err) {
         const isMissingRide = err instanceof RideNotFoundError;
         if (!isMissingRide) logger.error({ err }, "chat gagal");
-        emit({ type: "error", code: "UNAVAILABLE", message: isMissingRide ? "Ride itu sudah tidak ada. Lepas ride-nya, lalu kirim lagi." : "Terjadi kesalahan. Coba lagi." });
+        emit({ type: "error", code: "UNAVAILABLE", message: isMissingRide ? t("Ride itu sudah tidak ada. Lepas ride-nya, lalu kirim lagi.") : t("Terjadi kesalahan. Coba lagi.") });
       }
       if (isOpen) controller.close();
     },

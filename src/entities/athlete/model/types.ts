@@ -1,15 +1,18 @@
+import type { Language } from "@/shared/i18n";
+
 export type Wilayah = { code: string; kelurahan: string; kecamatan: string; kabkota: string; provinsi: string };
 export type HrSensor = "pergelangan" | "chest_strap" | "armband";
 export type Goal = "performa" | "bugar" | "turun_berat";
 export type Bike = "road" | "mtb" | "gravel" | "harian";
 export type Sex = "pria" | "wanita";
+export type Tone = "santai" | "formal" | "tegas";
 
 export type Device = { hrSensor: HrSensor; deviceName: string | null };
 export type Goals = { primary: Goal; secondary: Goal | null };
 export type Schedule = { days: { available: boolean; maxMinutes: number }[]; longRideWeekday: number | null; rideTime: string };
 export type ProfileBase = { birthYear: number; sex: Sex; weightKg: number; heightCm: number; bikes: Bike[]; vegetarian: boolean; allergies: string[]; foodRestrictions: string[] };
 export type Profile = ProfileBase & { wilayah: Wilayah };
-export type Connection = { status: "belum" | "terhubung" | "terputus"; oauthAvailable: boolean; /** Hanya admin, selama OAuth belum dipasang. */ apiKeyAllowed: boolean; deviceHint: string | null };
+export type Connection = { status: "belum" | "terhubung" | "terputus"; /** Izin unggah file ride sudah diberikan. */ canUpload: boolean; oauthAvailable: boolean; /** Hanya admin, selama OAuth belum dipasang. */ apiKeyAllowed: boolean; deviceHint: string | null };
 
 /** Jawaban GET /api/settings; bagian yang belum diisi = null. */
 export type Settings = {
@@ -18,8 +21,8 @@ export type Settings = {
   locked: "skrining" | "bendera_merah" | null;
   /** Tanggal mulai jeda; null = program berjalan. */
   pausedSince: string | null;
-  language: string;
-  tone: string;
+  language: Language;
+  tone: Tone;
   connection: Connection;
   device: Device | null;
   profile: Profile | null;
@@ -34,5 +37,7 @@ export type SectionData = {
   schedule: Schedule;
   device: { hrSensor: HrSensor | undefined; deviceName: string | null };
   goals: { primary: Goal | undefined; secondary: Goal | null };
+  tone: { tone: Tone };
+  language: { language: Language };
 };
 export type SaveResult = { wilayahReplaced?: { chosen: string; used: string } };

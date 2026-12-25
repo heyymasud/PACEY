@@ -1,6 +1,9 @@
+"use client";
+
 import { Feather } from "lucide-react";
 import { dialArcs } from "../lib/dial";
 import type { Session } from "../model/types";
+import { useT } from "@/shared/i18n";
 
 const CENTER = 140;
 const RADIUS = 104;
@@ -14,10 +17,11 @@ const strokeFor = (zone: number) => STROKES[Math.min(zone, STROKES.length) - 1];
 
 /** Gambar khas sesi: satu putaran = durasi, busur tebal = blok inti. Teks lengkapnya ditulis di sebelahnya, jadi warna bukan satu-satunya penanda. */
 export function SessionDial({ session }: { session: Pick<Session, "durationMin" | "blocks" | "zoneTarget"> }) {
+  const t = useT();
   const arcs = dialArcs(session);
   const isRest = arcs.length === 0;
   return (
-    <div role="img" aria-label={isRest ? "Istirahat" : `${session.durationMin} menit`} className="relative mx-auto aspect-square w-50 max-w-full [@media(max-height:47.5rem)]:w-44 lg:in-data-wide:w-64">
+    <div role="img" aria-label={isRest ? t("Istirahat") : t("{durationMin} menit", { durationMin: session.durationMin })} className="relative mx-auto aspect-square w-50 max-w-full [@media(max-height:47.5rem)]:w-44 lg:in-data-wide:w-64">
       <div className="surface absolute inset-0 !rounded-full" />
       <div className="well absolute inset-[4%] rounded-full" />
       <div className="surface absolute inset-[24%] !rounded-full" />
@@ -39,7 +43,7 @@ export function SessionDial({ session }: { session: Pick<Session, "durationMin" 
         {isRest ? <Feather x={CENTER - 30} y={CENTER - 30} width={60} height={60} strokeWidth={1.8} /> : (
           <>
             <text x={CENTER} y={CENTER + 10} textAnchor="middle" className="fill-ink dial-value">{session.durationMin}</text>
-            <text x={CENTER} y={CENTER + 36} textAnchor="middle" className="fill-muted dial-unit">menit</text>
+            <text x={CENTER} y={CENTER + 36} textAnchor="middle" className="fill-muted dial-unit">{t("menit")}</text>
           </>
         )}
       </svg>

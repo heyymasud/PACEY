@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "../i18n";
 
 type Failure = { message: string; fields: Record<string, string[] | undefined> };
 
 /** Kirim formulir: status proses, galat umum dan per field, fokus ke field salah pertama. Isian tidak pernah dihapus. */
 export function useSubmit(action: () => Promise<unknown>) {
+  const t = useT();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -31,8 +33,8 @@ export function useSubmit(action: () => Promise<unknown>) {
   const hasFieldErrors = failure !== null && Object.keys(failure.fields).length > 0;
   return {
     formRef, pending, submit,
-    fieldError: (name: string) => failure?.fields[name]?.[0],
+    fieldError: (name: string) => t(failure?.fields[name]?.[0]),
     /** Galat tanpa field, mis. jaringan. */
-    message: failure && !hasFieldErrors ? failure.message : null,
+    message: failure && !hasFieldErrors ? t(failure.message) : null,
   };
 }

@@ -1,24 +1,29 @@
+"use client";
+
 import { useId } from "react";
 import { hrChartShape } from "../lib/hr-chart";
 import type { RideHr } from "../model/types";
+import { type T, useT } from "@/shared/i18n";
 
 const FILLS = ["fill-zone-1", "fill-zone-2", "fill-zone-3", "fill-zone-4"];
 
-function describe({ perMinute, avgBpm, maxBpm }: RideHr): string {
-  return [`Detak jantung selama ${perMinute.length} menit`, avgBpm !== null && `rata-rata ${avgBpm} bpm`, maxBpm !== null && `tertinggi ${maxBpm} bpm`].filter(Boolean).join(", ");
+function describe(t: T, { perMinute, avgBpm, maxBpm }: RideHr): string {
+  return [t("Detak jantung selama {length} menit", { length: perMinute.length }), avgBpm !== null && t("rata-rata {avgBpm} bpm", { avgBpm }), maxBpm !== null && t("tertinggi {maxBpm} bpm", { maxBpm })].filter(Boolean).join(", ");
 }
 
 function MinuteAxis({ minutes }: { minutes: number }) {
-  return <div aria-hidden className="mt-1.5 flex justify-between text-sm text-muted"><span>0</span><span className="hidden min-[21rem]:inline">{Math.round(minutes / 2)}</span><span>{minutes} menit</span></div>;
+  const t = useT();
+  return <div aria-hidden className="mt-1.5 flex justify-between text-sm text-muted"><span>0</span><span className="hidden min-[21rem]:inline">{Math.round(minutes / 2)}</span><span>{t("{minutes} menit", { minutes })}</span></div>;
 }
 
 /** Naik turunnya detak selama ride, berwarna menurut zonanya. Menit per zona harus tertulis di layar yang sama atau di tautannya. */
 export function HrChart({ hr, target = null, isDetailed = false }: { hr: RideHr; /** Zona target sesinya. */ target?: number | null; /** Dengan garis patokan dan menit. */ isDetailed?: boolean }) {
+  const t = useT();
   const id = useId();
   const shape = hrChartShape(hr, target);
   if (!shape) return null;
   return (
-    <div role="img" aria-label={describe(hr)} className={isDetailed ? "pl-9" : ""}>
+    <div role="img" aria-label={describe(t, hr)} className={isDetailed ? "pl-9" : ""}>
       <div className={`relative ${isDetailed ? "h-44" : "h-24"}`}>
         <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="draw-in absolute inset-0 size-full overflow-visible">
           <linearGradient id={`${id}-pudar`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="white" /><stop offset="1" stopColor="white" stopOpacity=".3" /></linearGradient>

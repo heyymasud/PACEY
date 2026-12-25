@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSubmit } from "../lib";
 import { Button } from "./Button";
+import { useT } from "../i18n";
 
 type ConfirmActionProps = {
   label: string;
@@ -19,6 +20,7 @@ type ConfirmActionProps = {
 
 /** Aksi berakibat besar: tombol teks yang membuka konfirmasi di tempat. Fokus masuk ke konfirmasi dan kembali saat ditutup. */
 export function ConfirmAction({ label, accessibleLabel, confirmLabel, pendingLabel, variant = "biasa", onConfirm, children }: ConfirmActionProps) {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const wasOpen = useRef(false);
   const panelRef = useRef<HTMLFormElement>(null);
@@ -38,7 +40,7 @@ export function ConfirmAction({ label, accessibleLabel, confirmLabel, pendingLab
       {message && <p role="alert" className="font-medium text-danger">{message}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant={variant} pendingLabel={pending && pendingLabel}>{confirmLabel}</Button>
-        <Button onClick={() => setIsOpen(false)} disabled={pending}>Batal</Button>
+        <Button onClick={() => setIsOpen(false)} disabled={pending}>{t("Batal")}</Button>
       </div>
     </form>
   );

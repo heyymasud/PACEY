@@ -13,10 +13,12 @@ import type { SessionDetail } from "../model/types";
 import { ChangeSession } from "./ChangeSession";
 import { FeelPanel } from "./FeelPanel";
 import { FuelingPlan } from "./FuelingPlan";
+import { useT } from "@/shared/i18n";
 
 function Skeleton() {
+  const t = useT();
   return (
-    <div role="status" aria-label="Memuat">
+    <div role="status" aria-label={t("Memuat")}>
       <Columns start={<div className="mx-auto my-2 aspect-square w-50 max-w-full surface !rounded-full lg:w-64" />} end={<div className="h-64 surface" />} />
     </div>
   );
@@ -25,6 +27,7 @@ function Skeleton() {
 type SessionContentProps = { detail: SessionDetail; onChanged: (message: string, nextId?: string) => Promise<void>; onSwapped: () => Promise<boolean> };
 
 function SessionContent({ detail, onChanged, onSwapped }: SessionContentProps) {
+  const t = useT();
   const { session, hrEstimated, fueling, weather, weatherCard, canChange } = detail;
   /** Cuaca jam rencana tidak berlaku lagi untuk sesi yang sudah dijalani. */
   const forecast = session.status === "selesai" ? null : weather;
@@ -32,7 +35,7 @@ function SessionContent({ detail, onChanged, onSwapped }: SessionContentProps) {
   const isWarning = level === "hati_hati" || level === "tunda";
   /** Sesi sedang berjalan: tidak ada putusan, jadi sarannya di panel harus tetap di atas. */
   const isTipUrgent = forecast?.available && !level && forecast.tip !== null;
-  const warning = cardWarning(weatherCard, forecast, session.date);
+  const warning = cardWarning(t, weatherCard, forecast, session.date);
   const verdict = forecast && !warning && <WeatherVerdict weather={forecast} />;
   const weatherPanel = forecast && <WeatherPanel weather={forecast} />;
   return (
@@ -62,6 +65,7 @@ function SessionContent({ detail, onChanged, onSwapped }: SessionContentProps) {
 
 /** Satu sesi: apa yang dijalani, makan & minumnya, dan mengubahnya (UF-03, UF-06). */
 export function SessionView({ initialId }: { initialId: string }) {
+  const t = useT();
   const [sessionId, setSessionId] = useState(initialId);
   const [notice, setNotice] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -83,16 +87,16 @@ export function SessionView({ initialId }: { initialId: string }) {
 
   return (
     <>
-      <BackLink href={ROUTES.home}>Hari ini</BackLink>
+      <BackLink href={ROUTES.home}>{t("Hari ini")}</BackLink>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 ref={titleRef} tabIndex={-1} className={`min-w-0 wrap-anywhere outline-none ${TITLE_CLASS}`}>{data ? SESSION_LABELS[data.session.kind] : "Sesi"}</h1>
-        {data?.session.status === "selesai" ? <Badge icon={Check}>Selesai</Badge> : data?.weather && <span className="text-lg font-bold">{formatRideWindow(data.weather.rideTime, data.session.durationMin)}</span>}
+        <h1 ref={titleRef} tabIndex={-1} className={`min-w-0 wrap-anywhere outline-none ${TITLE_CLASS}`}>{data ? t(SESSION_LABELS[data.session.kind]) : t("Sesi")}</h1>
+        {data?.session.status === "selesai" ? <Badge icon={Check}>{t("Selesai")}</Badge> : data?.weather && <span className="text-lg font-bold">{formatRideWindow(t, data.weather.rideTime, data.session.durationMin)}</span>}
       </div>
-      {data && <p className="mt-2 text-base text-muted">{formatLongDate(data.session.date)}</p>}
+      {data && <p className="mt-2 text-base text-muted">{formatLongDate(t, data.session.date)}</p>}
       <p role="status" className={notice ? "mt-4 glass px-5 py-4 text-lg font-semibold" : "sr-only"}>{notice}</p>
       {data && stale > 0 && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div data-wide className="mt-6 flex flex-col gap-6">
-        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle="Sesi tidak ditemukan" missingText="Programmu mungkin sudah berubah." /> : <Skeleton />)}
+        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Sesi tidak ditemukan")} missingText={t("Programmu mungkin sudah berubah.")} /> : <Skeleton />)}
         {data && <SessionContent detail={data} onChanged={showChange} onSwapped={refresh} />}
       </div>
     </>

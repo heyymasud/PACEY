@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { AuthFrame } from "@/widgets/auth-frame";
 import { LoginForm } from "./LoginForm";
+import { getT, pageTitle } from "@/shared/i18n-rsc";
 
-export const loginMetadata = { title: "Masuk — PACEY" };
+export const loginMetadata = pageTitle("Masuk");
 
-export function LoginPage() {
+export async function LoginPage() {
+  const t = await getT();
   return (
-    <AuthFrame intro="Pelatih sepeda yang menjelaskan kenapa. Program mingguan dari ride dan jadwalmu, lebih ringan saat badanmu lelah.">
+    <AuthFrame intro={t("Pelatih sepeda yang menjelaskan kenapa. Program mingguan dari ride dan jadwalmu, lebih ringan saat badanmu lelah.")}>
       <Suspense>
         <LoginForm />
       </Suspense>

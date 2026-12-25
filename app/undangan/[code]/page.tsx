@@ -1,1 +1,1 @@
-export { InvitePage as default, inviteMetadata as metadata } from "@/_pages/invite";
+export { InvitePage as default, inviteMetadata as generateMetadata } from "@/_pages/invite";

@@ -1,1 +1,1 @@
-export { memoriesMetadata as metadata, MemoriesPage as default } from "@/_pages/memories";
+export { memoriesMetadata as generateMetadata, MemoriesPage as default } from "@/_pages/memories";

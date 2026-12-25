@@ -14,7 +14,9 @@ export type Message = {
   ride: RideContext | null; cards: ChatCard[]; rating: Rating | null;
 };
 /** Jawaban GET /api/chat/messages, terlama dulu. */
-export type MessagePage = { locked: "skrining" | "bendera_merah" | null; hasMore: boolean; messages: Message[] };
+export type MessagePage = { locked: "skrining" | "bendera_merah" | null; hasMore: boolean; quota: Quota; messages: Message[] };
+/** Kuota pesan hari ini (BR-CHT-03). */
+export type Quota = { limit: number; remaining: number };
 
 /** Event dari POST /api/chat. */
 export type ChatEvent =
@@ -24,4 +26,4 @@ export type ChatEvent =
   | { type: "red_flag" }
   | { type: "red_flag_check" }
   | { type: "done"; messageId: string; health: boolean }
-  | { type: "error"; code: "LIMIT" | "UNAVAILABLE"; message: string };
+  | { type: "error"; code: "LIMIT" | "UNAVAILABLE" | "QUOTA"; message: string };

@@ -1,13 +1,17 @@
 import { TITLE_CLASS } from "@/shared/ui";
 import { SettingsList } from "./SettingsList";
+import { getT, pageTitle } from "@/shared/i18n-rsc";
 
-export const settingsMetadata = { title: "Pengaturan — PACEY" };
+export const settingsMetadata = pageTitle("Pengaturan");
 
-export function SettingsPage() {
+/** `?buka=unggah`: lihat UPLOAD_PATH. */
+export async function SettingsPage({ searchParams }: { searchParams: Promise<{ buka?: string | string[] }> }) {
+  const t = await getT();
+  const { buka } = await searchParams;
   return (
     <>
-      <h1 className={`mb-6 ${TITLE_CLASS}`}>Pengaturan</h1>
-      <SettingsList />
+      <h1 className={`mb-6 ${TITLE_CLASS}`}>{t("Pengaturan")}</h1>
+      <SettingsList isUploadOpen={buka === "unggah"} />
     </>
   );
 }

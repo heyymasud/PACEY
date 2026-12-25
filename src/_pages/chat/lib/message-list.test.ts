@@ -5,7 +5,7 @@ import { decideRecovery, findAwaited, mergeLatest, setCardStatus } from "./messa
 const NOW = Date.parse("2026-12-24T00:01:00Z");
 const card: ChatCard = { id: "9", status: "pending", kind: "jeda", payload: {} };
 const message = (id: string, values: Partial<Message> = {}): Message => ({ id, role: "assistant", kind: "biasa", content: id, health: false, createdAt: "2026-12-24T00:00:00Z", ride: null, cards: [], rating: null, ...values });
-const page = (messages: Message[], hasMore = false): MessagePage => ({ locked: null, hasMore, messages });
+const page = (messages: Message[], hasMore = false): MessagePage => ({ locked: null, hasMore, quota: { limit: 20, remaining: 20 }, messages });
 const idsOf = ({ messages }: MessagePage) => messages.map(({ id }) => id);
 
 test("muat ulang: halaman lama tetap, yang terbaru diganti, pesan sementara hilang", () => {

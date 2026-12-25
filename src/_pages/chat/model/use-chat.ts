@@ -124,7 +124,9 @@ export function useChat(onUnanswered: (result: SendResult) => void) {
       case "red_flag_check":
         setHeld({ message: sent.question, ride: sent.ride });
         return SENT;
-      case "error": return { ...SENT, text: sent.question, error: last.message };
+      case "error":
+        if (last.code === "QUOTA") await reload().catch(() => undefined); // habis di perangkat lain
+        return { ...SENT, text: sent.question, error: last.message };
       default: return recover(sent, lastId);
     }
   }

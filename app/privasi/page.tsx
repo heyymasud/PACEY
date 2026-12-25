@@ -1,1 +1,1 @@
-export { PrivacyPage as default, privacyMetadata as metadata } from "@/_pages/privacy";
+export { PrivacyPage as default, privacyMetadata as generateMetadata } from "@/_pages/privacy";

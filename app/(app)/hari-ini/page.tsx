@@ -1,1 +1,1 @@
-export { TodayPage as default, todayMetadata as metadata } from "@/_pages/today";
+export { TodayPage as default, todayMetadata as generateMetadata } from "@/_pages/today";

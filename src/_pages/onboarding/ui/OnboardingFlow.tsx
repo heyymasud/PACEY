@@ -14,6 +14,7 @@ import { ProgramStep } from "./ProgramStep";
 import { ScreeningStep } from "./ScreeningStep";
 import { StepHeader } from "./StepHeader";
 import { WelcomeStep } from "./WelcomeStep";
+import { useT } from "@/shared/i18n";
 
 /** Urutan sama dengan STEP_SECTIONS di server/profile/onboarding.ts. */
 const STEPS = [
@@ -31,6 +32,7 @@ const STEPS = [
 type FlowProps = { settings: Settings; stale: number; refresh: () => Promise<boolean> };
 
 function Flow({ settings, stale, refresh }: FlowProps) {
+  const t = useT();
   const router = useRouter();
   const [step, setStep] = useState(() => Math.min(settings.onboardingStep, STEPS.length));
   const [replaced, setReplaced] = useState<SaveResult["wilayahReplaced"]>();
@@ -45,9 +47,9 @@ function Flow({ settings, stale, refresh }: FlowProps) {
     goTo(step + 1);
     setReplaced(result.wilayahReplaced);
   };
-  const plain = useSubmit(() => save(step === 1 ? { language: "id" } : undefined));
+  const plain = useSubmit(() => save(step === 1 ? { language: t.language } : undefined));
   const clearance = settings.locked ? <DoctorClearance hasCoach={false} onCleared={async () => { if (await refresh()) document.querySelector("h1")?.focus(); }} /> : null;
-  const form = { submitLabel: "Lanjut", onSave: save };
+  const form = { submitLabel: t("Lanjut"), onSave: save };
 
   const screens: ReactNode[] = [
     <WelcomeStep key={1} {...plain} />,
@@ -63,10 +65,10 @@ function Flow({ settings, stale, refresh }: FlowProps) {
   const current = STEPS[step - 1] ?? STEPS[0];
   return (
     <>
-      <StepHeader step={step} total={STEPS.length} title={current.title} intro={current.intro} onBack={step > 1 ? () => goTo(step - 1) : undefined} />
+      <StepHeader step={step} total={STEPS.length} title={t(current.title)} intro={t(current.intro)} onBack={step > 1 ? () => goTo(step - 1) : undefined} />
       {replaced && (
         <div className="mt-6">
-          <StatusBanner tone="info" title={`Cuaca memakai ${replaced.used}`}>Prakiraan cuaca belum ada untuk {replaced.chosen}. Kami pakai {replaced.used}, kelurahan terdekat di kota yang sama.</StatusBanner>
+          <StatusBanner tone="info" title={t("Cuaca memakai {used}", { used: replaced.used })}>{t("Prakiraan cuaca belum ada untuk {chosen}. Kami pakai {used}, kelurahan terdekat di kota yang sama.", { chosen: replaced.chosen, used: replaced.used })}</StatusBanner>
         </div>
       )}
       {stale > 0 && <div className="mt-6"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
@@ -76,11 +78,12 @@ function Flow({ settings, stale, refresh }: FlowProps) {
 }
 
 export function OnboardingFlow() {
+  const t = useT();
   const { settings, error, stale, refresh, retry } = useSettings();
   if (settings) return <Flow settings={settings} stale={stale} refresh={refresh} />;
   if (error) return <LoadError message={error} onRetry={retry} />;
   return (
-    <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
+    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-4">
       <div className="h-2 bg-rule" />
       <div className="mt-10 h-12 w-3/4 bg-rule" />
       <div className="h-40 surface" />

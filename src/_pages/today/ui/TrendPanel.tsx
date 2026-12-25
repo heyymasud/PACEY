@@ -1,6 +1,9 @@
+"use client";
+
 import { formatShortDate, type TrendPoint } from "@/entities/training-day";
 import { Disclosure, InfoTip, Panel } from "@/shared/ui";
 import { CHART, type TrendValue, trendLine } from "../lib/trend-line";
+import { useT } from "@/shared/i18n";
 
 type Direction = "naik" | "turun" | "tetap";
 type TrendProps = { label: string; term: string; text: string; unit?: string; /** Arti arahnya, tanpa menenangkan atau menakuti. */ meanings: Record<Direction, string>; points: TrendValue[] };
@@ -21,6 +24,7 @@ function Chart({ points }: { points: TrendValue[] }) {
 }
 
 function Trend({ label, term, text, unit = "", meanings, points }: TrendProps) {
+  const t = useT();
   const first = points[0];
   const last = points.at(-1);
   if (!first || !last || points.length < 2) return null;
@@ -29,30 +33,31 @@ function Trend({ label, term, text, unit = "", meanings, points }: TrendProps) {
   return (
     <>
       <InfoTip label={label} term={term} heading="h3">{text}</InfoTip>
-      <p className="mt-1 type-value">{to}{unit} <span className="text-lg text-muted">{direction === "tetap" ? "tetap" : `${direction} dari ${from}${unit}`}</span></p>
+      <p className="mt-1 type-value">{to}{unit} <span className="text-lg text-muted">{direction === "tetap" ? t("tetap") : direction === "naik" ? t("naik dari {from}", { from: `${from}${unit}` }) : t("turun dari {from}", { from: `${from}${unit}` })}</span></p>
       <p className="mt-1 text-base">{meanings[direction]}</p>
       <Chart points={points} />
-      <div className="mt-2 flex justify-between text-sm text-muted"><span>{formatShortDate(first.date)}</span><span>{formatShortDate(last.date)}</span></div>
+      <div className="mt-2 flex justify-between text-sm text-muted"><span>{formatShortDate(t, first.date)}</span><span>{formatShortDate(t, last.date)}</span></div>
     </>
   );
 }
 
 /** Tren ringkas (FR-DSB-02); grafik lengkap ada di intervals.icu. Angka, arah, dan artinya tertulis; garis hanya pelengkap. */
 export function TrendPanel({ trend }: { trend: TrendPoint[] }) {
+  const t = useT();
   // Tanpa Kesegaran di hari terakhir (CTL 0, AC-DAT-03) angka lama tidak ditampilkan seolah nilai sekarang.
   const freshness = trend.at(-1)?.formPct == null ? [] : trend.flatMap(({ date, formPct }) => (formPct === null ? [] : [{ date, value: formPct }]));
   return (
-    <Panel title="Tren 6 minggu">
-      {trend.length < 2 ? <p className="text-lg text-muted">Belum ada data. Tren muncul setelah beberapa hari data masuk dari intervals.icu.</p> : (
+    <Panel title={t("Tren 6 minggu")}>
+      {trend.length < 2 ? <p className="text-lg text-muted">{t("Belum ada data. Tren muncul setelah beberapa hari data masuk dari intervals.icu.")}</p> : (
         <>
           <Trend
-            label="Kebugaran" term="CTL" text="Rata-rata beban latihan sekitar enam minggu. Naik pelan berarti badanmu makin siap."
-            meanings={{ naik: "Badanmu makin terbiasa berlatih.", turun: "Latihanmu belakangan lebih ringan dari sebelumnya.", tetap: "Latihanmu seimbang dengan sebelumnya." }}
+            label={t("Kebugaran")} term="CTL" text={t("Rata-rata beban latihan sekitar enam minggu. Naik pelan berarti badanmu makin siap.")}
+            meanings={{ naik: t("Badanmu makin terbiasa berlatih."), turun: t("Latihanmu belakangan lebih ringan dari sebelumnya."), tetap: t("Latihanmu seimbang dengan sebelumnya.") }}
             points={trend.map(({ date, ctl }) => ({ date, value: ctl }))}
           />
-          {freshness.length > 1 && <Disclosure label="Tren Kesegaran"><Trend
-            label="Kesegaran" term="Form (TSB)" text="Selisih kebugaran dan kelelahan, dalam persen kebugaran." unit="%"
-            meanings={{ naik: "Kelelahanmu berkurang.", turun: "Kelelahanmu bertambah.", tetap: "Kelelahanmu tidak banyak berubah." }}
+          {freshness.length > 1 && <Disclosure label={t("Tren Kesegaran")}><Trend
+            label={t("Kesegaran")} term={t("Form (TSB)")} text={t("Selisih kebugaran dan kelelahan, dalam persen kebugaran.")} unit="%"
+            meanings={{ naik: t("Kelelahanmu berkurang."), turun: t("Kelelahanmu bertambah."), tetap: t("Kelelahanmu tidak banyak berubah.") }}
             points={freshness}
           /></Disclosure>}
         </>

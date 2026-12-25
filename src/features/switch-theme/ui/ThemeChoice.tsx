@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ChoiceField } from "@/shared/ui";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "../lib/theme";
+import { useT } from "@/shared/i18n";
 
 export const THEME_LABELS: Record<Theme, string> = { ikuti: "Ikuti HP", terang: "Terang", gelap: "Gelap" };
 const OPTIONS: { value: Theme; label: string; help?: string }[] = [
@@ -15,5 +16,6 @@ export const useTheme = () => useSyncExternalStore<Theme>(subscribeTheme, readTh
 
 /** Mode tampilan di perangkat ini; langsung berlaku saat dipilih. */
 export function ThemeChoice() {
-  return <ChoiceField legend="Tampilan" hideLegend options={OPTIONS} value={[useTheme()]} onChange={([theme]) => theme && saveTheme(theme)} />;
+  const t = useT();
+  return <ChoiceField legend={t("Tampilan")} hideLegend options={OPTIONS} value={[useTheme()]} onChange={([theme]) => theme && saveTheme(theme)} />;
 }

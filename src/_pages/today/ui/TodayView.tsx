@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { formatLongDate, useToday, WeekStrip } from "@/entities/training-day";
 import { WeatherLine } from "@/entities/weather";
-import { cardWarning, WeatherDecision, ZoneDecision } from "@/features/decide-card";
+import { cardWarning, FuelLevelDecision, WeatherDecision, ZoneDecision } from "@/features/decide-card";
 import { Columns, LoadError, StaleNotice } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
@@ -13,6 +13,7 @@ import { SessionPanel } from "./SessionPanel";
 import { SyncFooter } from "./SyncFooter";
 import { TodayBanners } from "./TodayBanners";
 import { TrendPanel } from "./TrendPanel";
+import { useT } from "@/shared/i18n";
 
 const WEEK_ID = "rencana-minggu";
 
@@ -24,8 +25,9 @@ function openPlan() {
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <div role="status" aria-label="Memuat" className="mt-6 flex flex-col gap-4">
+    <div role="status" aria-label={t("Memuat")} className="mt-6 flex flex-col gap-4">
       <div className="h-20 glass" />
       <Columns start={<div className="mx-auto my-6 aspect-square w-50 max-w-full surface !rounded-full lg:w-64" />} end={<div className="h-24 surface lg:h-72" />} />
     </div>
@@ -33,6 +35,7 @@ function Skeleton() {
 }
 
 export function TodayView() {
+  const t = useT();
   const { today, error, stale, reload, refresh, retry } = useToday();
   const [notice, setNotice] = useState("");
   const [hasReported, setReported] = useState(false);
@@ -40,25 +43,25 @@ export function TodayView() {
   const checkRide = useCallback(async () => {
     const fresh = await reload();
     if (fresh.afterRide) return;
-    setNotice("Ride-mu sudah masuk.");
+    setNotice(t("Ride-mu sudah masuk."));
     focusTitle();
-  }, [reload]);
+  }, [reload, t]);
   if (!today) {
     if (!error) return <Skeleton />;
     return <div className="mt-6"><LoadError message={error} onRetry={retry} /></div>;
   }
-  const { week, weatherCard, zoneCard } = today;
+  const { week, weatherCard, zoneCard, fuelLevelCard } = today;
   const session = week?.sessions.find(({ date }) => date === today.date);
-  const summary = week ? `${week.sessionCount.done} dari ${week.sessionCount.total} sesi selesai` : "";
+  const summary = week ? t("{done} dari {total} sesi selesai", { done: week.sessionCount.done, total: week.sessionCount.total }) : "";
   /** Usulan dan "Hubungkan intervals.icu" punya tombol utamanya sendiri. */
-  const isPrimaryFree = !weatherCard && !zoneCard && today.connection !== "belum";
+  const isPrimaryFree = !weatherCard && !zoneCard && !fuelLevelCard && today.connection !== "belum";
   /** Laporan yang sudah tersimpan mengunci layar tanpa menunggu muat ulang. */
   const locked = hasReported ? "bendera_merah" : today.locked;
   /** Sebelum jam mulai, sarannya sudah tampil di putusan cuaca sesinya; setelah sesi selesai, tidak berlaku lagi. */
   const hasVerdict = !locked && Boolean(session && session.durationMin > 0) && today.weather.available && today.weather.level !== null;
   const hasTip = !hasVerdict && session?.status !== "selesai";
   /** Larangan yang punya usulan tampil sebagai satu kartu, bukan dua. */
-  const warning = cardWarning(weatherCard, today.weather, today.date);
+  const warning = cardWarning(t, weatherCard, today.weather, today.date);
   const checkin = <Checkin saved={today.body} onSaved={saveBody} onRedFlag={locked === "bendera_merah" ? null : reportRedFlag} />;
   /** Tanpa sesi, kolom kirinya kosong di desktop: check-in mengisinya. */
   const isPaused = !locked && !session && today.pause !== null;
@@ -80,7 +83,7 @@ export function TodayView() {
   }
   return (
     <>
-      <p className="text-lg text-muted">{formatLongDate(today.date)}</p>
+      <p className="text-lg text-muted">{formatLongDate(t, today.date)}</p>
       <p role="status" className={notice ? "mt-4 glass px-5 py-4 text-lg font-semibold" : "sr-only"}>{notice}</p>
       {stale > 0 && !isLockPending && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
       <div className="mt-4 flex flex-col gap-6">
@@ -88,6 +91,7 @@ export function TodayView() {
         {weatherCard && !locked && <WeatherDecision card={weatherCard} warning={warning} onDecided={showChange} />}
         {/* Satu usulan sekaligus: satu tombol utama per layar. */}
         {zoneCard && !weatherCard && !locked && <ZoneDecision card={zoneCard} onDecided={showChange} />}
+        {fuelLevelCard && !zoneCard && !weatherCard && !locked && <FuelLevelDecision card={fuelLevelCard} onDecided={showChange} />}
         {week && !locked && <WeekStrip sessions={week.sessions} today={today.date} href={`#${WEEK_ID}`} onOpen={openPlan} summary={summary} />}
         <Columns
           start={<>

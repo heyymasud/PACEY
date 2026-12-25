@@ -13,7 +13,8 @@ export async function apiFetch<T>(path: string, options: { method?: "GET" | "POS
   const { method = "GET", body, signal } = options;
   let response: Response;
   try {
-    response = await fetch(path, { method, signal, ...(body !== undefined && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    // FormData = unggah file; browser menulis content-type-nya sendiri.
+    response = await fetch(path, { method, signal, ...(body instanceof FormData ? { body } : body !== undefined && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(0, OFFLINE);

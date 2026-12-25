@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { useSubmit } from "./use-submit";
 
+vi.mock("../i18n", () => ({ useT: () => (text: string | undefined) => text }));
 // Tanpa DOM: hook React diganti penampung sederhana, sama seperti use-load.test.ts.
 const state = vi.hoisted(() => ({ values: [] as unknown[], next: 0, effects: [] as (() => void)[] }));
 const keep = vi.hoisted(() => (initial: unknown) => {

@@ -1,1 +1,1 @@
-export { NotFoundPage as default, notFoundMetadata as metadata } from "@/_pages/not-found";
+export { NotFoundPage as default, notFoundMetadata as generateMetadata } from "@/_pages/not-found";

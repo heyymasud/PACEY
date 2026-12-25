@@ -1,1 +1,1 @@
-export { OnboardingPage as default, onboardingMetadata as metadata } from "@/_pages/onboarding";
+export { OnboardingPage as default, onboardingMetadata as generateMetadata } from "@/_pages/onboarding";

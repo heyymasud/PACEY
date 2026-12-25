@@ -1,5 +1,8 @@
+"use client";
+
 import { RateCoach, type Rating } from "@/features/rate-coach";
 import type { Message } from "../model/types";
+import { useT } from "@/shared/i18n";
 
 const RATED = { up: "Kamu menilai: membantu", down: "Kamu menilai: tidak membantu" } as const;
 
@@ -12,10 +15,11 @@ export function AnswerRating({ message: { id, rating }, onStart, onSaved }: Answ
 
 /** Untuk jawaban lama: terlipat, supaya obrolan tetap mudah dibaca. */
 export function FoldedRating({ message, onSaved }: AnswerRatingProps) {
+  const t = useT();
   const { rating } = message;
   return (
     <details className="min-w-0 flex-1">
-      <summary className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:decoration-2">{rating ? RATED[rating.value] : "Nilai jawaban ini"}</summary>
+      <summary className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:decoration-2">{rating ? t(RATED[rating.value]) : t("Nilai jawaban ini")}</summary>
       <AnswerRating message={message} onSaved={onSaved} />
     </details>
   );

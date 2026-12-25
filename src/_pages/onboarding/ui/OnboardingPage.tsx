@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { OnboardingFlow } from "./OnboardingFlow";
+import { pageTitle } from "@/shared/i18n-rsc";
 
-export const onboardingMetadata = { title: "Mulai — PACEY" };
+export const onboardingMetadata = pageTitle("Mulai");
 
 export function OnboardingPage() {
   return (

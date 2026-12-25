@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { TextField } from "@/shared/ui";
 import { birthYears, matchYears } from "../lib/birth-years";
+import { useT } from "@/shared/i18n";
 
 const YEARS = birthYears(new Date().getFullYear());
 
@@ -11,6 +12,7 @@ type BirthYearFieldProps = { value: string; onChange: (value: string) => void; e
 
 /** Tahun lahir: ketik untuk menyaring, atau pilih dari daftar (pola combobox ARIA). */
 export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) {
+  const t = useT();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<HTMLLIElement>(null);
@@ -50,13 +52,13 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
   return (
     <div className="relative mb-3">
       <TextField
-        ref={inputRef} label="Tahun lahir" help="Ketik atau pilih. PACEY untuk usia 18 tahun ke atas." error={error}
+        ref={inputRef} label={t("Tahun lahir")} help={t("Ketik atau pilih. PACEY untuk usia 18 tahun ke atas.")} error={error}
         inputMode="numeric" autoComplete="off" value={value} onChange={(e) => type(e.target.value)}
         onClick={show} onBlur={() => setOpen(false)} onKeyDown={handleKey}
         role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={listId} aria-activedescendant={expanded && active ? `${listId}-${active}` : undefined}
         trailing={
           <button
-            type="button" tabIndex={-1} aria-label="Pilihan tahun lahir" className="flex size-11 items-center justify-center text-muted hover:text-ink"
+            type="button" tabIndex={-1} aria-label={t("Pilihan tahun lahir")} className="flex size-11 items-center justify-center text-muted hover:text-ink"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { inputRef.current?.focus(); if (expanded) setOpen(false); else show(); }}
           >
             <ChevronDown aria-hidden className="size-6" />
@@ -64,7 +66,7 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
         }
       />
       {/* key: saringan baru mulai dari atas, bukan dari posisi gulir lama. */}
-      <ul key={value} id={listId} role="listbox" aria-label="Tahun lahir" hidden={!expanded} className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto bar rounded-control">
+      <ul key={value} id={listId} role="listbox" aria-label={t("Tahun lahir")} hidden={!expanded} className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto bar rounded-control">
         {expanded && matches.map((year) => (
           <li
             key={year} id={`${listId}-${year}`} ref={year === active ? activeRef : undefined} role="option" aria-selected={year === active}

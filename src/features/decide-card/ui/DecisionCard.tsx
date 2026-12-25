@@ -6,6 +6,7 @@ import { ApiError } from "@/shared/api";
 import { useSubmit } from "@/shared/lib";
 import { Button } from "@/shared/ui";
 import { decideCard } from "../api/decide-card";
+import { useT } from "@/shared/i18n";
 
 const CONFLICT = 409;
 
@@ -40,6 +41,7 @@ function ChangeRow({ label, value, picture, isResult = false }: { label: string;
 
 /** Satu usulan, dua tombol: program baru berubah setelah Setuju (BR-PRG-14, BR-WEA-03). */
 export function DecisionCard({ cardId, title, from, to, reason, warning, rejectLabel, rows, takesFocus = false, onAccepted, onRejected, onInvalid }: DecisionCardProps) {
+  const t = useT();
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Kartu ini menggantikan formulir yang tadi terfokus.
   useEffect(() => { if (takesFocus && document.activeElement === document.body) titleRef.current?.focus(); }, [takesFocus]);
@@ -61,14 +63,14 @@ export function DecisionCard({ cardId, title, from, to, reason, warning, rejectL
   const message = accept.message ?? reject.message;
 
   const error = message && <p role="alert" className="text-danger">{message}</p>;
-  const acceptButton = <Button variant="utama" onClick={accept.submit} disabled={busy} pendingLabel={accept.pending && "Mengubah…"}>Setuju</Button>;
-  const rejectButton = <Button variant={rows ? "biasa" : "teks"} onClick={reject.submit} disabled={busy} pendingLabel={reject.pending && "Menyimpan…"}>{rejectLabel}</Button>;
+  const acceptButton = <Button variant="utama" onClick={accept.submit} disabled={busy} pendingLabel={accept.pending && t("Mengubah…")}>{t("Setuju")}</Button>;
+  const rejectButton = <Button variant={rows ? "biasa" : "teks"} onClick={reject.submit} disabled={busy} pendingLabel={reject.pending && t("Menyimpan…")}>{rejectLabel}</Button>;
 
   if (rows) return (
     <section className="flex flex-col gap-3">
       <h3 ref={titleRef} tabIndex={-1} className={rows.isTitleHidden ? "sr-only" : "type-heading outline-none"}>{title}</h3>
       <dl className="flex flex-col gap-2">
-        <ChangeRow label="Dari" value={from} picture={rows.fromPicture} />
+        <ChangeRow label={t("Dari")} value={from} picture={rows.fromPicture} />
         <ChangeRow label={rows.toLabel} value={to} picture={rows.toPicture} isResult />
       </dl>
       <p className="max-w-prose text-base">{reason}</p>
@@ -85,7 +87,7 @@ export function DecisionCard({ cardId, title, from, to, reason, warning, rejectL
       {warning?.detail && <p className="mt-2 max-w-prose text-lg">{warning.detail}</p>}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-tight font-bold tracking-tight">
         <span className="text-muted">{from}</span>
-        <ArrowRight role="img" aria-label="menjadi" size={28} className="shrink-0" />
+        <ArrowRight role="img" aria-label={t("menjadi")} size={28} className="shrink-0" />
         <span>{to}</span>
       </p>
       <p className="mt-2 max-w-prose text-lg">{reason}</p>

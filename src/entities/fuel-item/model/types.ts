@@ -25,6 +25,7 @@ export type FuelItems = {
   /** Bagian dari `needs` yang diketik bebas: hanya dicocokkan dengan nama bahan. */
   freeText: string[];
   medical: boolean;
+  level: "standar" | "terlatih";
 };
 /** `kind` kosong ditolak server dengan pesan di kolomnya. */
 export type NewFuelItem = { name: string; kind: FuelItem["kind"] | undefined; portionDesc: string; carbGPerPortion: number; checkedFor: string[] };
@@ -40,6 +41,8 @@ export type SessionFueling = {
       stops: (Portion & { minute: number; km: number | null })[];
       carry: (Portion & { alternatives: { id: string; name: string }[] })[];
       usesDefaults: boolean;
+      /** Level Terlatih untuk durasi ini; `tanpa_fruktosa` = tetap 60 g/jam. null = tidak berlaku. */
+      trained: "berlaku" | "tanpa_fruktosa" | null;
     } | null;
     medical: boolean;
     drink: { sipEveryMin: [number, number]; mlPerHour: [number, number] | null; hot: boolean };

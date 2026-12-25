@@ -1,20 +1,27 @@
 // Pembungkus route handler (arsitektur § 8): sesi, cek Origin non-GET (CSRF § 10.1), format error seragam.
 import { POLICY_VERSION } from "@/shared/config";
+import { LANGUAGE_COOKIE, readLanguage } from "@/shared/i18n";
 import { type Access, loadAccess } from "@server/account";
 import { auth } from "@server/auth";
 import { requireEnv } from "@server/db";
 import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsDeniedError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
 import { UnknownFuelItemError } from "@server/fueling";
 import { RideNotFoundError } from "@server/insight";
+import { runInLanguage, t } from "@server/i18n";
 import { logger } from "@server/logger";
 import { UnknownWilayahError } from "@server/profile";
 import { OnboardingOrderError } from "@server/profile/onboarding";
 import { SubscriptionTakenError } from "@server/push";
+import { UploadFileError, UploadNotAllowedError } from "@server/upload";
 import { RuleViolationError, SessionNotFoundError, SessionStateError } from "@server/session/errors";
 import { z } from "zod";
 
-export function apiError(status: number, code: string, message: string, extra: object = {}): Response {
-  return Response.json({ error: { code, message, ...extra } }, { status });
+type ErrorExtra = { fields?: Record<string, string[] | undefined>; [key: string]: unknown };
+
+/** Pesannya diterjemahkan di sini, juga pesan skema zod yang ditulis saat modul dimuat. */
+export function apiError(status: number, code: string, message: string, { fields, ...extra }: ErrorExtra = {}): Response {
+  const translated = fields && Object.fromEntries(Object.entries(fields).map(([name, messages]) => [name, messages?.map((text) => t(text))]));
+  return Response.json({ error: { code, message: t(message), ...extra, ...(translated && { fields: translated }) } }, { status });
 }
 
 function toErrorResponse(error: unknown): Response {
@@ -22,6 +29,8 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof SyntaxError) return apiError(400, "VALIDATION", "Body harus JSON.");
   if (error instanceof UnknownWilayahError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: { wilayahCode: ["Pilih kelurahanmu."] } });
   if (error instanceof UnknownFuelItemError) return apiError(400, "VALIDATION", "Item itu tidak ada. Muat ulang halaman.");
+  if (error instanceof UploadFileError) return apiError(400, "VALIDATION", "Data tidak valid.", { fields: { file: [error.message] } });
+  if (error instanceof UploadNotAllowedError) return apiError(403, "UPLOAD_NOT_ALLOWED", "Hubungkan ulang intervals.icu untuk memberi izin unggah.");
   if (error instanceof SessionNotFoundError) return apiError(404, "NOT_FOUND", "Tidak ditemukan. Programmu mungkin sudah berubah.");
   if (error instanceof RideNotFoundError) return apiError(404, "NOT_FOUND", "Ride tidak ditemukan.");
   if (error instanceof SubscriptionTakenError) return apiError(409, "SUBSCRIPTION_TAKEN", "Browser ini terdaftar untuk akun lain. Nyalakan notifikasi lagi.");
@@ -44,7 +53,8 @@ function toErrorResponse(error: unknown): Response {
 
 /** Handler tanpa sesi: cek Origin dan format galat saja. */
 export function withErrors(handler: (request: Request) => Promise<Response>) {
-  return async (request: Request): Promise<Response> => {
+  // proxy.ts menjaga cookie-nya sama dengan bahasa di profil.
+  return (request: Request): Promise<Response> => runInLanguage(readLanguage(new RegExp(`(?:^|;\\s*)${LANGUAGE_COOKIE}=(\\w+)`).exec(request.headers.get("cookie") ?? "")?.[1]), async () => {
     try {
       if (request.method !== "GET" && request.headers.get("origin") !== new URL(requireEnv("BETTER_AUTH_URL")).origin) {
         return apiError(403, "BAD_ORIGIN", "Permintaan ditolak.");
@@ -53,7 +63,7 @@ export function withErrors(handler: (request: Request) => Promise<Response>) {
     } catch (error) {
       return toErrorResponse(error);
     }
-  };
+  });
 }
 
 type SessionOptions = { /** false = boleh sebelum kebijakan privasi disetujui. */ needsConsent?: boolean; needsAdmin?: boolean };

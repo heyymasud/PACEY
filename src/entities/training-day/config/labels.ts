@@ -1,4 +1,5 @@
 import type { SessionKind, Week } from "../model/types";
+import { type T } from "@/shared/i18n";
 
 export const SESSION_LABELS: Record<SessionKind, string> = {
   istirahat: "Istirahat",
@@ -14,4 +15,4 @@ export const ZONE_NAMES = ["Sangat santai", "Santai", "Sedang", "Berat", "Sangat
 
 const PHASE_LABELS: Record<Week["phase"], string> = { kalibrasi: "Minggu kenalan", fondasi: "Fase fondasi", bangun: "Fase bangun" };
 
-export const phaseLabel = (week: Pick<Week, "phase" | "recovery">) => (week.recovery ? "Minggu pemulihan" : PHASE_LABELS[week.phase]);
+export const phaseLabel = (t: T, week: Pick<Week, "phase" | "recovery">) => (week.recovery ? t("Minggu pemulihan") : t(PHASE_LABELS[week.phase]));

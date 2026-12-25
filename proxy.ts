@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { POLICY_VERSION, ROUTES } from "@/shared/config";
+import { type Language, LANGUAGE_COOKIE, LANGUAGE_MAX_AGE_S, readLanguage } from "@/shared/i18n";
 import { loadAccess } from "@server/account";
 import { auth } from "@server/auth";
 
@@ -23,7 +24,16 @@ export async function proxy(request: NextRequest) {
   // `search` ikut dibawa: callback OAuth mengirim ?koneksi= ke beranda.
   if (!done && pathname !== ROUTES.onboarding) return redirect(ROUTES.onboarding + search);
   if (done && pathname === ROUTES.onboarding) return redirect(ROUTES.home);
-  return NextResponse.next();
+  return done ? withLanguage(request, access.language) : NextResponse.next();
+}
+
+/** Setelah onboarding pilihan di akun yang berlaku: perangkat baru ikut, termasuk halaman yang sedang diminta ini (FR-ONB-02). */
+function withLanguage(request: NextRequest, language: Language): NextResponse {
+  if (readLanguage(request.cookies.get(LANGUAGE_COOKIE)?.value) === language) return NextResponse.next();
+  request.cookies.set(LANGUAGE_COOKIE, language);
+  const response = NextResponse.next({ request: { headers: new Headers(request.headers) } });
+  response.cookies.set(LANGUAGE_COOKIE, language, { path: "/", maxAge: LANGUAGE_MAX_AGE_S, sameSite: "lax" });
+  return response;
 }
 
 export const config = { matcher: ["/", "/masuk", "/persetujuan", "/onboarding", "/admin", "/hari-ini", "/sesi/:path*", "/insight/:path*", "/laporan/:path*", "/stok-fueling", "/coach/:path*", "/notifikasi", "/pengaturan", "/ringkasan"] };

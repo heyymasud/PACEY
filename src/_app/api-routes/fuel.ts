@@ -1,4 +1,4 @@
-import { addFuelItem, fuelItemSchema, fuelVisibilitySchema, loadFuelItems, saveFuelStock, saveFuelVisibility, swapFuelStock } from "@server/fueling";
+import { addFuelItem, fuelItemSchema, fuelVisibilitySchema, loadFuelItems, saveFuelStock, saveFuelVisibility, setStandardLevel, swapFuelStock } from "@server/fueling";
 import { z } from "zod";
 import { withSession } from "./handler";
 
@@ -27,4 +27,10 @@ export const fuelSwapPOST = withSession(async (userId, request) => {
   const { fromId, toId } = swapSchema.parse(await request.json());
   await swapFuelStock(userId, fromId, toId);
   return Response.json({ itemId: toId });
+});
+
+/** "Kembali ke Standar". Naiknya lewat kartu usulan (BR-FUE-02). */
+export const fuelLevelDELETE = withSession(async (userId) => {
+  await setStandardLevel(userId);
+  return Response.json({ level: "standar" });
 });

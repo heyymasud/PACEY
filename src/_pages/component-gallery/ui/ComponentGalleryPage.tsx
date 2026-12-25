@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Badge, Button, DataField, Panel, SelectField, StatusBanner, TextField, TITLE_CLASS } from "@/shared/ui";
 import { ChoiceExamples } from "./ChoiceExamples";
+import { pageTitle } from "@/shared/i18n-rsc";
 
-export const componentGalleryMetadata = { title: "Komponen — PACEY" };
+export const componentGalleryMetadata = pageTitle("Komponen");
 
 function Example({ title, children }: { title: string; children: ReactNode }) {
   return (

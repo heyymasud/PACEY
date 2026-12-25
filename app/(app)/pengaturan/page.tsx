@@ -1,1 +1,1 @@
-export { SettingsPage as default, settingsMetadata as metadata } from "@/_pages/settings";
+export { SettingsPage as default, settingsMetadata as generateMetadata } from "@/_pages/settings";

@@ -1,9 +1,10 @@
 import type { Insight } from "../model/types";
+import { type T } from "@/shared/i18n";
 
 /** "52 dari 60 menit · 74% di zona target". */
-export function factsText({ planMin, riddenMin, zonePct, hard }: NonNullable<Insight["assessment"]>, dayRides: number): string {
-  const zone = zonePct === null ? null : `${zonePct}% ${hard ? "blok berat " : ""}di zona target`;
-  return [`${riddenMin} dari ${planMin} menit`, dayRides > 1 && `${dayRides} ride`, zone].filter(Boolean).join(" · ");
+export function factsText(t: T, { planMin, riddenMin, zonePct, hard }: NonNullable<Insight["assessment"]>, dayRides: number): string {
+  const zone = zonePct === null ? null : t("{zonePct}% {nilai}di zona target", { zonePct, nilai: hard ? `${t("blok berat")} ` : "" });
+  return [t("{riddenMin} dari {planMin} menit", { riddenMin, planMin }), dayRides > 1 && t("{dayRides} ride", { dayRides }), zone].filter(Boolean).join(" · ");
 }
 
 /** Persen zona target untuk judul grafik. null = ditulis di baris fakta: gabungan beberapa ride, hanya blok berat, atau tanpa grafik. */
@@ -13,21 +14,21 @@ export function chartPct({ assessment, dayRides, ride }: Pick<Insight, "assessme
 }
 
 /** Kalimat sistem di bawah ulasan; null = ulasan coach sudah jadi, atau ride lama yang memang tidak diulas. */
-export function statusText(status: Insight["status"]): string | null {
-  if (status === "pending") return "Coach masih menulis ulasannya. Buka lagi nanti.";
-  if (status === "fallback") return "Ulasan coach belum bisa dibuat. Ini ringkasan dari datamu.";
+export function statusText(t: T, status: Insight["status"]): string | null {
+  if (status === "pending") return t("Coach masih menulis ulasannya. Buka lagi nanti.");
+  if (status === "fallback") return t("Ulasan coach belum bisa dibuat. Ini ringkasan dari datamu.");
   return null;
 }
 
 const MEDICAL = "Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.";
 
-export function duringRideText({ medical, carbs }: Insight["fueling"], minutes: number): string {
-  if (medical) return MEDICAL;
-  if (!carbs) return `Untuk ${minutes} menit, minum saja sudah cukup.`;
-  return `Patokan untuk ${minutes} menit: ${carbs.isMaximum ? "maksimal" : "sekitar"} ${carbs.gPerHour} g karbo per jam, total ${carbs.totalG} g.`;
+export function duringRideText(t: T, { medical, carbs }: Insight["fueling"], minutes: number): string {
+  if (medical) return t(MEDICAL);
+  if (!carbs) return t("Untuk {minutes} menit, minum saja sudah cukup.", { minutes });
+  return t("Patokan untuk {minutes} menit: {nilai} {gPerHour} g karbo per jam, total {totalG} g.", { minutes, nilai: carbs.isMaximum ? t("maksimal") : t("sekitar"), gPerHour: carbs.gPerHour, totalG: carbs.totalG });
 }
 
-export function afterRideText({ recoveryIdeas }: Insight["fueling"]): string {
-  const ideas = recoveryIdeas.length > 0 ? ` Sumber karbo yang cocok untukmu: ${recoveryIdeas.join(", ").toLowerCase()}.` : "";
-  return `Minum sesuai haus, lalu makan seperti biasa dengan karbo dan lauk berprotein.${ideas}`;
+export function afterRideText(t: T, { recoveryIdeas }: Insight["fueling"]): string {
+  const ideas = recoveryIdeas.length > 0 ? ` ${t("Sumber karbo yang cocok untukmu: {toLowerCase}.", { toLowerCase: recoveryIdeas.join(", ").toLowerCase() })}` : "";
+  return t("Minum sesuai haus, lalu makan seperti biasa dengan karbo dan lauk berprotein.{ideas}", { ideas });
 }

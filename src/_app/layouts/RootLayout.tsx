@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { THEME_SCRIPT } from "@/features/switch-theme";
+import { LanguageProvider } from "@/shared/i18n";
+import { dictionaryFor, getLanguage, getT } from "@/shared/i18n-rsc";
 import "../styles/globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
@@ -14,23 +16,24 @@ FIRST VIEWPORT: login = nama PACEY, dua isian cekung, satu tombol grafit selebar
 FORM: konsep D dari docs/shared/design/audits/uiux-menyeluruh.md; susunan tiap layar menyusul per tahap.
 */
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title: "PACEY",
-  description: "PACEY — pelatih sepeda berbasis AI",
+  description: (await getT())("PACEY — pelatih sepeda berbasis AI"),
   icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
   appleWebApp: { title: "PACEY", capable: true },
-};
+});
 
 /** `cover` membuat env(safe-area-inset-*) terisi di iPhone (navigasi bawah). */
 export const viewport: Viewport = { viewportFit: "cover" };
 
-export function RootLayout({ children }: { children: ReactNode }) {
+export async function RootLayout({ children }: { children: ReactNode }) {
+  const language = await getLanguage();
   return (
     // data-theme dipasang skrip di bawah sebelum React berjalan.
-    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
+    <html lang={language} className={jakarta.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink antialiased">
-        {children}
+        <LanguageProvider language={language} dictionary={dictionaryFor(language)}>{children}</LanguageProvider>
       </body>
     </html>
   );
