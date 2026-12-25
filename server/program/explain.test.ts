@@ -4,7 +4,7 @@ import { templateWeek } from "./explain";
 
 const LIMITS: Constraints = {
   phase: "fondasi", cycleNo: 1, weekInCycle: 1, recoveryWeek: false, blockedBy: null, firstWeekday: 3, maxMinutes: [0, 0, 0, 60, 60, 60, 0], longRideWeekday: 5, longRideMaxMin: 60,
-  maxHardSessions: 0, previousDayHard: false, maxLoad: 200, prioritizeZone2: true, loadPerHour: { 1: 30, 2: 50, 3: 70, 4: 90 }, notes: [],
+  maxHardSessions: 0, allowsInterval: false, easyDays: [], events: [], previousDayHard: false, maxLoad: 200, prioritizeZone2: true, loadPerHour: { 1: 30, 2: 50, 3: 70, 4: 90 }, notes: [],
 };
 
 test("beban minggu ini sudah habis → penjelasan istirahat, bukan janji lebih banyak gowes", () => {

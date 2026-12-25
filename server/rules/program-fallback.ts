@@ -17,7 +17,7 @@ function makeSession(weekday: number, kind: SessionKind): PlannedSession {
 function pickHardDays(days: number[], c: Constraints): number[] {
   const anchor = c.longRideWeekday ?? 6;
   const picked: number[] = [];
-  const candidates = days.filter((d) => d !== c.longRideWeekday && (c.maxMinutes[d] ?? 0) >= SESSION_LIBRARY.tempo.min && !(d === c.firstWeekday && c.previousDayHard))
+  const candidates = days.filter((d) => d !== c.longRideWeekday && (c.maxMinutes[d] ?? 0) >= SESSION_LIBRARY.tempo.min && !(d === c.firstWeekday && c.previousDayHard) && !c.easyDays.includes(d))
     .sort((a, b) => Math.abs(b - anchor) - Math.abs(a - anchor) || a - b);
   for (const day of candidates) {
     if (picked.length < c.maxHardSessions && picked.every((p) => Math.abs(p - day) > 1)) picked.push(day);
@@ -68,7 +68,7 @@ export function fallbackWeek(c: Constraints): PlannedSession[] {
     .slice(0, MAX_RIDES_PER_WEEK);
 
   const plan = (hardDays: number[], rideDays: number[]) =>
-    rideDays.map((day) => makeSession(day, hardDays.includes(day) ? (c.phase === "bangun" && day === hardDays[0] ? "interval" : "tempo") : easyKind(day, c)));
+    rideDays.map((day) => makeSession(day, hardDays.includes(day) ? (c.allowsInterval && day === hardDays[0] ? "interval" : "tempo") : easyKind(day, c)));
 
   // Kurangi sesi berat, lalu hari dengan waktu tersingkat, sampai durasi minimum pun muat di pagar.
   let hardDays = pickHardDays(days, c);

@@ -42,7 +42,7 @@ Jenis sesi (kind):
 - endurance: 45-90 menit Zona 2, blocks []. Inti program.
 - ride_panjang: minimal 45 menit Zona 2, blocks []. Maksimal satu, hanya di hari ride panjang.
 - tempo: 45-90 menit, blocks berisi blok zone 3, contoh [{"minutes":10,"zone":3},{"minutes":10,"zone":3}]. Sesi berat.
-- interval: 45-90 menit, blocks berisi blok zone 4, tiap blok maksimal 8 menit. Sesi berat, hanya di fase bangun.
+- interval: 45-90 menit, blocks berisi blok zone 4, tiap blok maksimal 8 menit. Sesi berat.
 
 Aturan wajib:
 - Pakai hanya kind yang ada di kind_yang_boleh.
@@ -52,6 +52,8 @@ Aturan wajib:
 - Total menit blok maksimal separuh durasi sesi.
 - Total perkiraan beban tidak melebihi batas. Usahakan 80-100% dari batas bila harinya cukup.
 - Durasi dalam kelipatan 5 menit.
+- Fase puncak: latihan paling mirip event, sebelum taper. Fase taper: durasi dipendekkan supaya segar di hari event, tetapi jumlah hari gowes dan sesi beratnya dipertahankan selama masih muat.
+- hari_event = hari pengguna ikut event. Hari itu istirahat (0 menit). hari_ringan = hari di sekitar event: hanya pemulihan, endurance pendek, atau istirahat. Kalau ada event, sebutkan di "explanation" minggu.
 
 Gaya penjelasan:
 - ${describeStyle(voice)}. Tanpa istilah teknis yang sulit, tanpa istilah CTL/ATL/ramp.
@@ -62,8 +64,10 @@ Gaya penjelasan:
 Jawab hanya dengan JSON: {"explanation": string, "review": string|null, "sessions": [{"weekday": number, "kind": string, "durationMin": number, "blocks": [{"minutes": number, "zone": 3|4}], "explanation": string}]}`;
 
 function allowedKinds(c: Constraints) {
-  const hard = c.maxHardSessions === 0 ? [] : c.phase === "bangun" ? ["tempo", "interval"] : ["tempo"];
-  return ["istirahat", "pemulihan", "endurance", "ride_panjang", ...hard];
+  const hard = c.maxHardSessions === 0 ? [] : c.allowsInterval ? ["tempo", "interval"] : ["tempo"];
+  // Minggu event: hari ride panjangnya sudah terpakai event.
+  const long = c.events.length > 0 ? [] : ["ride_panjang"];
+  return ["istirahat", "pemulihan", "endurance", ...long, ...hard];
 }
 
 export function buildProgramPrompt(facts: ProgramFacts, c: Constraints): string {
@@ -74,8 +78,11 @@ export function buildProgramPrompt(facts: ProgramFacts, c: Constraints): string 
     target: facts.goals,
     utamakan_zona_2: c.prioritizeZone2,
     hari: c.maxMinutes.flatMap((maxMinutes, weekday) => (weekday < c.firstWeekday ? [] : [{ weekday, nama: DAY_NAMES[weekday], menit_maksimal: maxMinutes }])),
-    hari_ride_panjang: c.longRideWeekday,
+    // Di minggu event, longRideWeekday = hari event; bila dikirim, model menaruh sesi di sana.
+    hari_ride_panjang: c.events.length > 0 ? null : c.longRideWeekday,
     ride_panjang_menit_maksimal: c.longRideMaxMin,
+    hari_event: c.events.map(({ weekday, isMain }) => ({ weekday, nama: DAY_NAMES[weekday], jenis: isMain ? "event utama" : "event latihan" })),
+    hari_ringan: c.easyDays.filter((day) => day >= c.firstWeekday),
     kind_yang_boleh: allowedKinds(c),
     sesi_berat_maksimal: c.maxHardSessions,
     hari_pertama_boleh_berat: !c.previousDayHard,

@@ -14,7 +14,7 @@ export type SessionFact = {
   isSkipped: boolean;
 };
 export type RideFact = { date: string; isFree: boolean; isHard: boolean; km: number; climbM: number };
-export type History = { today: string; sessions: SessionFact[]; rides: RideFact[]; checkins: string[]; /** Tanggal sesi yang batal karena jeda atau kunci dan tidak disusun ulang. */ dropped: string[] };
+export type History = { today: string; sessions: SessionFact[]; rides: RideFact[]; checkins: string[]; events: { date: string; km: number }[]; /** Tanggal sesi yang batal karena jeda atau kunci dan tidak disusun ulang. */ dropped: string[] };
 
 export type WeekFacts = {
   weekStart: string;

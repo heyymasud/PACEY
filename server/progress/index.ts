@@ -1,5 +1,5 @@
 // XP, tier, misi, dan lencana disamakan dengan riwayat (FR-GAM-01…06, EC-GAM-01). Hitung mundur dan koreksi memakai jalan yang sama; aman diulang kapan saja.
-import { sql, type Transaction } from "kysely";
+import type { Transaction } from "kysely";
 import { loadProgressConfig, type ProgressConfig } from "../config/progress";
 import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
@@ -13,15 +13,7 @@ import { listXp, summarizeWeeks, tierFor, type WeekFacts, type XpEntry } from ".
 import { isProgramStopped } from "../safety";
 import { addDays } from "../time";
 import { readHistory, readSince } from "./history";
-
-/** Kecepatan biasanya dibaca dari ride sejauh ini. */
-const USUAL_DAYS = 56;
-
-async function readUsualKmh(trx: Transaction<DB>, today: string): Promise<number | null> {
-  const row = await trx.selectFrom("activity").select(sql<number | null>`percentile_cont(0.5) within group (order by avg_speed_ms::float8) * 3.6`.as("kmh"))
-    .where("is_cycling", "=", true).where("avg_speed_ms", ">", "0").where("date_local", ">", asDate(addDays(today, -USUAL_DAYS))).executeTakeFirst();
-  return row?.kmh ?? null;
-}
+import { readUsualKmh } from "./speed";
 
 const emptyWeek = (weekStart: string): WeekFacts => ({ weekStart, planned: 0, done: [], longestMin: 0, rests: 0, restsTaken: [], checkins: [], longestRideKm: 0, isCut: false });
 

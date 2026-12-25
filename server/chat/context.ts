@@ -5,6 +5,7 @@ import { withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
+import { readChatEvents } from "../event/view";
 import { loadFuelItemsIn, readSessionFueling } from "../fueling";
 import { buildInsightPrompt } from "../ai/insight-prompt";
 import { readVoice } from "../ai/voice";
@@ -122,6 +123,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
       kalender: calendar, ...person.data, metrik: await readMetrics(trx, today),
       program: { status: program.status, alasan_jeda: program.pauseReason, fase: program.week?.phase ?? null, minggu_dalam_siklus: program.week?.week_in_cycle ?? null, penjelasan_minggu: program.week?.explanation.slice(0, 300) ?? null },
       sesi: program.rows.map((row) => ({ id: row.id, minggu: nameWeek(row.date), hari: nameDay(row.date), tanggal: row.date, jenis: row.kind, menit: row.duration_min, zona: row.zone_target, status: row.status === "selesai" ? "selesai" : row.date < today ? "lewat" : "belum" })),
+      event: await readChatEvents(trx, today),
       ride_terakhir: await readRides(trx),
       ride_yang_ditanyakan: ride && { tanggal: ride.ride.date, ...(JSON.parse(buildInsightPrompt(ride.facts)) as object) },
       ingatan: memories.map(({ category, content }) => ({ kategori: category, isi: content })),

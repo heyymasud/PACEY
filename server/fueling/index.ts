@@ -148,14 +148,14 @@ export async function readFluidTable(): Promise<FluidTable> {
 
 export type SessionFueling = { plan: FuelPlan; preRide: ReturnType<typeof suggestPreRide> };
 
-export async function readSessionFueling(trx: Transaction<DB>, { kind, durationMin, startMin, heatIndexC }: { kind: string; durationMin: number; startMin: number; heatIndexC: number | null }): Promise<SessionFueling> {
+export async function readSessionFueling(trx: Transaction<DB>, { kind, durationMin, startMin, heatIndexC, speedKmh }: { kind: string; durationMin: number; startMin: number; heatIndexC: number | null; /** Sudah diketahui (event); tanpa ini dibaca dari ride sejenis. */ speedKmh?: number }): Promise<SessionFueling> {
   const fluid = await readFluidTable();
   const needs = await readNeeds(trx);
   const { items, stock } = await readItems(trx);
   const curated = items.filter(({ own }) => !own);
   const plan = planFueling({
     level: await readFuelLevel(trx), durationMin, needs, fluid, curated, stock, medical: await readMedical(trx),
-    avgSpeedKmh: await readSpeedKmh(trx, kind), heatIndexC,
+    avgSpeedKmh: speedKmh ?? (await readSpeedKmh(trx, kind)), heatIndexC,
   });
   return { plan, preRide: suggestPreRide(startMin, curated, needs) };
 }

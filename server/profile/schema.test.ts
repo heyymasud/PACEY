@@ -16,10 +16,10 @@ test("pantangan dirapikan: huruf kecil, tanpa ganda", () => {
   expect(profileSchema.parse({ ...profile, allergies: ["Kacang", " kacang ", "susu"] }).allergies).toEqual(["kacang", "susu"]);
 });
 
-test("target kedua harus berbeda; event belum tersedia (R1)", () => {
+test("target kedua harus berbeda; persiapan event tersedia (FR-ONB-07)", () => {
   expect(goalsSchema.safeParse({ primary: "bugar", secondary: null }).success).toBe(true);
   expect(goalsSchema.safeParse({ primary: "bugar", secondary: "bugar" }).success).toBe(false);
-  expect(goalsSchema.safeParse({ primary: "event", secondary: null }).success).toBe(false);
+  expect(goalsSchema.safeParse({ primary: "event", secondary: null }).success).toBe(true);
 });
 
 test.each([["05:30", true], ["16:00", true], ["05:15", false], ["24:00", false], ["5:30", false]])("jam gowes %s → %s (FR-ONB-08)", (rideTime, ok) => {

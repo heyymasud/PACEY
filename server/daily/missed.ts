@@ -4,6 +4,7 @@ import type { Transaction } from "kysely";
 import { loadFreeRideRule, loadProgramConfig } from "../config/program";
 import { asDate, dateText } from "../db/dates";
 import type { DB } from "../db/types";
+import { readEventRides } from "../event/read";
 import { mondayOf } from "../program/week";
 import { easeAfterHardRide, isHardFreeRide, type OpenDay, placeMissed } from "../rules/adjust";
 import { type Block, estimateLoad, type SessionKind } from "../rules/program";
@@ -28,7 +29,8 @@ async function readOpenDays(trx: Transaction<DB>, today: string): Promise<OpenDa
   const ridden = await trx.selectFrom("activity").select(dateText("date_local").as("date")).where("is_cycling", "=", true).where("date_local", ">=", asDate(today)).execute();
   const chosenRest = await readChosenRest(trx, today);
   const alert = await trx.selectFrom("safety_alert").select("id").where("date", "=", asDate(today)).limit(1).executeTakeFirst();
-  const isTaken = (date: string) => (alert !== undefined && date === today) || chosenRest.includes(date) || ridden.some((ride) => ride.date === date);
+  const events = await readEventRides(trx, today, sunday);
+  const isTaken = (date: string) => events.some((event) => event.date === date) || (alert !== undefined && date === today) || chosenRest.includes(date) || ridden.some((ride) => ride.date === date);
   return schedule.map(({ available, max_minutes }, i) => ({ date: addDays(mondayOf(today), i), maxMinutes: available ? max_minutes : 0 }))
     .filter(({ date }) => date >= today && date <= sunday && !isTaken(date));
 }
@@ -46,9 +48,9 @@ export async function settleMissed(trx: Transaction<DB>, userId: string, today: 
   const active = await trx.selectFrom("session").select(["id", dateText("date").as("date"), "kind", "duration_min"]).where("status", "in", ACTIVE_STATUSES)
     .where("date", ">=", asDate(addDays(monday, -1))).where("date", "<=", asDate(addDays(monday, 7))).execute();
   const place = (row: { id: string; date: string; kind: string; duration_min: number }): PlacedSession => ({ id: row.id, date: row.date, kind: row.kind as SessionKind, durationMin: row.duration_min });
-  const eased = await readEasedOriginals(trx, addDays(monday, -1), addDays(monday, 7));
+  const fixed = [...(await readEasedOriginals(trx, addDays(monday, -1), addDays(monday, 7))), ...(await readEventRides(trx, addDays(monday, -1), addDays(monday, 7)))];
   const moved: Moved[] = [];
-  for (const { missedId, date } of placeMissed(missed.map(place), [...active.map(place), ...eased], await readOpenDays(trx, today))) {
+  for (const { missedId, date } of placeMissed(missed.map(place), [...active.map(place), ...fixed], await readOpenDays(trx, today))) {
     const row = missed.find(({ id }) => id === missedId);
     if (!row) throw new Error("sesi terlewat tidak ditemukan");
     const session = { kind: row.kind as SessionKind, durationMin: row.duration_min };
@@ -64,6 +66,8 @@ export async function easeNextHardSession(trx: Transaction<DB>, userId: string, 
   const cause = `ride:${activityId}`;
   const ride = await trx.selectFrom("activity").select([dateText("date_local").as("date"), "session_id", "is_cycling", "load", "hr_quality", "hr_summary"]).where("id", "=", activityId).executeTakeFirst();
   if (!ride?.is_cycling || ride.session_id !== null || ride.date < mondayOf(today)) return;
+  // Ride event sudah diperhitungkan saat minggunya disusun (BR-EVT-02).
+  if ((await readEventRides(trx, ride.date, ride.date)).length > 0) return;
   if (await trx.selectFrom("session").select("id").where("cause", "=", cause).limit(1).executeTakeFirst()) return;
 
   const monday = mondayOf(ride.date);

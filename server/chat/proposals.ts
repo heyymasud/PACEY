@@ -9,6 +9,7 @@ import { withUser } from "../db";
 import { asDate } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
+import { readMainEventFrom } from "../event/read";
 import { saveMemory } from "../memory";
 import { describesSession, mentions, readDayWishes, readOrigins } from "../rules/chat-wish";
 import { assessPain } from "../rules/pain";
@@ -120,6 +121,19 @@ export const proposeResume = (userId: string, now: Date) => explainRefusal(() =>
   await lockForChange(trx);
   if (!(await isProgramStopped(trx))) return refuse(t("Programmu sudah berjalan, tidak perlu dilanjutkan lagi."));
   return { text: `${t(PROPOSED)} ${t("Minggu pertamanya dibuat lebih ringan.")}`, card: await addCard(trx, userId, { kind: "lanjut", payload: {} }, now) };
+}));
+
+/** Jaraknya tertulis sebagai angka di pesan pengguna, bukan tebakan AI. */
+const saysKm = (text: string, km: number) => (text.match(/\d+(?:[.,]\d+)?/g) ?? []).some((number) => Number(number.replace(",", ".")) === km);
+
+/** Event utama hanya bila belum ada; menggantinya dilakukan pengguna sendiri di halaman Event (BR-EVT-01). */
+export const proposeEvent = (userId: string, { name, date, kind, distance_km, elevation_m }: Args<"propose_event">, said: string[], now: Date) => explainRefusal(() => withUser(userId, async (trx) => {
+  const { date: today } = await readLocalClock(trx, now);
+  if (!said.some((text) => saysKm(text, distance_km))) return refuse(t("Berapa km jarak event-nya? Setelah itu kubuatkan usulannya."));
+  if (date < today || !said.some((text) => mentions(text, date, today))) return refuse(t("Tanggal berapa event-nya? Sebutkan tanggal dan bulannya, misalnya 14 Maret."));
+  const isMain = (await readMainEventFrom(trx, today)) === null;
+  const card = await addCard(trx, userId, { kind: "event", payload: { name, date, kind, distanceKm: distance_km, elevationM: elevation_m, isMain } }, now);
+  return { text: `${t("Ini usulannya. Event-nya baru dicatat setelah kamu tekan Setuju.")}${isMain ? "" : ` ${t("Kamu sudah punya event utama, jadi yang ini dihitung sebagai event latihan.")}`}`, card };
 }));
 
 /** Tanggal mulai, bukan lamanya: ingatan dibaca lagi berbulan-bulan kemudian. */

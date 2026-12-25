@@ -331,7 +331,7 @@ describe("S7-03 kartu usulan", () => {
     expect((await loadMemories(userId)).memories).toMatchObject([{ category: "cedera", content: "Nyeri tajam di lutut kiri sejak Minggu 20 Des 2026" }]);
     expect(await decideCard(userId, card?.id ?? "0", "accept", at(1))).toEqual({ status: "accepted", sessionId: null });
     const resume = await send("aku sudah sembuh, lanjut dong", fakeAi({ tools: [["propose_resume", {}]] }), { now: at(2) });
-    expect(await decideCard(userId, resume.card?.id ?? "0", "accept", at(3))).toEqual({ status: "accepted", sessionId: null, resumed: true });
+    expect(await decideCard(userId, resume.card?.id ?? "0", "accept", at(3))).toEqual({ status: "accepted", sessionId: null, replan: true });
   });
 
   test("BR-SAF-06: pegal ringan → sesi terdekat diringankan", async () => {
@@ -339,11 +339,29 @@ describe("S7-03 kartu usulan", () => {
     expect(card).toMatchObject({ kind: "ganti", payload: { sessionId: idOf("22"), to: { kind: "pemulihan" } } });
   });
 
-  test("saat dijeda hanya bisa mengusulkan lanjut", async () => {
+  test("FR-EVT-01: event dari obrolan baru dicatat setelah disetujui; jarak dan tanggalnya harus dari pengguna", async () => {
+    const call = (over: object = {}): [string, object][] => [["propose_event", { name: "Gran Fondo Uji", date: "2027-03-14", kind: "gran_fondo", distance_km: 100, elevation_m: null, ...over }]];
+    const events = () => withUser(userId, (trx) => trx.selectFrom("event").select(["name", dateText("date").as("date"), "is_main"]).orderBy("id").execute());
+    expect((await send("aku ikut gran fondo tanggal 14 maret", fakeAi({ tools: call() }))).card).toBeUndefined(); // jarak karangan AI
+    expect((await send("aku ikut gran fondo 100 km", fakeAi({ tools: call({ date: "2027-04-18" }) }))).card).toBeUndefined(); // tanggal karangan AI
+    const { card } = await send("aku ikut gran fondo 100 km tanggal 14 maret", fakeAi({ tools: call() }), { now: at(1) });
+    expect(card).toMatchObject({ kind: "event", status: "pending", payload: { name: "Gran Fondo Uji", date: "2027-03-14", distanceKm: 100, isMain: true } });
+    expect(await events()).toEqual([]);
+    expect(await decideCard(userId, card?.id ?? "0", "accept", at(2))).toEqual({ status: "accepted", sessionId: null, replan: false });
+    expect(await events()).toEqual([{ name: "Gran Fondo Uji", date: "2027-03-14", is_main: true }]);
+    // Yang kedua tidak menggeser event utama, dan namanya tidak ikut ke konteks AI (NFR-PRV-02).
+    const ai = fakeAi({ tools: call({ name: "Fun Ride Kampus", date: "2027-01-10", distance_km: 40 }) });
+    expect((await send("ikut fun ride 40 km tanggal 10 januari juga", ai, { now: at(3) })).card).toMatchObject({ payload: { isMain: false } });
+    const context = JSON.stringify(ai.requests[0]?.messages.filter(({ role }) => role === "system"));
+    expect(context).toContain("waktu_persiapan");
+    expect(context).not.toContain("Gran Fondo Uji");
+  });
+
+  test("saat dijeda hanya bisa mengusulkan lanjut dan mencatat event", async () => {
     await startPause(userId, "sakit", NOW);
     const ai = fakeAi();
     await send("halo", ai);
-    expect(ai.requests[0]?.tools.map((tool) => tool.function.name).filter((name) => name.startsWith("propose"))).toEqual(["propose_resume"]);
+    expect(ai.requests[0]?.tools.map((tool) => tool.function.name).filter((name) => name.startsWith("propose"))).toEqual(["propose_resume", "propose_event"]);
   });
 
   test("'Ganti sesi' di halaman Sesi: pilihan AI dipakai bila sah, selain itu mesin aturan", async () => {

@@ -66,8 +66,10 @@ async function saveWeek(trx: Transaction<DB>, userId: string, weekStart: string,
     .onConflict((oc) => oc.columns(["user_id", "week_start"]).doUpdateSet(values)).returning("id").executeTakeFirstOrThrow();
   await trx.updateTable("session").set({ status: "dibatalkan", updated_at: new Date() }).where("program_week_id", "=", id)
     .where("date", ">=", asDate(firstDate)).where("status", "in", OPEN_STATUSES).execute();
-  if (week.sessions.length > 0) {
-    await trx.insertInto("session").values(week.sessions.map((s) => ({
+  // Hari event bukan sesi dan bukan istirahat: isinya event itu sendiri.
+  const sessions = week.sessions.filter(({ weekday }) => !c.events.some((event) => event.weekday === weekday));
+  if (sessions.length > 0) {
+    await trx.insertInto("session").values(sessions.map((s) => ({
       program_week_id: id, user_id: userId, date: addDays(weekStart, s.weekday), kind: s.kind, category: SESSION_LIBRARY[s.kind].category,
       duration_min: s.durationMin, zone_target: s.zoneTarget, blocks: JSON.stringify(s.blocks), explanation: s.explanation, changed_by: week.source === "ai" ? "ai" : "sistem",
     }))).execute();

@@ -5,6 +5,7 @@ import { getNumberConfig } from "../config";
 import { loadFreeRideRule, loadProgramConfig } from "../config/program";
 import { asDate, dateText } from "../db/dates";
 import type { DB } from "../db/types";
+import { readEventsBetween } from "../event/read";
 import { mondayOf } from "../program/week";
 import { isHardFreeRide } from "../rules/adjust";
 import { type Block, estimateLoad } from "../rules/program";
@@ -41,8 +42,9 @@ export async function readHistory(trx: Transaction<DB>, since: string, today: st
   const rides = await trx.selectFrom("activity").select([dateText("date_local").as("date"), "session_id", "load", "hr_quality", "distance_m", "elevation_m", sql<{ zoneS?: number[] } | null>`hr_summary - 'chart'`.as("hr")])
     .where("is_cycling", "=", true).where("processed_at", "is not", null).where("date_local", ">=", asDate(since)).execute();
   const checkins = await trx.selectFrom("wellness").select(dateText("date").as("date")).where("feeling", "is not", null).where("date", ">=", asDate(since)).execute();
+  const events = await readEventsBetween(trx, since, today);
   return {
-    today, sessions, dropped, checkins: checkins.map(({ date }) => date),
+    today, sessions, dropped, events: events.map(({ date, distanceKm }) => ({ date, km: distanceKm })), checkins: checkins.map(({ date }) => date),
     rides: rides.map((ride) => {
       const loads = (hardLoads.get(mondayOf(ride.date)) ?? []).map((row) => estimateLoad({ durationMin: row.duration_min, zoneTarget: row.zone_target, blocks: row.blocks as unknown as Block[] }, loadPerHour));
       const zoneS = ride.hr_quality === "ok" ? (ride.hr?.zoneS ?? []) : [];

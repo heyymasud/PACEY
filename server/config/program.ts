@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { FreeRideRule } from "../rules/adjust";
 import type { ProgramConfig } from "../rules/program";
+import { loadEventConfig } from "./event";
 import { getConfig } from "./index";
 
 const positive = z.number().positive();
@@ -39,16 +40,20 @@ export async function loadProgramConfig(): Promise<ProgramConfig> {
     getConfig("prg.load_per_hour"),
     getConfig("prg.long_ride"),
   ]);
-  return schema.parse({
-    rampCtlMaxPerWeek: ramp,
-    calibrationHistoryWeeks: historyWeeks,
-    calibrationWeeks,
-    hardMaxFoundation: hardFoundation,
-    hardMaxBuild: hardBuild,
-    recoveryWeekLoadRatio: recovery,
-    foundationWeeks: z.object({ fondasi: positive }).parse(phaseWeeks).fondasi,
-    resumeAfterPause: resume,
-    loadPerHour,
-    longRide,
-  });
+  const { taperVolumeCut, peakWeeks, miniTaper } = await loadEventConfig();
+  return {
+    ...schema.parse({
+      rampCtlMaxPerWeek: ramp,
+      calibrationHistoryWeeks: historyWeeks,
+      calibrationWeeks,
+      hardMaxFoundation: hardFoundation,
+      hardMaxBuild: hardBuild,
+      recoveryWeekLoadRatio: recovery,
+      foundationWeeks: z.object({ fondasi: positive }).parse(phaseWeeks).fondasi,
+      resumeAfterPause: resume,
+      loadPerHour,
+      longRide,
+    }),
+    event: { taperVolumeCut, peakWeeks, miniTaper },
+  };
 }

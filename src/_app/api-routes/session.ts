@@ -27,6 +27,6 @@ export const sessionReplacePOST = withSession(async (userId, request) => {
 export const actionCardDecidePOST = withSession(async (userId, request) => {
   const { decision } = decideSchema.parse(await request.json());
   const outcome = await decideCard(userId, pathId(request), decision);
-  if (outcome.status === "accepted" && outcome.resumed) await enqueueReplan(userId);
+  if (outcome.status === "accepted" && outcome.replan) await enqueueReplan(userId);
   return Response.json(outcome);
 });

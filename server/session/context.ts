@@ -4,6 +4,7 @@ import { getNumberConfig } from "../config";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
+import { readEventRides } from "../event/read";
 import { mondayOf } from "../program/week";
 import type { SessionKind } from "../rules/program";
 import type { PlacedSession } from "../rules/session-change";
@@ -27,7 +28,9 @@ export async function readContext(trx: Transaction<DB>, sessionId: string, now: 
   }));
   const session = sessions.find(({ id }) => id === sessionId);
   if (!session) throw new SessionNotFoundError();
-  return { today, monday, session, sessions, eased: await readEasedOriginals(trx, addDays(monday, -1), addDays(monday, 7)) };
+  const events = await readEventRides(trx, addDays(monday, -1), addDays(monday, 7));
+  /** `fixed` = yang ikut dihitung sebagai ride berat tetapi tidak bisa digeser: sesi asli yang sedang diringankan, dan event (BR-EVT-02). */
+  return { today, monday, session, sessions, fixed: [...(await readEasedOriginals(trx, addDays(monday, -1), addDays(monday, 7))), ...events], eventDates: events.map(({ date }) => date) };
 }
 
 export type SessionContext = Awaited<ReturnType<typeof readContext>>;
@@ -56,8 +59,8 @@ export function assertChangeable(context: SessionContext): void {
 }
 
 /** Hari lain yang tersisa di minggu yang sama dan sesi yang akan bertukar tempat (BR-PRG-07). */
-export function moveOptions({ session, sessions, today, monday }: SessionContext) {
-  return [0, 1, 2, 3, 4, 5, 6].map((day) => addDays(monday, day)).filter((date) => date >= today && date !== session.date)
+export function moveOptions({ session, sessions, eventDates, today, monday }: SessionContext) {
+  return [0, 1, 2, 3, 4, 5, 6].map((day) => addDays(monday, day)).filter((date) => date >= today && date !== session.date && !eventDates.includes(date))
     .flatMap((date) => {
       const onDate = sessions.filter((other) => other.date === date);
       return onDate.some(({ status }) => status === "selesai") ? [] : [{ date, swapKind: onDate[0]?.kind ?? null }];

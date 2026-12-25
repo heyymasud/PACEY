@@ -5,6 +5,14 @@
 
 import type { ColumnType } from "kysely";
 
+export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
+  ? U[]
+  : ArrayTypeImpl<T>;
+
+export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
+  ? ColumnType<S[], I[], U[]>
+  : T[];
+
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -193,6 +201,22 @@ export interface Device {
   user_id: string;
 }
 
+export interface Event {
+  created_at: Generated<Timestamp>;
+  date: Timestamp;
+  distance_km: Numeric;
+  elevation_m: Numeric | null;
+  id: Generated<Int8>;
+  is_main: Generated<boolean>;
+  kind: string;
+  name: string;
+  route: Json | null;
+  safe_finish: Generated<boolean>;
+  status: Generated<string>;
+  user_id: string;
+  water_stations_km: Generated<ArrayType<Numeric>>;
+}
+
 export interface FuelItem {
   carb_g_per_portion: Numeric;
   id: Generated<Int8>;
@@ -219,7 +243,6 @@ export interface FuelVisibility {
 }
 
 export interface Goal {
-  main_event_id: Int8 | null;
   primary_goal: string;
   secondary_goal: string | null;
   user_id: string;
@@ -502,6 +525,7 @@ export interface DB {
   config_value: ConfigValue;
   connection: Connection;
   device: Device;
+  event: Event;
   fuel_item: FuelItem;
   fuel_stock: FuelStock;
   fuel_visibility: FuelVisibility;

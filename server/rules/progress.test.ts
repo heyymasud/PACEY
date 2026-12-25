@@ -11,7 +11,7 @@ const MONDAY = "2026-12-21";
 let nextId = 0;
 const session = (date: string, facts: Partial<SessionFact> = {}): SessionFact => ({ id: String((nextId += 1)), date, kind: "ride", minutes: 60, label: null, isDurationOk: true, hasFeel: false, isSkipped: false, ...facts });
 const rest = (date: string, facts: Partial<SessionFact> = {}) => session(date, { kind: "istirahat", minutes: 0, ...facts });
-const history = (facts: Partial<History>): History => ({ today: "2026-12-28", sessions: [], rides: [], checkins: [], dropped: [], ...facts });
+const history = (facts: Partial<History>): History => ({ today: "2026-12-28", sessions: [], rides: [], checkins: [], events: [], dropped: [], ...facts });
 const ride = (date: string, facts: Partial<History["rides"][number]> = {}) => ({ date, isFree: false, isHard: false, km: 20, climbM: 50, ...facts });
 const xpOf = (facts: Partial<History>) => { const all = history(facts); return listXp(all, summarizeWeeks(all), VALUES).reduce<Record<string, number>>((sum, { source, xp }) => ({ ...sum, [source]: (sum[source] ?? 0) + xp }), {}); };
 
@@ -103,11 +103,17 @@ describe("misi (FR-GAM-03, BR-GAM-07)", () => {
 });
 
 describe("lencana (FR-GAM-04)", () => {
-  const CONFIG: BadgeConfig = { ride_km: 50, climb_m: 300, total_km: 1000, weeks: [4, 12], week_ok_ratio: 0.7 };
+  const CONFIG: BadgeConfig = { ride_km: 50, climb_m: 300, total_km: 1000, weeks: [4, 12], week_ok_ratio: 0.7, event_ratio: 0.9 };
   const START = "2026-10-05";
   /** Satu minggu dengan `planned` sesi, `done` dijalani. */
   const weekOf = (index: number, planned: number, done: number) => Array.from({ length: planned }, (_, i) => session(addDays(START, index * 7 + i), { label: i < done ? "sesuai" : null }));
   const badges = (facts: Partial<History>) => { const all = history(facts); return Object.fromEntries(listBadges(all, summarizeWeeks(all), CONFIG).map(({ key, date }) => [key, date])); };
+
+  test("FR-EVT-06: event selesai bila jaraknya ≥90%, di tanggal event itu", () => {
+    const events = [{ date: addDays(START, 6), km: 100 }];
+    expect(badges({ events, rides: [ride(addDays(START, 6), { km: 90 })] })).toMatchObject({ event: addDays(START, 6) });
+    expect(badges({ events, rides: [ride(addDays(START, 6), { km: 89 }), ride(addDays(START, 5), { km: 100 })] })).not.toHaveProperty("event");
+  });
 
   test("tanggal pertama kali tercapai", () => {
     expect(badges({ sessions: [session("2026-12-22", { label: "belum_sesuai" })], rides: [ride("2026-12-24", { km: 60 }), ride("2026-12-23", { km: 50, climbM: 300 }), ride("2026-12-25", { km: 890 })] }))

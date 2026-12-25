@@ -10,6 +10,8 @@ import { ACTIVE_STATUSES } from "../session/status";
  */
 export async function isWeekGutted(db: Kysely<DB>, userId: string, weekStart: string, today: string): Promise<boolean> {
   const rows = await db.selectFrom("session").select("status").distinct().where("user_id", "=", userId)
-    .where("date", ">", asDate(today)).where("date", ">=", asDate(weekStart)).where("date", "<=", asDate(addDays(weekStart, 6))).execute();
+    .where("date", ">", asDate(today)).where("date", ">=", asDate(weekStart)).where("date", "<=", asDate(addDays(weekStart, 6)))
+    // Hari event memang tidak berisi sesi.
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("event").select("event.id").where("event.user_id", "=", userId).where("event.status", "!=", "batal").whereRef("event.date", "=", "session.date")))).execute();
   return rows.some((row) => row.status === "dibatalkan") && !rows.some((row) => ACTIVE_STATUSES.includes(row.status));
 }

@@ -14,7 +14,7 @@ import { preferThisWeek } from "../rules/this-week";
 import { detectRedFlag } from "../rules/red-flag";
 import { CHAT_SIGNAL, loadRedFlagTerms, lockForRedFlag } from "../safety/red-flag";
 import { type ChatContext, loadChatContext } from "./context";
-import { type CardView, handlePain, type Proposal, proposeMove, proposePause, proposeReplace, proposeResume } from "./proposals";
+import { type CardView, handlePain, type Proposal, proposeEvent, proposeMove, proposePause, proposeReplace, proposeResume } from "./proposals";
 import { QuotaExceededError, readQuota } from "./quota";
 
 export const MAX_MESSAGE = 1000;
@@ -81,7 +81,7 @@ function createWriter(emit: Emit, { forbiddenFoods, fueling }: Pick<ChatContext,
 
 type Turn = Pick<ChatContext, "sessions" | "nextMonday"> & { userId: string; /** Pesan ini dan beberapa pesan pengguna sebelumnya. */ said: string[]; now: Date; emit: Emit; writer: ReturnType<typeof createWriter> };
 
-const PROPOSALS = ["propose_move_session", "propose_replace_session", "propose_pause", "propose_resume", "report_pain"] as const;
+const PROPOSALS = ["propose_move_session", "propose_replace_session", "propose_pause", "propose_resume", "propose_event", "report_pain"] as const;
 type ProposalTool = (typeof PROPOSALS)[number];
 const isProposal = (name: string): name is ProposalTool => (PROPOSALS as readonly string[]).includes(name);
 
@@ -92,6 +92,7 @@ function runProposal(name: ProposalTool, args: unknown, { userId, now, said, ses
     case "propose_replace_session": return proposeReplace(userId, inThisWeek(toolSchemas[name].parse(args)), now);
     case "propose_pause": return proposePause(userId, toolSchemas[name].parse(args), now);
     case "propose_resume": return proposeResume(userId, now);
+    case "propose_event": return proposeEvent(userId, toolSchemas[name].parse(args), said, now);
     case "report_pain": return handlePain(userId, toolSchemas[name].parse(args), now);
   }
 }

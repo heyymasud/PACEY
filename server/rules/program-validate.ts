@@ -5,7 +5,7 @@ export const SESSION_KINDS = ["istirahat", "pemulihan", "endurance", "ride_panja
 export type SessionKind = (typeof SESSION_KINDS)[number];
 export type Block = { minutes: number; zone: 3 | 4 };
 export type PlannedSession = { weekday: number; kind: SessionKind; durationMin: number; zoneTarget: number | null; blocks: Block[] };
-export type RuleId = "BR-PRG-01" | "BR-PRG-02" | "BR-PRG-03" | "BR-PRG-08" | "BR-PRG-09" | "BR-PRG-10" | "BR-PRG-12" | "BR-PRG-16" | "BR-SAF-01" | "BR-SAF-04" | "FR-PRG-02";
+export type RuleId = "BR-PRG-01" | "BR-PRG-02" | "BR-PRG-03" | "BR-PRG-08" | "BR-PRG-09" | "BR-PRG-10" | "BR-PRG-12" | "BR-PRG-16" | "BR-SAF-01" | "BR-SAF-04" | "BR-EVT-02" | "FR-PRG-02";
 export type Violation = { rule: RuleId; message: string };
 
 /** Pustaka sesi (PRD § 8.3, FR-PRG-02). Ride panjang dibatasi `longRideMaxMin`, bukan `max`. */
@@ -45,10 +45,11 @@ function checkSession(session: PlannedSession, c: Constraints): Violation[] {
   if (!Number.isInteger(session.durationMin) || session.durationMin < spec.min || session.durationMin > maxDuration || session.zoneTarget !== spec.zone || !blocksOk) {
     found.push({ rule: "FR-PRG-02", message: `Durasi, zona, atau blok tidak sesuai jenis sesi ${session.kind} (durasi ${spec.min}-${maxDuration} menit)` });
   }
-  if (session.kind === "interval" && c.phase !== "bangun") found.push({ rule: "FR-PRG-02", message: "Interval hanya di fase bangun" });
+  if (session.kind === "interval" && !c.allowsInterval) found.push({ rule: "FR-PRG-02", message: "Interval hanya setelah fondasi selesai" });
   if (!isRide(session)) return found;
   if (session.weekday < c.firstWeekday) found.push({ rule: "BR-PRG-16", message: "Sesi sebelum hari pertama program" });
-  if (session.durationMin > (c.maxMinutes[session.weekday] ?? 0)) found.push({ rule: "BR-PRG-09", message: "Hari tidak bisa atau durasi melebihi maksimal menit hari itu" });
+  if (session.durationMin > (c.maxMinutes[session.weekday] ?? 0)) found.push({ rule: "BR-PRG-09", message: `Hari weekday ${session.weekday} tidak bisa atau durasinya melebihi maksimal ${c.maxMinutes[session.weekday] ?? 0} menit` });
+  if (spec.category === "berat" && c.easyDays.includes(session.weekday)) found.push({ rule: "BR-EVT-02", message: "Hari di sekitar event harus santai" });
   if (session.kind === "ride_panjang" && c.longRideWeekday !== null && session.weekday !== c.longRideWeekday) {
     found.push({ rule: "BR-PRG-10", message: "Ride panjang di luar hari pilihan" });
   }

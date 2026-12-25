@@ -12,10 +12,10 @@ import { assertChangeable, hasRidden, lockForChange, moveOptions, readChosenRest
 import { RuleViolationError, SessionStateError } from "./errors";
 
 /** Susunan setelah sesi pindah; sesi yang sudah ada di hari tujuan bertukar tempat (BR-PRG-07). */
-function planMove({ session, sessions, eased }: SessionContext, date: string) {
+function planMove({ session, sessions, fixed }: SessionContext, date: string) {
   const changed = [{ ...session, date }, ...sessions.filter((other) => other.date === date).map((other) => ({ ...other, date: session.date }))];
   const unchanged = sessions.filter(({ id }) => !changed.some((other) => other.id === id));
-  return { changed, violations: checkPlacement([...unchanged, ...changed, ...eased.filter(({ replacementId }) => !changed.some(({ id }) => id === replacementId))]) };
+  return { changed, violations: checkPlacement([...unchanged, ...changed, ...fixed.filter(({ replacementId }) => !changed.some(({ id }) => id === replacementId))]) };
 }
 
 /** Pindahkan sesi. Usulan yang menunggu untuk sesi itu tidak berlaku lagi. */
@@ -49,14 +49,14 @@ export async function assertCanMove(trx: Transaction<DB>, context: SessionContex
 }
 
 /** Hari kosong lain di minggu itu yang lolos BR-PRG-02 dan BR-PRG-09. */
-export async function readFreeDays(trx: Transaction<DB>, { session, sessions, eased, today, monday }: SessionContext): Promise<string[]> {
+export async function readFreeDays(trx: Transaction<DB>, { session, sessions, fixed, eventDates, today, monday }: SessionContext): Promise<string[]> {
   const schedule = await trx.selectFrom("schedule_day").select(["available", "max_minutes"]).orderBy("weekday").execute();
   const ridden = await trx.selectFrom("activity").select(sql<string>`date_local::text`.as("date")).where("is_cycling", "=", true).where("date_local", ">=", asDate(monday)).execute();
   const chosenRest = await readChosenRest(trx, today);
-  const others = [...sessions.filter(({ id }) => id !== session.id), ...eased.filter(({ replacementId }) => replacementId !== session.id)];
+  const others = [...sessions.filter(({ id }) => id !== session.id), ...fixed.filter(({ replacementId }) => replacementId !== session.id)];
   return [0, 1, 2, 3, 4, 5, 6].map((day) => addDays(monday, day)).filter((date) => {
     const day = schedule[weekdayOf(date)];
-    return date > today && date !== session.date && day?.available === true && day.max_minutes >= session.durationMin && !chosenRest.includes(date) && !ridden.some((ride) => ride.date === date)
+    return date > today && date !== session.date && !eventDates.includes(date) && day?.available === true && day.max_minutes >= session.durationMin && !chosenRest.includes(date) && !ridden.some((ride) => ride.date === date)
       && !others.some((other) => other.date === date && other.kind !== "istirahat") && checkPlacement([...others, { ...session, date }]).length === 0;
   });
 }

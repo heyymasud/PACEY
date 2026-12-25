@@ -7,10 +7,11 @@ import { buildProgramPrompt, draftWeek, type ProgramFacts } from "./program";
 const input: ProgramInput = {
   firstWeekday: 0, historyWeeksAtStart: 10, pastWeeks: [], longRideWeekday: 5, ctl: 30, previousWeekLoad: 200, longestRecentRideMin: 90,
   schedule: [0, 60, 0, 60, 0, 120, 0].map((maxMinutes) => ({ available: maxMinutes > 0, maxMinutes })),
-  previousDayHard: false, done: { hardSessions: 0, load: 0 }, goals: ["bugar"], locked: false, paused: false, resume: null,
+  previousDayHard: false, done: { hardSessions: 0, load: 0 }, goals: ["bugar"], locked: false, paused: false, resume: null, events: [], mainEvent: null,
   config: {
     rampCtlMaxPerWeek: 4, calibrationHistoryWeeks: 4, calibrationWeeks: { ada_riwayat: 1, tanpa_riwayat: 2 }, hardMaxFoundation: 1, hardMaxBuild: 2, recoveryWeekLoadRatio: 0.6,
     foundationWeeks: 4, resumeAfterPause: [{ max_days: null, ratio: 0.5 }], loadPerHour: { 1: 30, 2: 50, 3: 70, 4: 90 }, longRide: { start_min: 90, growth_ratio: 1.1 },
+    event: { taperVolumeCut: 0.41, peakWeeks: 2, miniTaper: { days: 2, max_min: 45 } },
   },
 };
 const c = buildConstraints(input);
@@ -69,14 +70,21 @@ test.each(["Makan 60 gram karbo.", "Makan 200 kilokalori."])("BR-FUE-03: angka g
 
 test("NFR-PRV-02: isi konteks tepat daftar ini, tidak ada data pribadi", () => {
   expect(Object.keys(JSON.parse(buildProgramPrompt(facts, c))).sort()).toEqual([
-    "beban_maksimal", "beban_per_jam_tiap_zona", "catatan", "empat_minggu_terakhir", "fase", "hari", "hari_pertama_boleh_berat", "hari_ride_panjang", "kind_yang_boleh", "minggu_dalam_siklus", "minggu_lalu",
+    "beban_maksimal", "beban_per_jam_tiap_zona", "catatan", "empat_minggu_terakhir", "fase", "hari", "hari_event", "hari_pertama_boleh_berat", "hari_ride_panjang", "hari_ringan", "kind_yang_boleh", "minggu_dalam_siklus", "minggu_lalu",
     "minggu_pemulihan", "ride_panjang_menit_maksimal", "sesi_berat_maksimal", "target", "utamakan_zona_2",
   ]);
+});
+
+test("BR-EVT-02: hari event dan hari ringannya dikirim tanpa nama event; ride panjang tidak ditawarkan minggu itu", () => {
+  const prompt = JSON.parse(buildProgramPrompt(facts, buildConstraints({ ...input, events: [{ weekday: 5, isMain: false, load: 50 }] })));
+  expect(prompt).toMatchObject({ hari_event: [{ weekday: 5, nama: "Sabtu", jenis: "event latihan" }], hari_ringan: [3, 4, 6] });
+  expect(prompt.kind_yang_boleh).not.toContain("ride_panjang");
+  expect(prompt.hari_ride_panjang).toBeNull();
 });
 
 test("jenis sesi yang boleh mengikuti fase dan batas sesi berat", () => {
   const kinds = (over: Partial<typeof c>) => JSON.parse(buildProgramPrompt(facts, { ...c, ...over })).kind_yang_boleh.slice(4);
   expect(kinds({ phase: "fondasi", maxHardSessions: 0 })).toEqual([]);
   expect(kinds({ phase: "fondasi", maxHardSessions: 1 })).toEqual(["tempo"]);
-  expect(kinds({ phase: "bangun", maxHardSessions: 2 })).toEqual(["tempo", "interval"]);
+  expect(kinds({ phase: "bangun", maxHardSessions: 2, allowsInterval: true })).toEqual(["tempo", "interval"]);
 });

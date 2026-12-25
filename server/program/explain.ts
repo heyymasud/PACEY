@@ -7,7 +7,10 @@ const PHASES: Record<Phase, string> = {
   kalibrasi: "Minggu ini untuk kenalan dulu dengan kemampuanmu. Semua sesi santai, supaya program berikutnya pas dengan datamu.",
   fondasi: "Minggu ini membangun fondasi: lebih banyak gowes santai supaya badan terbiasa dan tahan lama.",
   bangun: "Minggu ini fase bangun: gowes santai tetap jadi inti, ditambah sesi berat pendek supaya kamu makin kuat.",
+  puncak: "Minggu ini fase puncak: latihan paling mirip event-mu, sebelum bebannya diturunkan.",
+  taper: "Minggu ini fase taper: durasinya dipendekkan supaya kakimu segar di hari event. Latihannya memang terasa kurang, dan itu disengaja.",
 };
+const EVENT_WEEK = "Hari di sekitar event dibuat ringan, dan event-nya dihitung sebagai ride berat minggu ini.";
 const RECOVERY = "Minggu ini minggu pemulihan. Beban sengaja diturunkan dan semua sesi santai, supaya hasil latihan tiga minggu terakhir menempel.";
 const NOTES: Record<Constraints["notes"][number], string> = {
   tanpa_hari: "Tidak ada hari yang bisa dipakai gowes, jadi minggu ini kosong. Ubah jadwal di Pengaturan untuk minggu berikutnya.",
@@ -35,6 +38,6 @@ export function templateWeek(c: Constraints, lastWeek: ProgramFacts["lastWeek"])
   const empty = c.notes.find((note) => note === "tanpa_hari" || note === "sisa_minggu_kosong");
   const hasRide = sessions.some(({ kind }) => kind !== "istirahat");
   const explanation = empty ? t(NOTES[empty]) : !hasRide ? t(NO_ROOM)
-    : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter((part): part is string => Boolean(part)).map((part) => t(part)).join(" ");
+    : [c.recoveryWeek ? RECOVERY : PHASES[c.phase], c.events.length > 0 && EVENT_WEEK, c.prioritizeZone2 && ZONE2_FOCUS, ...c.notes.map((note) => NOTES[note])].filter((part): part is string => Boolean(part)).map((part) => t(part)).join(" ");
   return { explanation, review: lastWeek && reviewWeek(lastWeek), sessions };
 }

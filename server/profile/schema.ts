@@ -41,7 +41,7 @@ export const profileSchema = z.object({
   foodRestrictions: restrictionList,
 });
 
-const goal = choice(["performa", "bugar", "turun_berat"]); // "event" baru di R1
+const goal = choice(["performa", "bugar", "turun_berat", "event"]);
 
 export const goalsSchema = z.object({ primary: goal, secondary: goal.nullable() })
   .refine((goals) => goals.primary !== goals.secondary, { path: ["secondary"], error: "Pilih target kedua yang berbeda." });

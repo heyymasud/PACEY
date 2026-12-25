@@ -3,7 +3,11 @@ import { t } from "../i18n";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import { getSystemDb, lockAthlete, withUser } from "../db";
+import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
+import { insertEvent } from "../event";
+import { readMainEventFrom } from "../event/read";
+import { eventCardSchema } from "../event/schema";
 import { applyPause, applyResume, pauseSchema } from "../program/pause";
 import { SESSION_KINDS } from "../rules/program";
 import { checkReplacement, violatedRules } from "../rules/session-change";
@@ -31,12 +35,14 @@ export type CardContent =
   | { kind: "ganti"; payload: z.infer<typeof replacePayloadSchema> }
   | { kind: "geser"; payload: z.infer<typeof movePayloadSchema> }
   | { kind: "jeda"; payload: z.infer<typeof pauseSchema> }
-  | { kind: "lanjut"; payload: Record<string, never> };
+  | { kind: "lanjut"; payload: Record<string, never> }
+  | { kind: "event"; payload: z.infer<typeof eventCardSchema> };
 
 export const parseCard = ({ kind, payload }: { kind: string; payload: unknown }): CardContent | null => {
   if (kind === "ganti") return { kind, payload: replacePayloadSchema.parse(payload) };
   if (kind === "geser") return { kind, payload: movePayloadSchema.parse(payload) };
   if (kind === "jeda") return { kind, payload: pauseSchema.parse(payload) };
+  if (kind === "event") return { kind, payload: eventCardSchema.parse(payload) };
   return kind === "lanjut" ? { kind, payload: {} } : null;
 };
 
@@ -48,8 +54,8 @@ export async function insertCard(trx: Transaction<DB>, userId: string, { kind, p
   return id;
 }
 
-/** `sessionId` null = kartunya bukan soal satu sesi; `resumed` = sisa minggunya harus disusun ulang. */
-export type Decision = { status: "accepted"; sessionId: string | null; resumed?: true } | { status: "rejected" } | { status: "invalid"; rules: string[] };
+/** `sessionId` null = kartunya bukan soal satu sesi; `replan` = sisa minggunya harus disusun ulang. */
+export type Decision = { status: "accepted"; sessionId: string | null; replan?: boolean } | { status: "rejected" } | { status: "invalid"; rules: string[] };
 type Outcome = Extract<Decision, { status: "accepted" | "invalid" }>;
 
 const accepted = (sessionId: string | null): Outcome => ({ status: "accepted", sessionId });
@@ -77,6 +83,18 @@ async function acceptReplacement(trx: Transaction<DB>, { sessionId, from, to }: 
   return rules.length > 0 ? invalid(rules) : accepted(await replaceSession(trx, sessionId, to, { changedBy: "pengguna", now }));
 }
 
+async function acceptEvent(trx: Transaction<DB>, userId: string, payload: z.infer<typeof eventCardSchema>, now: Date): Promise<Outcome> {
+  // Event utama lain sudah dibuat sejak usulan ini: jangan menggesernya diam-diam (BR-EVT-01).
+  if (payload.isMain && (await readMainEventFrom(trx, (await readLocalClock(trx, now)).date))) return invalid(["BR-EVT-01"]);
+  try {
+    const { replan } = await insertEvent(trx, userId, { ...payload, waterStationsKm: [], route: null }, now);
+    return { status: "accepted", sessionId: null, replan };
+  } catch (error) {
+    if (error instanceof SessionStateError) return invalid();
+    throw error;
+  }
+}
+
 /** Program bisa berubah sejak usulan dibuat: semuanya diperiksa ulang terhadap keadaan sekarang. */
 async function acceptCard(trx: Transaction<DB>, userId: string, row: { kind: string; payload: unknown }, now: Date): Promise<Outcome> {
   const readSession = (sessionId: string) => readContext(trx, sessionId, now).catch((error: unknown) => { if (error instanceof SessionNotFoundError) return null; throw error; });
@@ -94,13 +112,14 @@ async function acceptCard(trx: Transaction<DB>, userId: string, row: { kind: str
     case "jeda":
       await applyPause(trx, userId, card.payload.reason, now);
       return accepted(null);
-    case "lanjut": return (await applyResume(trx, now)) ? { status: "accepted", sessionId: null, resumed: true } : invalid();
+    case "event": return acceptEvent(trx, userId, card.payload, now);
+    case "lanjut": return (await applyResume(trx, now)) ? { status: "accepted", sessionId: null, replan: true } : invalid();
   }
 }
 
 async function readOpenCard(trx: Transaction<DB>, cardId: string, oldest: Date) {
   await lockForChange(trx);
-  const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut", "zona", FUEL_LEVEL_CARD]).executeTakeFirst();
+  const card = await trx.selectFrom("action_card").select(["kind", "payload", "status", "created_at"]).where("id", "=", cardId).where("kind", "in", ["ganti", "cuaca", "geser", "jeda", "lanjut", "event", "zona", FUEL_LEVEL_CARD]).executeTakeFirst();
   if (!card) throw new SessionNotFoundError();
   if (card.status !== "pending" || card.created_at < oldest) throw new SessionStateError(t("Usulan ini sudah tidak berlaku. Minta usulan baru."));
   return card;

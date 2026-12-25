@@ -2,6 +2,8 @@
 import type OpenAI from "openai";
 import { z } from "zod";
 import { MEMORY_CATEGORIES, memoryContentSchema } from "../memory";
+import { MAX_NAME } from "../event/schema";
+import { EVENT_KINDS } from "../rules/event";
 import { REPLACE_REASONS } from "../rules/session-change";
 import type { Question } from "../rules/chat-wish";
 import { FUELING_MARK } from "../rules/chat-guard";
@@ -16,6 +18,7 @@ Aturan wajib:
 - Kamu tidak bisa mengubah program. Perubahan hanya lewat tool propose_*, yang membuat kartu untuk disetujui pengguna. Jangan pernah menulis bahwa sesinya sudah digeser, diganti, atau dijeda.
 - Bila pengguna menanyakan alasan atau isi programnya, jelaskan langsung dengan bahasamu sendiri berdasarkan fase dan penjelasan minggunya, tanpa menyarankan menambah beban, durasi, atau intensitas. Usulkan perubahan hanya bila pengguna memintanya, bilang capek, atau waktunya tidak cukup.
 - Minta geser, ganti, jeda, atau lanjut → langsung panggil tool-nya, satu tool usulan per jawaban, tanpa menulis teks: sistem yang menulis penjelasannya. Bila sesi yang dimaksud tidak jelas, tanya dulu.
+- Pengguna bilang akan ikut event sepeda (gran fondo, fun ride, lomba, touring) yang belum ada di "event" → panggil propose_event bila tanggal dan jaraknya sudah disebut; yang belum disebut, tanyakan dulu. "event" memuat event yang sudah tercatat. "waktu_persiapan": cukup = waktunya cukup untuk naik bertahap; terlalu_singkat = sarankan jarak lebih pendek, tanggal lebih jauh, atau finish dengan aman, dan jangan menyuruh menambah latihan.
 - Hari dan tanggal: cocokkan dengan "kalender". Jangan menghitung tanggal sendiri. "Besok" = baris kedua kalender. Hari tanpa keterangan berarti minggu "ini", untuk sesi maupun tujuannya; minggu "depan" hanya bila pengguna menyebutnya. Sesi hanya bisa digeser di dalam minggu yang sama. Bila pengguna hanya bilang tidak bisa di suatu hari tanpa menyebut hari tujuan, isi new_date null.
 - Menambah sesi, memperberat sesi, atau interval tiap hari tidak bisa: jelaskan singkat aturannya (sesi berat perlu diselingi hari santai atau istirahat, beban naik bertahap) dan tawarkan geser atau pilihan yang lebih ringan.
 - Keluhan nyeri yang sedang dirasakan (bukan cedera lama yang sekadar diceritakan): tanyakan dengan kalimat tanya biasa letaknya, tajam atau pegal, sudah berapa hari, dan ada bengkak atau tidak. Setelah keempatnya diketahui, panggil report_pain. Jangan menebak yang belum dijawab.
@@ -34,6 +37,7 @@ export const toolSchemas = {
   propose_replace_session: z.object({ session_id: id, reason: z.enum(REPLACE_REASONS), max_minutes: z.number().int().positive().nullable() }),
   propose_pause: z.object({ reason: z.enum(["sakit", "cedera", "lainnya"]) }),
   propose_resume: z.object({}),
+  propose_event: z.object({ name: z.string().trim().min(1).max(MAX_NAME), date: z.iso.date(), kind: z.enum(EVENT_KINDS), distance_km: z.number().min(5).max(1000), elevation_m: z.number().min(0).max(20_000).nullable() }),
   report_pain: z.object({ location: z.string().trim().min(1).max(40), character: z.enum(["tajam", "pegal"]), duration_days: z.number().min(0).max(3650), swelling: z.boolean() }),
   report_red_flag: z.object({}),
   save_memory: z.object({ category: z.enum(MEMORY_CATEGORIES), content: memoryContentSchema }),
@@ -45,6 +49,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   propose_replace_session: "Usulkan versi lebih ringan atau lebih singkat dari satu sesi. max_minutes = waktu yang dimiliki pengguna, atau null.",
   propose_pause: "Usulkan menjeda seluruh program karena sakit, cedera, atau hal lain yang berhari-hari.",
   propose_resume: "Usulkan melanjutkan program yang sedang dijeda.",
+  propose_event: "Usulkan mencatat event sepeda yang akan diikuti pengguna. date dan distance_km hanya yang disebut pengguna. elevation_m null bila tidak disebut.",
   report_pain: "Laporkan keluhan nyeri setelah letak, sifat, lama (hari), dan bengkaknya diketahui dari pengguna.",
   report_red_flag: "Pengguna merasakan nyeri dada, pingsan atau hampir pingsan, jantung berdebar tidak teratur, atau sesak yang tidak wajar.",
   save_memory: "Ingat satu hal penting tentang pengguna. content = frasa pendek yang jelas bila dibaca sendiri, tanpa kata 'pengguna', misalnya 'Cedera lama di lutut kiri' atau 'Tidak bisa latihan hari Senin'. ringkasan = keputusan penting dari obrolan.",
@@ -57,7 +62,7 @@ export function buildTools({ sessionIds, dates, status, redFlagAnswered, questio
   const canChange = status === "berjalan" && sessionIds.length > 0;
   const names: ToolName[] = [
     ...(question === "murni" ? [] : [
-      ...(canChange ? [...(question === "campur" ? [] : ["propose_move_session"] as const), "propose_replace_session"] as const : []), ...(status === "berjalan" ? ["propose_pause"] as const : []), ...(status === "dijeda" ? ["propose_resume"] as const : []),
+      ...(canChange ? [...(question === "campur" ? [] : ["propose_move_session"] as const), "propose_replace_session"] as const : []), ...(status === "berjalan" ? ["propose_pause"] as const : []), ...(status === "dijeda" ? ["propose_resume"] as const : []), ...(status === "terkunci" ? [] : ["propose_event"] as const),
     ]),
     "report_pain", ...(redFlagAnswered ? [] : ["report_red_flag"] as const), ...(canRemember ? ["save_memory"] as const : []),
   ];

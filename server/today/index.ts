@@ -7,6 +7,7 @@ import { withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
 import type { DB } from "../db/types";
+import { readEventCard, readWeekEvents } from "../event/view";
 import { isWeekGutted } from "../program/gutted";
 import { readZones, selectSessions, type SessionView, toSessionView, type Zones } from "../program/session-view";
 import { mondayOf } from "../program/week";
@@ -64,7 +65,7 @@ async function readWeek(trx: Transaction<DB>, userId: string, date: string, zone
     // Program pertama mulai di tengah minggu: ride sebelum hari pertamanya bukan bagian rencana.
     .where("date_local", ">=", asDate(sessions[0]?.date ?? weekStart)).where("date_local", "<=", asDate(date)).executeTakeFirst();
   return {
-    phase: week.phase, recovery: week.week_in_cycle === 4, explanation: week.explanation, sessions,
+    phase: week.phase, recovery: week.week_in_cycle === 4, explanation: week.explanation, sessions, events: await readWeekEvents(trx, weekStart),
     sessionCount: { done: planned.filter((s) => s.status === "selesai").length, total: planned.length },
     load: { done: Math.round(Number(ridden?.load ?? 0)), unratedRides: Number(ridden?.unrated ?? 0), planned: Math.round(planned.reduce((sum, s) => sum + estimateLoad(s, loadPerHour), 0)) },
   };
@@ -115,6 +116,7 @@ export async function loadToday(userId: string, now = new Date(), options: Forec
       zoneCard: locked ? null : await readZoneCard(trx, await oldestValidCard(now)),
       fuelLevelCard: await readFuelLevelCard(trx, await oldestValidCard(now), now),
       alert,
+      event: await readEventCard(trx, date),
       /** Tanda yang datanya belum cukup: tidak pernah ditampilkan sebagai aman. */
       uncheckedSignals: !locked && !pause ? (await readEvaluation(trx, date)).unknown : [],
       rides: await readRides(trx, date, timezone),
