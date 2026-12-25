@@ -1,3 +1,4 @@
+import type { ProgressCard } from "@/entities/progress/@x/training-day";
 import type { WeatherView } from "@/entities/weather/@x/training-day";
 
 export type SessionKind = "istirahat" | "pemulihan" | "endurance" | "ride_panjang" | "tempo" | "interval";
@@ -94,6 +95,7 @@ export type Today = {
   /** Jam sesi hari ini sudah selesai dan ride-nya belum masuk. `moveTo` = hari kosong terdekat minggu ini. */
   afterRide: { moveTo: string | null } | null;
   rides: Ride[];
+  progress: ProgressCard;
   connection: "belum" | "terhubung" | "terputus";
   lastSyncAt: string | null;
 };

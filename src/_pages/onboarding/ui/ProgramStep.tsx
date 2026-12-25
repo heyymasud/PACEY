@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Avatar } from "@/entities/progress";
 import { type Schedule, WEEKDAYS } from "@/entities/athlete";
 import { describeSession, formatLongDate, SessionEffort, useToday, WeekPlan, WeekStrip } from "@/entities/training-day";
 import { useSubmit } from "@/shared/lib";
@@ -53,6 +54,10 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
           </section>
         )}
         <Panel title={t("Kenapa programmu begini")}><WeekPlan week={today.week} today={today.date} /></Panel>
+        <section className="surface flex flex-wrap items-center gap-4 px-5 py-4">
+          <Avatar tier={today.progress.tier} gender={today.progress.gender} className="size-20" />
+          <p className="min-w-[min(100%,10rem)] flex-1 text-lg">{t("Mulai dari sini. Avatarmu naik tier seiring kamu konsisten.")}</p>
+        </section>
         <Button variant="utama" onClick={onNext}>{t("Lanjut")}</Button>
       </div>
     );

@@ -36,4 +36,4 @@ function withLanguage(request: NextRequest, language: Language): NextResponse {
   return response;
 }
 
-export const config = { matcher: ["/", "/masuk", "/persetujuan", "/onboarding", "/admin", "/hari-ini", "/sesi/:path*", "/insight/:path*", "/laporan/:path*", "/stok-fueling", "/coach/:path*", "/notifikasi", "/pengaturan", "/ringkasan"] };
+export const config = { matcher: ["/", "/masuk", "/persetujuan", "/onboarding", "/admin", "/hari-ini", "/sesi/:path*", "/insight/:path*", "/laporan/:path*", "/stok-fueling", "/coach/:path*", "/notifikasi", "/pengaturan", "/ringkasan", "/progres", "/rapor/:path*"] };

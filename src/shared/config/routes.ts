@@ -20,6 +20,9 @@ export const ROUTES = {
   insight: "/insight",
   /** Halaman satu minggu: /laporan/[Senin]. */
   weeklyReport: "/laporan",
+  progress: "/progres",
+  /** Rapor satu bulan: pakai monthReportPath(). */
+  monthReport: "/rapor",
   settings: "/pengaturan",
   /** Galeri komponen, hanya mode pengembangan. */
   componentGallery: "/komponen",
@@ -35,4 +38,6 @@ export const sessionPath = (sessionId: string) => `${ROUTES.session}/${encodeURI
 export const sessionStockPath = (sessionId: string) => `${ROUTES.fuelStock}?${new URLSearchParams({ sesi: sessionId })}`;
 /** Coach dengan satu ride sebagai bahan pembicaraan; tanggalnya hanya untuk label. */
 export const rideChatPath = (rideId: string, date: string) => `${ROUTES.chat}?${new URLSearchParams({ ride: rideId, tanggal: date })}`;
+/** `month` = "2026-12". */
+export const monthReportPath = (month: string) => `${ROUTES.monthReport}/${encodeURIComponent(month)}`;
 export const insightPath = (rideId: string) => `${ROUTES.insight}/${encodeURIComponent(rideId)}`;

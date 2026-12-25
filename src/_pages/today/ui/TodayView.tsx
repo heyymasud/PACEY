@@ -8,6 +8,7 @@ import { Columns, LoadError, StaleNotice } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
 import { LoadPanel } from "./LoadPanel";
+import { ProgressPanel } from "./ProgressPanel";
 import { RideList } from "./RideList";
 import { SessionPanel } from "./SessionPanel";
 import { SyncFooter } from "./SyncFooter";
@@ -103,6 +104,7 @@ export function TodayView() {
             {!isPaused && checkin}
             <BodyPanel body={today.body} uncheckedSignals={today.uncheckedSignals} />
             {week && !locked && <LoadPanel week={week} today={today.date} summary={summary} planId={WEEK_ID} />}
+            <ProgressPanel progress={today.progress} />
           </>}
         />
         <Columns

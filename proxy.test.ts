@@ -1,4 +1,5 @@
 // Butuh DB termigrasi (tabel better-auth).
+import { readdirSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { POLICY_VERSION, ROUTES } from "@/shared/config";
@@ -27,6 +28,12 @@ afterAll(async () => {
 test("alamat utama → beranda, bukan 404", async () => {
   expect(await visit("/")).toBe(ROUTES.home);
   expect(config.matcher).toContain("/");
+});
+
+test("semua layar aplikasi lewat gerbang", () => {
+  const screens = readdirSync("app/(app)", { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "komponen").map(({ name }) => name);
+  const guarded = config.matcher.map((path) => path.split("/")[1]);
+  expect(screens.filter((name) => !guarded.includes(name))).toEqual([]);
 });
 
 test("tanpa sesi sah → form login", async () => {

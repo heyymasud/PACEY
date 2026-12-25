@@ -184,6 +184,7 @@ Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), tombol 
 - **Strip minggu:** tujuh lingkaran di satu kartu kaca; bentuknya berbeda per status, bukan hanya warnanya.
 - **Pesan obrolan:** pengguna = `accent-fill` di kanan, coach = `glass` di kiri; sudut bawah di sisi pengirim lancip. Penanda hari = pil padat `field` yang menempel di atas; `top-fade` memudarkan isi di baliknya, `bottom-fade` di balik kotak tulis sampai tepi bawah. Tombol kecil yang melayang di atas teks memakai `key` yang padat, bukan kaca.
 - **Dialog:** `<dialog>` bawaan browser dengan `surface`, hanya untuk laporan gejala darurat di Coach karena posisi baca tidak boleh hilang.
+- **Avatar:** SVG dari kode (`entities/progress`), 6 tier × pria/wanita, selalu berteks alternatif. Warnanya token `--c-avatar-*`, hanya untuk gambar ini.
 - **Grafik tren:** garis emas, area tipis, titik di hari terakhir; angka, arah, dan artinya tertulis.
 - **Navigasi:** pil kaca, empat tujuan ikon + teks; aktif = `accent-fill` + `aria-current`.
 - **Hover:** kursor pointer di semua yang bisa diklik; tautan bergaris bawah menebal.
@@ -195,4 +196,4 @@ Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), tombol 
 - **Don't** menulis hex atau bayangan di komponen.
 - **Don't** menumpuk kaca di atas kaca atau memakai kaca untuk isi biasa.
 - **Don't** meniru tampilan aplikasi olahraga lain, atau membuat pesan keselamatan lucu maupun samar.
-- **Don't** menampilkan lencana, XP, atau misi sebelum R1.
+- **Don't** menampilkan papan peringkat, koin, atau hukuman; perayaan naik tier hanya sekali, dan bukti progres langsung di bawahnya.

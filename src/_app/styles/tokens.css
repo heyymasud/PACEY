@@ -24,6 +24,11 @@
   --c-zone-3: #f4b82e;
   --c-zone-4: #d8452f;
   --c-on-zone: #120800;
+  --c-avatar-skin: #d9a37a; /* gambar avatar, hanya hiasan */
+  --c-avatar-shade: #bf8760;
+  --c-avatar-hair: #2b2320;
+  --c-avatar-lens: #25272c;
+  --c-avatar-gold: #b27a00;
   --c-face: #fbfbfb;     /* sisi terang permukaan timbul */
   --c-light: rgb(255 255 255 / .95);
   --c-shade: rgb(82 85 92 / .26);
@@ -58,6 +63,9 @@
   --c-zone-2: #a3abba;
   --c-zone-3: #e39a45;
   --c-zone-4: #ff6b52;
+  --c-avatar-hair: #120e0c;
+  --c-avatar-lens: #0e0f11;
+  --c-avatar-gold: #f7cb62;
   --c-face: #2f3033;
   --c-light: rgb(255 255 255 / .065);
   --c-shade: rgb(0 0 0 / .5);
@@ -121,6 +129,9 @@
 @utility draw-in { @media (prefers-reduced-motion: no-preference) { animation: draw-in .9s cubic-bezier(.22, 1, .36, 1) backwards; } }
 @utility draw-arc { @media (prefers-reduced-motion: no-preference) { animation: draw-arc .9s cubic-bezier(.22, 1, .36, 1) backwards; } }
 @utility fade-in { @media (prefers-reduced-motion: no-preference) { animation: fade-in .4s ease-out .3s backwards; } }
+
+/* Avatar baru setelah naik tier membesar sekali. */
+@utility grow-in { @media (prefers-reduced-motion: no-preference) { animation: grow-in .9s cubic-bezier(.22, 1, .36, 1) backwards; } }
 
 /* Permukaan. Garis transparan menjadi garis nyata di mode kontras tinggi, saat bayangan dihapus browser. */
 @utility surface {

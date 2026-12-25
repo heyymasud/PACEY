@@ -15,4 +15,5 @@
 /* Tanpa keyframe akhir: gerak berhenti di nilai aslinya. */
 @keyframes draw-in { from { clip-path: inset(-200% 100% -200% -5%); } to { clip-path: inset(-200% -5% -200% -5%); } }
 @keyframes draw-arc { from { stroke-dasharray: 0 700; } }
+@keyframes grow-in { from { opacity: 0; scale: .55; } }
 @keyframes fade-in { from { opacity: 0; } }
