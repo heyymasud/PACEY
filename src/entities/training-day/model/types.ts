@@ -1,3 +1,4 @@
+import type { EventSummary } from "@/entities/event/@x/training-day";
 import type { ProgressCard } from "@/entities/progress/@x/training-day";
 import type { WeatherView } from "@/entities/weather/@x/training-day";
 
@@ -22,11 +23,15 @@ export type Session = {
   rideTime: string | null;
 };
 
+export type WeekEvent = { id: string; name: string; date: string };
+
 export type Week = {
-  phase: "kalibrasi" | "fondasi" | "bangun";
+  phase: "kalibrasi" | "fondasi" | "bangun" | "puncak" | "taper";
   recovery: boolean;
   explanation: string;
   sessions: Session[];
+  /** Hari event tidak punya sesi (BR-EVT-02). */
+  events: WeekEvent[];
   /** Tanpa istirahat; sesi terlewat yang dibuat ulang di hari lain dihitung sekali. */
   sessionCount: { done: number; total: number };
   /** unratedRides = ride tanpa beban (tanpa HR), belum masuk `done`. */
@@ -88,6 +93,8 @@ export type Today = {
   alert: SafetyAlert | null;
   /** Tanda lelah yang datanya belum cukup untuk dinilai. */
   uncheckedSignals: Signal[];
+  /** Event hari ini atau yang terdekat. */
+  event: (EventSummary & { isPlanReady: boolean }) | null;
   weather: WeatherView;
   weatherCard: WeatherCard | null;
   zoneCard: ZoneCard | null;

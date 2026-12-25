@@ -20,6 +20,7 @@ export const ROUTES = {
   insight: "/insight",
   /** Halaman satu minggu: /laporan/[Senin]. */
   weeklyReport: "/laporan",
+  events: "/event",
   progress: "/progres",
   /** Rapor satu bulan: pakai monthReportPath(). */
   monthReport: "/rapor",
@@ -40,4 +41,7 @@ export const sessionStockPath = (sessionId: string) => `${ROUTES.fuelStock}?${ne
 export const rideChatPath = (rideId: string, date: string) => `${ROUTES.chat}?${new URLSearchParams({ ride: rideId, tanggal: date })}`;
 /** `month` = "2026-12". */
 export const monthReportPath = (month: string) => `${ROUTES.monthReport}/${encodeURIComponent(month)}`;
+export const eventPath = (eventId: string) => `${ROUTES.events}/${encodeURIComponent(eventId)}`;
+/** Setelah menyimpan: `isReplanned` = program minggu ini sedang disusun ulang, dan halamannya memberi tahu. */
+export const savedEventPath = (eventId: string, isReplanned: boolean) => `${eventPath(eventId)}${isReplanned ? "?susun=ulang" : ""}`;
 export const insightPath = (rideId: string) => `${ROUTES.insight}/${encodeURIComponent(rideId)}`;

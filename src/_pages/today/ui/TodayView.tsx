@@ -7,6 +7,7 @@ import { cardWarning, FuelLevelDecision, WeatherDecision, ZoneDecision } from "@
 import { Columns, LoadError, StaleNotice } from "@/shared/ui";
 import { BodyPanel } from "./BodyPanel";
 import { Checkin } from "./Checkin";
+import { EventPanel } from "./EventPanel";
 import { LoadPanel } from "./LoadPanel";
 import { ProgressPanel } from "./ProgressPanel";
 import { RideList } from "./RideList";
@@ -93,11 +94,12 @@ export function TodayView() {
         {/* Satu usulan sekaligus: satu tombol utama per layar. */}
         {zoneCard && !weatherCard && !locked && <ZoneDecision card={zoneCard} onDecided={showChange} />}
         {fuelLevelCard && !zoneCard && !weatherCard && !locked && <FuelLevelDecision card={fuelLevelCard} onDecided={showChange} />}
-        {week && !locked && <WeekStrip sessions={week.sessions} today={today.date} href={`#${WEEK_ID}`} onOpen={openPlan} summary={summary} />}
+        {week && !locked && <WeekStrip sessions={week.sessions} events={week.events} today={today.date} href={`#${WEEK_ID}`} onOpen={openPlan} summary={summary} />}
         <Columns
           start={<>
             {!locked && <SessionPanel today={today} session={session} isPrimary={isPrimaryFree} hasWarningCard={warning !== null} afterRide={{ onSynced: checkRide, onMoved: showChange, onRefused: refresh }} />}
             <WeatherLine weather={today.weather} hasTip={hasTip} />
+            {today.event && today.event.daysUntil > 0 && !locked && <EventPanel event={today.event} />}
             {isPaused && checkin}
           </>}
           end={<>

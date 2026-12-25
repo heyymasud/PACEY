@@ -1,10 +1,9 @@
 "use client";
 
-import { formatGrams, type SessionFueling } from "@/entities/fuel-item";
+import { formatGrams, FuelTimeline, type SessionFueling } from "@/entities/fuel-item";
 import { sessionStockPath } from "@/shared/config";
 import { ButtonLink, Panel } from "@/shared/ui";
 import { CARRY_HEADING_ID, CarryRow } from "./CarryRow";
-import { FuelTimeline } from "./FuelTimeline";
 import { useT } from "@/shared/i18n";
 
 type Carbs = NonNullable<SessionFueling["plan"]["carbs"]>;

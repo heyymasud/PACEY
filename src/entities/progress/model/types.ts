@@ -4,7 +4,7 @@ export type Gender = "pria" | "wanita";
 export type ProgressCard = { gender: Gender; tier: number; xp: number; /** XP untuk tier 2, 3, dan seterusnya. */ thresholds: number[]; missions: { done: number; total: number } };
 
 export type Mission = { kind: "sesi" | "istirahat" | "ride_panjang" | "checkin" | "rasa_ride" | "jarak"; status: "aktif" | "selesai" | "gagal" | "dilewati"; count: number; target: number };
-export type BadgeKey = "sesi_pertama" | "ride_jauh" | "tanjakan" | "konsisten_1" | "konsisten_2" | "total_km";
+export type BadgeKey = "sesi_pertama" | "ride_jauh" | "tanjakan" | "konsisten_1" | "konsisten_2" | "total_km" | "event";
 export type BadgeRules = { rideKm: number; climbM: number; totalKm: number; weeks: [number, number] };
 export type ProofKind = "kebugaran" | "hr_istirahat" | "berat" | "kecepatan";
 export type Proof = { kind: ProofKind; from: number; to: number; trend: "naik" | "turun" | "tetap"; /** Hanya kecepatan. */ bpm: number | null };

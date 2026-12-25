@@ -5,7 +5,7 @@ import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { formatRideWindow, type Session, SESSION_LABELS, SessionDial, SessionEffort, type Today } from "@/entities/training-day";
 import { WeatherVerdict } from "@/entities/weather";
-import { insightPath, sessionPath } from "@/shared/config";
+import { eventPath, insightPath, sessionPath } from "@/shared/config";
 import { Badge, ButtonLink } from "@/shared/ui";
 import { AfterRide, type AfterRideActions } from "./AfterRide";
 import { useT } from "@/shared/i18n";
@@ -73,10 +73,22 @@ function SessionDetail({ session, today, afterRide, ...rest }: SessionDetailProp
   );
 }
 
+function EventDay({ event: { id, name }, isPrimary }: { event: NonNullable<Today["event"]>; isPrimary: boolean }) {
+  const t = useT();
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="type-hero wrap-anywhere"><span className="sr-only">{t("Event hari ini:")}{" "}</span>{name}</h2>
+      <p className="max-w-prose text-lg">{t("Mulai pelan, makan dan minum sesuai rencana, dan nikmati harinya.")}</p>
+      <ButtonLink href={eventPath(id)} variant={isPrimary ? "utama" : "biasa"}>{t("Lihat rencana hari H")}</ButtonLink>
+    </section>
+  );
+}
+
 /** Bagian terbesar: jawaban "hari ini ngapain?" (FR-DSB-01). */
 export function SessionPanel({ today, session, ...rest }: Omit<SessionDetailProps, "session"> & { session: Session | undefined }) {
   const t = useT();
   if (session) return <SessionDetail session={session} today={today} {...rest} />;
+  if (today.event?.daysUntil === 0) return <EventDay event={today.event} isPrimary={rest.isPrimary} />;
   if (today.pause) return null; // sudah dijelaskan banner jeda
   if (!today.week) return <Message title={t("Programmu sedang disusun")}>{t("Buka lagi beberapa menit lagi.")}</Message>;
   const hasNext = today.week.sessions.some(({ date }) => date > today.date);

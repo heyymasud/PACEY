@@ -11,6 +11,7 @@ type Rows = { from?: string; to?: string; fromPicture?: ReactNode; toPicture?: R
 
 /** Baris "Dari" dan tujuannya, bergambar bila isi sesinya diketahui. */
 function describeRows(t: T, card: ChatCard): Rows {
+  if (card.kind === "event") return { toLabel: t("Dicatat") };
   if (card.kind !== "geser" && card.kind !== "ganti") return { toLabel: t("Menjadi") };
   const { from } = card.payload;
   const fromPicture = card.plan && <SessionBars session={{ ...card.plan, durationMin: from.durationMin }} />;

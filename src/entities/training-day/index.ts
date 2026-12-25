@@ -1,8 +1,8 @@
 export { SESSION_LABELS, ZONE_NAMES } from "./config/labels";
 export { zoneFill } from "./config/zone-fills";
 export { clockOf, dayLabel, localDay } from "./lib/day-label";
-export { describeSession, effortParts, formatDayNumber, formatLongDate, formatLongDay, formatRideWindow, formatShortDate, formatWeekday } from "./lib/format";
-export type { Feeling, FreshnessLabel, Illness, Ride, RideHr, SafetyAlert, Session, SessionKind, SessionShape, Signal, Today, TrendPoint, WeatherCard, Week, ZoneCard, FuelLevelCard } from "./model/types";
+export { describeSession, effortParts, formatDayNumber, formatHrRange, formatLongDate, formatLongDay, formatRideWindow, formatShortDate, formatWeekday } from "./lib/format";
+export type { Feeling, FreshnessLabel, HrRange, Illness, Ride, RideHr, SafetyAlert, Session, SessionKind, SessionShape, Signal, Today, TrendPoint, WeatherCard, Week, ZoneCard, FuelLevelCard } from "./model/types";
 export { useToday } from "./model/use-today";
 export { HrChart } from "./ui/HrChart";
 export { HrTarget } from "./ui/HrTarget";

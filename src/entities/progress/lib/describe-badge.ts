@@ -9,6 +9,7 @@ export function describeBadge(t: T, key: BadgeKey, { rideKm, climbM, totalKm, we
     case "tanjakan": return { name: t("Tanjakan pertama"), how: t("Naik total {meters} m dalam satu ride.", { meters: number(climbM) }) };
     case "konsisten_1": return { name: t("{count} minggu konsisten", { count: weeks[0] }), how: t("Jalani sebagian besar sesimu, {count} minggu berturut-turut. Minggu jeda tidak memutusnya.", { count: weeks[0] }) };
     case "konsisten_2": return { name: t("{count} minggu konsisten", { count: weeks[1] }), how: t("Jalani sebagian besar sesimu, {count} minggu berturut-turut. Minggu jeda tidak memutusnya.", { count: weeks[1] }) };
+    case "event": return { name: t("Event selesai"), how: t("Selesaikan satu event yang kamu catat di PACEY.") };
     case "total_km": return { name: t("Total {km} km", { km: number(totalKm) }), how: t("Jumlah semua ride sejak program pertamamu.") };
   }
 }

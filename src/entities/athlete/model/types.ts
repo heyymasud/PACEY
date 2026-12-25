@@ -2,7 +2,7 @@ import type { Language } from "@/shared/i18n";
 
 export type Wilayah = { code: string; kelurahan: string; kecamatan: string; kabkota: string; provinsi: string };
 export type HrSensor = "pergelangan" | "chest_strap" | "armband";
-export type Goal = "performa" | "bugar" | "turun_berat";
+export type Goal = "performa" | "bugar" | "turun_berat" | "event";
 export type Bike = "road" | "mtb" | "gravel" | "harian";
 export type Sex = "pria" | "wanita";
 export type Tone = "santai" | "formal" | "tegas";

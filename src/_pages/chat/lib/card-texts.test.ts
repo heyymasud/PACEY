@@ -12,6 +12,12 @@ test("geser menyebut hari asal, tujuan, dan sesi yang bertukar", () => {
   expect(describeCard(t, move("istirahat")).reason).toBe("Endurance santai 60 menit.");
 });
 
+test("usulan event menyebut tanggal, jarak, dan perannya", () => {
+  const card: ChatCard = { id: "1", status: "pending", kind: "event", payload: { name: "Gran Fondo Uji", date: "2027-03-14", kind: "gran_fondo", distanceKm: 100, elevationM: null, isMain: true } };
+  expect(describeCard(t, card)).toEqual({ title: "Catat event", from: "Belum dicatat", to: "Gran Fondo Uji, Minggu, 14 Maret 2027", reason: "Gran fondo 100 km. Program akan menyiapkanmu untuk event ini." });
+  expect(describeOutcome(t, { ...card, status: "accepted" })).toBe("Event dicatat: Gran Fondo Uji. Lihat kesiapanmu di halaman Event.");
+});
+
 test("setelah diputuskan menjadi satu baris hasil", () => {
   expect(describeOutcome(t, move(null, "accepted"))).toBe("Disetujui: geser sesi, Kam, 24 Des menjadi Jum, 25 Des.");
   expect(describeOutcome(t, move(null, "expired"))).toBe("Usulan ini sudah tidak berlaku.");

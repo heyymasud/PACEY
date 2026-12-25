@@ -80,6 +80,7 @@ export function SettingsList({ isUploadOpen }: { isUploadOpen: boolean }) {
               {settings.pausedSince ? <ResumeButton onResumed={closePause(t("Program dilanjutkan. Sisa minggu ini sedang disusun."))} /> : <PauseForm onPaused={closePause(t("Program dijeda. Istirahat saja dulu."))} />}
             </SettingsRow>
           )}
+          <SettingsLink href={ROUTES.events} title={t("Event")} summary={t("Gran fondo, fun ride, atau lomba yang kamu ikuti")} />
           <SettingsLink href={ROUTES.fuelStock} title={t("Stok fueling")} summary={t("Makanan dan minuman untuk saat ride")} />
           <SettingsLink href={ROUTES.metrics} title={t("Ringkasan")} summary={t("Hasil latihanmu bersama PACEY")} />
         </SettingsGroup>

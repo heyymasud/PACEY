@@ -1,0 +1,22 @@
+"use client";
+
+import { insightPath } from "@/shared/config";
+import { useT } from "@/shared/i18n";
+import { ButtonLink, Panel } from "@/shared/ui";
+import { describeResult } from "../lib/event-texts";
+import type { EventResult } from "../model/types";
+
+/** Setelah event (FR-EVT-06). Tanpa ride: tanpa menghakimi. */
+export function ResultPanel({ result, estimateMin, isMain }: { result: EventResult | null; estimateMin: number; isMain: boolean }) {
+  const t = useT();
+  if (!result) return <Panel title={t("Belum ada ride di tanggal itu")}><p className="max-w-prose text-lg">{t("Hasilnya muncul di sini setelah ride-mu masuk dari intervals.icu.")}</p></Panel>;
+  const { title, compare, pacing } = describeResult(t, result, estimateMin);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="type-value wrap-anywhere">{title}</h2>
+      <p className="max-w-prose text-lg">{compare} {pacing}</p>
+      {isMain && <p className="max-w-prose text-lg">{t("Minggu setelah event adalah minggu pemulihan: ride-nya ringan supaya badanmu pulih.")}</p>}
+      <ButtonLink href={insightPath(result.rideId)} variant="utama">{t("Lihat ulasan ride")}</ButtonLink>
+    </section>
+  );
+}
