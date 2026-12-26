@@ -18,7 +18,7 @@ const SIDES = {
 type MessageRowProps = {
   /** Tanpa id dan jam = belum tersimpan. */
   id?: string; createdAt?: string;
-  author: keyof typeof SIDES; ride?: RideContext | null; text: string; health?: boolean; memories?: string[]; children?: ReactNode;
+  author: keyof typeof SIDES; ride?: RideContext | null; text: string; /** Coach belum mulai menjawab. */ isWriting?: boolean; health?: boolean; memories?: string[]; children?: ReactNode;
   /** Sebaris dengan jam. */
   foot?: ReactNode;
   /** Di bawah gelembung. */
@@ -26,7 +26,7 @@ type MessageRowProps = {
 };
 
 /** Satu pesan: pengguna di kanan, coach di kiri. Pembaca layar mendengar namanya. */
-export function MessageRow({ id, createdAt, author, ride, text, health = false, memories = [], children, foot, after }: MessageRowProps) {
+export function MessageRow({ id, createdAt, author, ride, text, isWriting = false, health = false, memories = [], children, foot, after }: MessageRowProps) {
   const t = useT();
   const { name, bubble, time } = SIDES[author];
   return (
@@ -35,7 +35,8 @@ export function MessageRow({ id, createdAt, author, ride, text, health = false, 
         <div>
           <span className="sr-only">{t(name)}. </span>
           {ride && <p className="text-sm font-medium">{t("Soal ride {shortDate}", { shortDate: formatShortDate(t, ride.date) })}</p>}
-          {text && <p className="max-w-prose text-lg whitespace-pre-line">{text}</p>}
+          {isWriting && <p className="flex min-h-7 items-center gap-1.5 text-muted"><span className="sr-only">{t("Coach sedang menulis…")}</span>{[0, 1, 2].map((dot) => <span key={dot} aria-hidden className="size-2 rounded-full bg-current motion-safe:animate-pulse" style={{ animationDelay: `${dot * 140}ms` }} />)}</p>}
+          {text && <p className="max-w-prose text-base whitespace-pre-line">{text}</p>}
           {health && <p className="mt-2 max-w-prose text-base text-muted">{t(HEALTH_NOTE)}</p>}
           {memories.map((memory) => <p key={memory} className="mt-1 text-base text-muted">{t("Diingat: {memory}.", { memory })}{" "}<Link href={ROUTES.memories} className={INLINE_LINK_CLASS}>{t("Lihat semua")}</Link></p>)}
         </div>

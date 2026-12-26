@@ -63,7 +63,7 @@ export async function writeZones(userId: string, rawPayload: unknown): Promise<H
       return to;
     });
   } catch (error) {
-    if (error instanceof IntervalsAuthError || error instanceof NotConnectedError) throw new IntervalsDeniedError(t("Koneksi intervals.icu terputus. Hubungkan lagi di Pengaturan."));
+    if (error instanceof IntervalsAuthError || error instanceof NotConnectedError) throw new IntervalsDeniedError(t("Koneksi intervals.icu terputus. Hubungkan lagi di Profil."));
     throw error;
   }
 }

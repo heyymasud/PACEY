@@ -2,45 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useUnread } from "@/entities/notification";
-import { ROUTES } from "@/shared/config";
+import { useState } from "react";
 import { BrandMark } from "@/shared/ui";
 import { NAV_ITEMS } from "../config/nav-items";
 import { useT } from "@/shared/i18n";
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-/** Pil kaca melayang di HP, kartu kaca di kiri untuk desktop. Jarak pilnya px dan lebar tombolnya mengikuti label, supaya labelnya tetap muat di teks 200%. */
+/** Bilah di dasar layar HP, kartu di kiri untuk desktop. Lebar tombolnya sama rata, supaya labelnya tetap muat di teks 200%. */
 export function MainNav() {
   const t = useT();
   const pathname = usePathname();
-  const unread = useUnread(pathname);
+  /** Layar dalam tetap menyalakan tab asalnya, seperti aplikasi HP. */
+  const [origin, setOrigin] = useState<string | null>(null);
+  const tab = NAV_ITEMS.find(({ href }) => href === pathname)?.href;
+  if (tab && tab !== origin) setOrigin(tab);
+  const current = tab ?? origin ?? NAV_ITEMS.find(({ parts = [] }) => parts.some((part) => isUnder(pathname, part)))?.href;
   return (
     <nav
       aria-label={t("Navigasi utama")}
       data-bottom-nav
-      className="bar fixed inset-x-[14px] max-[359px]:inset-x-[8px] bottom-[calc(.875rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-[30rem] rounded-[2.25rem] p-[6px] lg:sticky lg:top-6 lg:bottom-auto lg:mx-0 lg:mt-6 lg:ml-6 lg:self-start lg:p-3"
+      className="fixed inset-x-0 bottom-0 z-10 max-lg:dock pb-[env(safe-area-inset-bottom)] lg:sticky lg:top-6 lg:bottom-auto lg:mt-6 lg:ml-6 lg:self-start lg:surface lg:p-3"
     >
       <p aria-hidden className="hidden items-center gap-3 px-2 pt-1 pb-4 text-xl font-extrabold tracking-tight lg:flex">
         <BrandMark />
         PACEY
       </p>
-      <ul className="flex gap-[4px] lg:flex-col">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, parts = [] }) => {
-          const active = [href, ...parts].some((part) => isUnder(pathname, part));
-          const count = href === ROUTES.notifications && !active ? unread : 0;
+      <ul className="mx-auto flex max-w-[30rem] px-2 lg:flex-col lg:gap-1 lg:px-0">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = href === current;
           return (
-            <li key={href} className="min-w-0 flex-auto">
+            <li key={href} className="min-w-0 flex-1">
               <Link
                 href={href}
-                aria-current={active ? (pathname === href ? "page" : "true") : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.875rem] py-1.5 text-center type-nav lg:min-h-13 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${active ? "accent-fill font-semibold" : "border-2 border-transparent font-medium text-ink hover:bg-field hover:underline"}`}
+                aria-current={active ? (tab ? "page" : "true") : undefined}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-control text-center type-nav font-semibold transition-colors focus-visible:-outline-offset-4 lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-base ${active ? "text-mark lg:bg-mark/12 forced-colors:underline" : "text-muted hover:text-ink lg:hover:bg-ink/5"}`}
               >
-                <span className="relative shrink-0">
-                  <Icon aria-hidden className="size-[min(1.375rem,8vw)] lg:size-5.5" />
-                  {count > 0 && <span aria-hidden className="absolute -top-1.5 left-3.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs leading-5 font-bold text-on-accent">{count > 9 ? "9+" : count}</span>}
-                </span>
-                <span className="max-w-full tracking-tight wrap-anywhere">{t(label)}{count > 0 && <span className="sr-only">{t(", {count} belum dibaca", { count })}</span>}</span>
+                <Icon aria-hidden strokeWidth={active ? 2.6 : 2} className="size-[min(1.5rem,8vw)] shrink-0 lg:size-5.5" />
+                <span className="max-w-full wrap-anywhere">{t(label)}</span>
               </Link>
             </li>
           );

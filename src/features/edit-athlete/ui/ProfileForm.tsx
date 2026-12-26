@@ -15,7 +15,7 @@ const BODY_FIELDS = ["birthYear", "weightKg", "heightCm", "sex", "wilayahCode"];
 
 type ProfileFormProps = FormProps<Profile, SectionData["profile"]> & { /** Dibagi dua layar (onboarding); keduanya tetap dikirim sekaligus. */ isPaged?: boolean };
 
-export function ProfileForm({ initial, submitLabel, onSave, onCancel, isPaged = false }: ProfileFormProps) {
+export function ProfileForm({ initial, submitLabel, onSave, isPaged = false }: ProfileFormProps) {
   const t = useT();
   const [part, setPart] = useState<1 | 2>(1);
   const [missing, setMissing] = useState<string[]>([]);
@@ -85,7 +85,7 @@ export function ProfileForm({ initial, submitLabel, onSave, onCancel, isPaged = 
           {missing.length > 0 && <p role="alert" className="text-lg font-semibold text-danger">{t("Isi dulu: {missing}.", { missing: missing.join(", ") })}</p>}
           <Button type="submit" variant="utama">{t("Lanjut ke sepeda dan makanan")}</Button>
         </>
-      ) : <FormActions submitLabel={submitLabel} pending={pending} message={message} onCancel={onCancel} />}
+      ) : <FormActions submitLabel={submitLabel} pending={pending} message={message} />}
       {isPaged && !isFirst && <Button variant="teks" className="self-start" onClick={() => setPart(1)}>{t("Kembali ke bagian 1")}</Button>}
     </form>
   );

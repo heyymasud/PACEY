@@ -1,12 +1,13 @@
 "use client";
 
+import { CalendarX2, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { countdown, describeCourse, formatEventDate } from "@/entities/event";
 import { eventPath, ROUTES } from "@/shared/config";
 import { useT } from "@/shared/i18n";
-import { useLoad } from "@/shared/lib";
-import { BackLink, Button, ButtonLink, Columns, ConfirmAction, LoadFailure, Panel, StaleNotice, StatusBanner, TITLE_CLASS } from "@/shared/ui";
+import { showToast, useLoad } from "@/shared/lib";
+import { ActionSheet, ButtonLink, Columns, ConfirmDialog, ListSkeleton, LoadFailure, MoreButton, PageHeader, Panel, Sheet, StaleNotice, StatusBanner } from "@/shared/ui";
 import { cancelEvent, fetchEvent } from "../api/event-api";
 import { formatDuration } from "../lib/event-texts";
 import type { FormStart } from "../lib/form-values";
@@ -50,7 +51,7 @@ function EventContent({ detail, onAdjust, onChanged }: ContentProps) {
       <Columns
         start={<>
           {readiness && <ReadinessPanel readiness={readiness} event={event} onAdjust={onAdjust} onChanged={onChanged} />}
-          {readiness && !locked && <Panel title={t("Rencana hari H")}><p className="max-w-prose text-lg">{t("Muncul 3 hari sebelum event: seberapa cepat, kapan makan dan minum, cuaca, dan barang bawaan.")}</p></Panel>}
+          {readiness && !locked && <Panel title={t("Rencana hari H")}><p className="max-w-prose text-base">{t("Muncul 3 hari sebelum event: seberapa cepat, kapan makan dan minum, cuaca, dan barang bawaan.")}</p></Panel>}
           {!readiness && route}
         </>}
         end={<>{roadPanel}{readiness && route}</>}
@@ -65,60 +66,66 @@ export function EventView({ id, isReplanned }: { id: string; isReplanned: boolea
   const router = useRouter();
   const { data, error, stale, refresh, retry } = useLoad(useCallback(() => fetchEvent(id), [id]));
   const replanned = t("Tersimpan. Program minggu ini sedang disusun ulang; lihat sebentar lagi di Hari ini.");
-  const [notice, setNotice] = useState(isReplanned ? replanned : "");
-  /** Isian awal formulir ubah; null = tertutup. */
+  const [open, setOpen] = useState<"aksi" | "ubah" | "batal" | null>(null);
+  /** Isian awal formulir ubah: event-nya, atau angka usulan kesiapan. */
   const [draft, setDraft] = useState<FormStart | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
+  // Baru ditambahkan: kabarnya sekali saja, jadi tandanya dibuang dari alamat.
+  useEffect(() => {
+    if (!isReplanned) return;
+    showToast(replanned);
+    window.history.replaceState(null, "", eventPath(id));
+  }, [isReplanned, replanned, id]);
+
+  const close = () => setOpen(null);
   async function showChange(message: string) {
-    setNotice(message);
-    setDraft(null);
+    close();
+    showToast(message);
     if (await refresh()) titleRef.current?.focus(); // gagal: StaleNotice yang memberi tahu dan mengambil fokus
   }
   function openForm(start: FormStart) {
-    setNotice("");
     setDraft(start);
-  }
-  function closeForm() {
-    setDraft(null);
-    titleRef.current?.focus();
+    setOpen("ubah");
   }
   async function cancel() {
     await cancelEvent(id);
-    router.push(ROUTES.events);
+    showToast(t("Event dibatalkan. Programmu kembali seperti biasa."));
+    router.replace(ROUTES.events);
   }
 
   const event = data?.event;
   return (
     <>
-      <BackLink href={ROUTES.events}>{t("Event")}</BackLink>
-      <h1 ref={titleRef} tabIndex={-1} className={`mt-5 wrap-anywhere outline-none ${TITLE_CLASS}`}>{event?.name ?? t("Event")}</h1>
-      {data && event && (
-        <div className="mt-2 text-lg">
-          <p className="font-bold">{formatEventDate(t, event.date)}. {countdown(t, event.daysUntil)}.</p>
-          <p className="text-muted">{describeCourse(t, event)}, {t("perkiraan {duration}", { duration: formatDuration(t, data.estimateMin) })}. {event.isMain ? t("Event utama") : t("Event latihan")}.</p>
-        </div>
-      )}
-      <p role="status" className={notice ? "mt-4 glass px-5 py-4 text-lg font-semibold" : "sr-only"}>{notice}</p>
-      {data && stale > 0 && <div className="mt-4"><StaleNotice failures={stale} onRefresh={refresh} /></div>}
-      <div data-wide className="mt-6 flex flex-col gap-6">
-        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Event itu tidak ada")} missingText={t("Mungkin sudah dibatalkan.")} /> : <div role="status" aria-label={t("Memuat")} className="h-72 surface" />)}
-        {data && event && draft && (
-          <Panel title={t("Ubah event")}>
-            <EventForm key={`${draft.distanceKm}-${draft.date}`} eventId={id} today={data.today} initial={draft} otherMain={data.otherMain} takesFocus onCancel={closeForm}
-              onSaved={async ({ replan }) => { window.history.replaceState(null, "", eventPath(id)); await showChange(replan ? replanned : t("Tersimpan.")); }} />
-          </Panel>
+      <PageHeader back={ROUTES.events} titleRef={titleRef} title={event?.name ?? t("Event")} detail={event && formatEventDate(t, event.date)} actions={event && event.daysUntil >= 0 && <MoreButton label={t("Ubah event")} onClick={() => setOpen("aksi")} />} />
+      <div data-wide className="flex flex-col gap-8">
+        {data && event && (
+          <section className="hero p-5 wrap-anywhere">
+            <p className="type-hero">{countdown(t, event.daysUntil)}</p>
+            <p className="mt-2 text-base text-muted">{describeCourse(t, event)}, {t("perkiraan {duration}", { duration: formatDuration(t, data.estimateMin) })}. {event.isMain ? t("Event utama") : t("Event latihan")}.</p>
+          </section>
         )}
-        {data && !draft && <EventContent detail={data} onAdjust={openForm} onChanged={showChange} />}
-        {event && !draft && event.daysUntil >= 0 && (
-          <div className="flex flex-col items-start gap-3">
-            <Button onClick={() => openForm(event)}>{t("Ubah event")}</Button>
-            <ConfirmAction label={t("Batalkan event")} confirmLabel={t("Ya, batalkan")} pendingLabel={t("Membatalkan…")} variant="bahaya" onConfirm={cancel}>
-              <p>{t("Event ini dihapus dari daftarmu dan programmu kembali seperti biasa. Pendaftaranmu ke penyelenggara tidak ikut batal.")}</p>
-            </ConfirmAction>
-          </div>
-        )}
+        {data && stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
+        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Event itu tidak ada")} missingText={t("Mungkin sudah dibatalkan.")} /> : <ListSkeleton rows={3} groups={2} />)}
+        {data && <EventContent detail={data} onAdjust={openForm} onChanged={showChange} />}
       </div>
+      {data && event && (
+        <>
+          <ActionSheet
+            open={open === "aksi"} onClose={close} title={event.name} subtitle={formatEventDate(t, event.date)}
+            actions={[
+              { icon: Pencil, label: t("Ubah event"), detail: t("Tanggal, jarak, rute, dan perannya"), onSelect: () => openForm(event) },
+              { icon: CalendarX2, label: t("Batalkan event"), tone: "bahaya", onSelect: () => setOpen("batal") },
+            ]}
+          />
+          <Sheet open={open === "ubah"} onClose={close} isForm title={t("Ubah event")} subtitle={event.name}>
+            {draft && <EventForm eventId={id} today={data.today} initial={draft} otherMain={data.otherMain} onSaved={({ replan }) => showChange(replan ? replanned : t("Tersimpan."))} />}
+          </Sheet>
+          <ConfirmDialog open={open === "batal"} onClose={close} onConfirm={cancel} title={t("Batalkan {name}?", { name: event.name })} confirmLabel={t("Ya, batalkan")} pendingLabel={t("Membatalkan…")} cancelLabel={t("Tidak jadi")} variant="bahaya">
+            <p>{t("Event ini dihapus dari daftarmu dan programmu kembali seperti biasa. Pendaftaranmu ke penyelenggara tidak ikut batal.")}</p>
+          </ConfirmDialog>
+        </>
+      )}
     </>
   );
 }

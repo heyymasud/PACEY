@@ -48,7 +48,7 @@ export function InviteView({ code }: { code: string }) {
     return (
       <div role="alert" className="flex flex-col items-start gap-4">
         <h2 className="type-heading">{t("Tautan ini tidak berlaku lagi")}</h2>
-        <p className="text-lg">{t("Minta tautan baru ke orang yang mengundangmu.")}</p>
+        <p className="text-base">{t("Minta tautan baru ke orang yang mengundangmu.")}</p>
         <ButtonLink href={ROUTES.login}>{t("Masuk")}</ButtonLink>
       </div>
     );

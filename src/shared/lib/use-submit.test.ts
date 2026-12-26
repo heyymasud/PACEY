@@ -46,7 +46,7 @@ test("galat per field tampil di field-nya dan field salah pertama difokus", asyn
   const after = useRender(invalid);
   expect([after.fieldError("name"), after.fieldError("lain"), after.message]).toEqual(["Isi nama.", undefined, null]);
   state.effects[0]?.();
-  expect(querySelector).toHaveBeenCalledWith("[aria-invalid=true]");
+  expect(querySelector).toHaveBeenCalledWith("[aria-invalid=true], [data-invalid]");
   expect(focus).toHaveBeenCalledOnce();
 });
 

@@ -32,7 +32,7 @@ export function Composer({ inputRef, text, onText, ride, onDetachRide, error, qu
     onSend();
   }
   return (
-    <form onSubmit={(event) => { event.preventDefault(); onSend(); }} className="bar sticky bottom-[calc(5.625rem+env(safe-area-inset-bottom))] z-5 -mx-1.5 mt-auto -mb-6 rounded-4xl p-1.5 lg:bottom-6 lg:mx-0">
+    <form data-composer onSubmit={(event) => { event.preventDefault(); onSend(); }} className="bar min-[18.5rem]:sticky bottom-above-nav z-5 -mx-1.5 mt-auto -mb-6 rounded-bar p-1.5 lg:bottom-6 lg:mx-0">
       {children && <div className="pointer-events-none absolute inset-x-0 bottom-full mb-3 flex justify-center *:pointer-events-auto">{children}</div>}
       {error && <p role="alert" className="my-2 px-4 text-base text-danger">{error}</p>}
       {!(error && quota.remaining === 0) && <QuotaLine quota={quota} />}
@@ -45,7 +45,7 @@ export function Composer({ inputRef, text, onText, ride, onDetachRide, error, qu
       <div className="flex flex-wrap items-end justify-end gap-2">
         <textarea
           ref={inputRef} rows={1} maxLength={MAX_LENGTH} aria-label={t("Tulis ke coach")} placeholder={t("Tulis ke coach")} value={text} onChange={(event) => onText(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="enter"
-          className="field-box block field-sizing-content max-h-[6lh] min-h-13 min-w-[min(100%,10rem)] flex-1 resize-none !rounded-[1.625rem] px-5 py-3 text-lg text-ink placeholder:text-muted placeholder:opacity-100"
+          className="field-box block field-sizing-content max-h-[6lh] min-h-13 min-w-[min(100%,10rem)] flex-1 resize-none !rounded-bar-item px-5 py-3 text-base text-ink placeholder:text-muted placeholder:opacity-100"
         />
         <button type="submit" aria-label={busy ? t("Mengirim…") : t("Kirim")} title={t("Kirim")} aria-disabled={busy || undefined} className="accent-fill grid size-13 shrink-0 place-items-center rounded-full transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px aria-disabled:cursor-wait">
           {busy ? <LoaderCircle aria-hidden size={24} className="motion-safe:animate-spin" /> : <ArrowUp aria-hidden size={24} strokeWidth={2.6} />}

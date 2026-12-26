@@ -28,10 +28,12 @@ export function ConnectionStatus({ onChanged, onDisconnected }: ConnectionStatus
     <div className="flex flex-col items-start gap-4">
       <StatusBanner tone="info" title={t("intervals.icu terhubung")}>{result ? lastRide(t, result) : t("Ride barumu akan masuk sendiri.")}</StatusBanner>
       {message && <StatusBanner tone="galat" title={t("Belum bisa dicek")}>{message}</StatusBanner>}
-      <Button onClick={submit} pendingLabel={pending && t("Mengecek…")}>{t("Cek koneksi")}</Button>
-      <ConfirmAction label={t("Putuskan koneksi")} confirmLabel={t("Putuskan")} pendingLabel={t("Memutuskan…")} onConfirm={async () => { onDisconnected((await disconnectIntervals()).revoked); await onChanged(); }}>
-        <p>{t("Ride baru tidak masuk lagi. Data yang sudah ada tetap tersimpan.")}</p>
-      </ConfirmAction>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={submit} pendingLabel={pending && t("Mengecek…")}>{t("Cek koneksi")}</Button>
+        <ConfirmAction label={t("Putuskan koneksi")} title={t("Putuskan intervals.icu?")} confirmLabel={t("Putuskan")} pendingLabel={t("Memutuskan…")} onConfirm={async () => { onDisconnected((await disconnectIntervals()).revoked); await onChanged(); }}>
+          <p>{t("Ride baru tidak masuk lagi. Data yang sudah ada tetap tersimpan.")}</p>
+        </ConfirmAction>
+      </div>
     </div>
   );
 }

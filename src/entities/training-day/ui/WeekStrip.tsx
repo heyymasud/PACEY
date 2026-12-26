@@ -1,25 +1,11 @@
 "use client";
 
 import { Check, Flag, X } from "lucide-react";
+import Link from "next/link";
 import { formatLongDay, formatWeekday } from "../lib/format";
+import { weekDates } from "../lib/week-days";
 import type { Session, WeekEvent } from "../model/types";
 import { type T, useT } from "@/shared/i18n";
-
-type DayProps = Pick<Session, "kind" | "status"> & { isToday: boolean };
-
-function Day({ kind, status, isToday }: DayProps) {
-  const isRest = kind === "istirahat";
-  const ring = isToday ? "border-3 border-mark" : isRest ? "" : "border-2 border-edge";
-  if (status === "selesai") return <span className={`accent-fill grid aspect-square w-full max-w-8.5 place-items-center rounded-full ${isToday ? "outline-3 outline-offset-2 outline-mark" : ""}`}><Check size={18} strokeWidth={3} /></span>;
-  return (
-    <span className={`grid aspect-square w-full max-w-8.5 place-items-center rounded-full ${ring}`}>
-      {status === "terlewat" && <X size={16} className="text-muted" />}
-      {isRest && <span className="rounded-full border-4 border-edge" />}
-    </span>
-  );
-}
-
-const EventDay = ({ isToday }: { isToday: boolean }) => <span className={`grid aspect-square w-full max-w-8.5 place-items-center rounded-full ${isToday ? "border-3 border-mark" : "border-2 border-edge"}`}><Flag size={16} /></span>;
 
 export type WeekDay = Pick<Session, "id" | "date" | "kind" | "status">;
 
@@ -27,18 +13,34 @@ const STATUS_WORDS: Record<Session["status"], string> = { selesai: "selesai", te
 /** "Selasa selesai": strip tanpa daftar harus menyebut tiap harinya sendiri. */
 const describeDay = (t: T, { date, kind, status }: WeekDay) => `${formatLongDay(t, date)} ${t(kind === "istirahat" ? "istirahat" : STATUS_WORDS[status])}`;
 
-const BOX = "glass grid auto-cols-fr grid-flow-col px-2 py-2.5";
+/** Tanda di bawah tanggal: selesai, terlewat, event, atau titik untuk yang masih terjadwal. */
+function Mark({ session, hasEvent }: { session?: WeekDay; hasEvent: boolean }) {
+  if (hasEvent) return <Flag size={14} strokeWidth={2.6} className="text-mark" />;
+  if (!session || session.kind === "istirahat") return null;
+  if (session.status === "selesai") return <Check size={15} strokeWidth={3.4} className="text-mark" />;
+  if (session.status === "terlewat") return <X size={14} strokeWidth={3} className="text-muted" />;
+  return <span className="size-1.5 rounded-full bg-edge" />;
+}
 
-/** Minggu sekilas. Dengan `href`, satu target sentuh besar yang membuka daftar lengkapnya. */
-export function WeekStrip({ sessions, events = [], today, href, onOpen, summary }: { sessions: WeekDay[]; events?: WeekEvent[]; today?: string; href?: string; /** Sebelum menggulir ke `href`, misalnya membuka lipatannya. */ onOpen?: () => void; summary: string }) {
+/** Minggu sekilas, Senin sampai Minggu. Dengan `href`, satu target sentuh besar yang membuka daftar lengkapnya. */
+export function WeekStrip({ sessions, events = [], today, href, summary }: { sessions: WeekDay[]; events?: WeekEvent[]; today?: string; href?: string; summary: string }) {
   const t = useT();
-  const entries = [...sessions.map(({ id, date, kind, status }) => ({ id, date, circle: <Day kind={kind} status={status} isToday={date === today} /> })), ...events.map(({ id, date }) => ({ id: `event-${id}`, date, circle: <EventDay isToday={date === today} /> }))];
-  const days = entries.toSorted((a, b) => a.date.localeCompare(b.date)).map(({ id, date, circle }) => (
-    <span key={id} className={`flex min-w-0 flex-col items-center gap-2 px-0.5 type-day ${date === today ? "font-extrabold" : "font-medium"}`}>
-      {formatWeekday(t, date)}
-      {circle}
-    </span>
-  ));
-  if (!href) return <div role="img" aria-label={`${summary}: ${[...sessions.map((session) => describeDay(t, session)), ...events.map(({ date }) => `${formatLongDay(t, date)} ${t("event")}`)].join(", ")}`} className={BOX}>{days}</div>;
-  return <a href={href} onClick={onOpen} aria-label={t("Minggu ini: {summary}. Lihat rencananya", { summary })} className={`${BOX} transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px motion-reduce:hover:underline`}>{days}</a>;
+  const anchor = today ?? sessions[0]?.date ?? events[0]?.date;
+  if (!anchor) return null;
+  const days = weekDates(anchor).map((date) => {
+    const session = sessions.find((candidate) => candidate.date === date);
+    const hasEvent = events.some((event) => event.date === date);
+    const isToday = date === today;
+    const isActive = hasEvent || (session !== undefined && session.kind !== "istirahat");
+    return (
+      <span key={date} className="flex min-w-0 flex-col items-center gap-1 type-day">
+        <span className={isToday ? "font-bold" : "text-muted"}>{formatWeekday(t, date)}</span>
+        <span className={`grid aspect-square w-full max-w-10 place-items-center rounded-full type-date ${isToday ? "bg-ink font-bold text-ground" : isActive ? "font-bold" : "text-muted"}`}>{Number(date.slice(-2))}</span>
+        <span className="grid h-4 place-items-center"><Mark session={session} hasEvent={hasEvent} /></span>
+      </span>
+    );
+  });
+  const box = "grid grid-cols-7";
+  if (!href) return <div role="img" aria-label={`${summary}: ${[...sessions.map((session) => describeDay(t, session)), ...events.map(({ date }) => `${formatLongDay(t, date)} ${t("event")}`)].join(", ")}`} className={box}>{days}</div>;
+  return <Link href={href} aria-label={t("Minggu ini: {summary}. Lihat programnya", { summary })} className={`${box} -mx-2 rounded-card px-2 pt-2 transition-colors hover:bg-ink/5 active:bg-ink/10`}>{days}</Link>;
 }

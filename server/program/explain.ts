@@ -13,7 +13,7 @@ const PHASES: Record<Phase, string> = {
 const EVENT_WEEK = "Hari di sekitar event dibuat ringan, dan event-nya dihitung sebagai ride berat minggu ini.";
 const RECOVERY = "Minggu ini minggu pemulihan. Beban sengaja diturunkan dan semua sesi santai, supaya hasil latihan tiga minggu terakhir menempel.";
 const NOTES: Record<Constraints["notes"][number], string> = {
-  tanpa_hari: "Tidak ada hari yang bisa dipakai gowes, jadi minggu ini kosong. Ubah jadwal di Pengaturan untuk minggu berikutnya.",
+  tanpa_hari: "Tidak ada hari yang bisa dipakai gowes, jadi minggu ini kosong. Ubah jadwal di Profil untuk minggu berikutnya.",
   sisa_minggu_kosong: "Tidak ada hari gowes tersisa minggu ini. Program minggu depan disusun Minggu malam.",
   ride_panjang_terbatas: "Ride panjang dipotong mengikuti waktumu di hari itu, jadi daya tahan naik lebih pelan.",
 };

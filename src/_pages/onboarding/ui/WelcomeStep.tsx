@@ -13,7 +13,7 @@ export function WelcomeStep({ pending, submit, message }: SubmitState) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <Panel title={t("Yang akan ditanyakan")}>
-        <ul className="list-disc space-y-1 pl-5 text-lg">
+        <ul className="list-disc space-y-1 pl-5 text-base">
           <li>{t("Alat dan data latihanmu")}</li>
           <li>{t("Tubuh, makanan, dan kesehatanmu")}</li>
           <li>{t("Target dan hari yang bisa dipakai gowes")}</li>

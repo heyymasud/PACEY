@@ -8,10 +8,10 @@ import { useT } from "@/shared/i18n";
 export function LevelRow({ onReset }: { onReset: () => Promise<unknown> }) {
   const t = useT();
   return (
-    <section className="flex flex-col items-start gap-2 surface px-5 py-4">
+    <section className="flex flex-col items-start gap-3 surface px-5 py-4">
       <h2 className="type-heading">{t("Level: Terlatih")}</h2>
       <p className="max-w-prose text-base">{t("Untuk ride di atas 2,5 jam, batasnya 90 g karbo per jam.")}</p>
-      <ConfirmAction label={t("Kembali ke Standar")} confirmLabel={t("Kembali ke Standar")} pendingLabel={t("Mengubah…")} onConfirm={async () => { await resetFuelLevel(); await onReset(); }}>
+      <ConfirmAction label={t("Kembali ke Standar")} title={t("Kembali ke level Standar?")} confirmLabel={t("Kembali ke Standar")} pendingLabel={t("Mengubah…")} onConfirm={async () => { await resetFuelLevel(); await onReset(); }}>
         <p>{t("Batasnya turun lagi ke 60 g per jam. Level Terlatih baru ditawarkan lagi setelah 8 minggu.")}</p>
       </ConfirmAction>
     </section>

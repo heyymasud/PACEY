@@ -9,7 +9,7 @@ import { useT } from "@/shared/i18n";
 
 const NONE = "tidak_ada";
 
-export function GoalsForm({ initial, submitLabel, onSave, onCancel }: FormProps<Goals, SectionData["goals"]>) {
+export function GoalsForm({ initial, submitLabel, onSave }: FormProps<Goals, SectionData["goals"]>) {
   const t = useT();
   const [primary, setPrimary] = useState<Goal | undefined>(initial?.primary);
   const [secondary, setSecondary] = useState<Goal | null>(initial?.secondary ?? null);
@@ -28,7 +28,7 @@ export function GoalsForm({ initial, submitLabel, onSave, onCancel }: FormProps<
         legend={t("Target kedua (boleh tidak ada)")} options={[{ value: NONE, label: t("Tidak ada") }, ...others]} value={[secondary ?? NONE]} error={fieldError("secondary")}
         onChange={([next]) => setSecondary(next === undefined || next === NONE ? null : next)}
       />
-      <FormActions submitLabel={submitLabel} pending={pending} message={message} onCancel={onCancel} />
+      <FormActions submitLabel={submitLabel} pending={pending} message={message} />
     </form>
   );
 }

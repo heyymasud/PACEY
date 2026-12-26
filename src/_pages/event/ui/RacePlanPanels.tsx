@@ -20,7 +20,7 @@ function PacePanel({ pacing, hrEstimated, safeFinish }: Pick<RacePlan, "pacing" 
       <ol>
         {pacing.map(({ part, fromKm, toKm, zone, hr }) => (
           <li key={part} className="border-rule py-3 not-first:border-t first:pt-0">
-            <p className="text-base text-muted">{t(PART_NAMES[part])}, {t("km {from}–{to}", { from: fromKm, to: toKm })}</p>
+            <p className="text-sm text-muted">{t(PART_NAMES[part])}, {t("km {from}–{to}", { from: fromKm, to: toKm })}</p>
             <p className="type-heading">{t("Zona {zone}", { zone })}, {t(ZONE_NAMES[zone - 1])?.toLowerCase()}{hr && <span className="ml-2 inline-block text-lg font-semibold">{t("{hrRange} bpm", { hrRange: formatHrRange(t, hr) })}</span>}</p>
             <p className="max-w-prose text-base">{effortParts(t, { durationMin: 0, blocks: [], zoneTarget: zone })[0]?.feel}</p>
           </li>
@@ -60,7 +60,7 @@ export function RacePlanPanels({ plan: { pacing, hrEstimated, fueling, carbLoad,
         <Panel title={t("Makan dan minum hari H")}><div className="mt-3"><FuelTimeline fueling={fueling} durationMin={estimateMin} stationsKm={stationsKm} /></div></Panel>
       </>}
       end={<>
-        {(carbLoad || medical) && <Panel title={t("Sehari sebelumnya")}><p className="max-w-prose text-lg">{carbLoad ? describeCarbLoad(t, carbLoad) : t("Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.")}</p></Panel>}
+        {(carbLoad || medical) && <Panel title={t("Sehari sebelumnya")}><p className="max-w-prose text-base">{carbLoad ? describeCarbLoad(t, carbLoad) : t("Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.")}</p></Panel>}
         <WeatherPanel weather={weather} />
         <GearPanel fueling={fueling} />
         {children}

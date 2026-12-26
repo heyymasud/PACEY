@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ChoiceField } from "@/shared/ui";
+import { SavedChoice } from "@/shared/ui";
 import { readTheme, saveTheme, subscribeTheme, type Theme } from "../lib/theme";
 import { useT } from "@/shared/i18n";
 
@@ -15,7 +15,7 @@ const OPTIONS: { value: Theme; label: string; help?: string }[] = [
 export const useTheme = () => useSyncExternalStore<Theme>(subscribeTheme, readTheme, () => "ikuti");
 
 /** Mode tampilan di perangkat ini; langsung berlaku saat dipilih. */
-export function ThemeChoice() {
+export function ThemeChoice({ onSaved }: { onSaved: () => void }) {
   const t = useT();
-  return <ChoiceField legend={t("Tampilan")} hideLegend options={OPTIONS} value={[useTheme()]} onChange={([theme]) => theme && saveTheme(theme)} />;
+  return <SavedChoice legend={t("Tampilan")} options={OPTIONS} value={useTheme()} onSave={async (theme) => { saveTheme(theme); onSaved(); }} />;
 }

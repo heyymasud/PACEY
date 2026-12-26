@@ -11,7 +11,7 @@ import { groupByDay } from "../lib/day-groups";
 import type { RideContext } from "../model/types";
 import { type SendResult, useChat } from "../model/use-chat";
 import { useReadingPosition } from "../model/use-reading-position";
-import { AnswerRating, FoldedRating } from "./AnswerRating";
+import { AnswerRating } from "./AnswerRating";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { DaySection } from "./DaySection";
@@ -25,6 +25,19 @@ import { useT } from "@/shared/i18n";
 function readRide(params: URLSearchParams): RideContext | null {
   const [id, date] = [params.get("ride"), params.get("tanggal")];
   return id && /^\d{1,18}$/.test(id) && date && !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) ? { id, date } : null;
+}
+
+/** Gelembung kiri dan kanan bergantian, seperti isinya nanti. */
+function ChatSkeleton() {
+  const t = useT();
+  return (
+    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-4">
+      <div className="well ml-auto h-16 w-3/5 rounded-card rounded-br-lg" />
+      <div className="glass h-32 w-[88%] rounded-bl-lg" />
+      <div className="well ml-auto h-12 w-2/5 rounded-card rounded-br-lg" />
+      <div className="glass h-24 w-4/5 rounded-bl-lg" />
+    </div>
+  );
 }
 
 /** Obrolan dengan coach (FR-CHT-01, UF-07). */
@@ -50,9 +63,9 @@ export function ChatView() {
   const isRedFlagged = page?.locked === "bendera_merah";
   const place = useReadingPosition({ listRef, firstId, lastId: messages.at(-1)?.id, isRedFlagged, question: draft?.question, answer: draft?.answer });
 
-  const header = <ChatHeader hasDays={messages.length > 0 && !isRedFlagged && !chat.isFlagged}>{!isRedFlagged && !chat.isFlagged && <RedFlagDialog onReported={async () => chat.flag()} />}</ChatHeader>;
+  const header = <ChatHeader hasDays={messages.length > 0 && !isRedFlagged && !chat.isFlagged}>{!isRedFlagged && !chat.isFlagged && <RedFlagDialog isCompact onReported={async () => chat.flag()} />}</ChatHeader>;
   if (chat.isFlagged) return <>{header}<div className="mt-3 flex flex-col items-start gap-6"><RedFlagPanel takesFocus /><ButtonLink href={ROUTES.home}>{t("Ke Hari ini")}</ButtonLink></div></>;
-  if (!page) return <>{header}<div className="mt-3">{chat.loadError ? <LoadError message={chat.loadError.message} onRetry={chat.retry} /> : <div role="status" aria-label={t("Memuat")} className="h-72 surface" />}</div></>;
+  if (!page) return <>{header}<div className="mt-3">{chat.loadError ? <LoadError message={chat.loadError.message} onRetry={chat.retry} /> : <ChatSkeleton />}</div></>;
 
   async function finish(sending: Promise<SendResult>) {
     setError(null);
@@ -103,8 +116,7 @@ export function ChatView() {
               <DaySection key={day} day={day}>
                 {sameDay.map((message) => {
                   const isOpen = message.id === latestAnswerId || message.id === ratedId;
-                  const Rating = isOpen ? AnswerRating : FoldedRating;
-                  const rating = message.role === "assistant" && message.kind !== "penolakan" && <Rating message={message} onStart={() => setRatedId(message.id)} onSaved={(value) => chat.settleRating(message.id, value)} />;
+                  const rating = message.role === "assistant" && message.kind !== "penolakan" && <AnswerRating isCompact={!isOpen} message={message} onStart={() => setRatedId(message.id)} onSaved={(value) => chat.settleRating(message.id, value)} />;
                   return (
                   <MessageRow key={message.id} foot={!isOpen && rating} after={isOpen && rating} id={message.id} createdAt={message.createdAt} author={message.role} text={message.content} health={message.health} ride={message.role === "user" ? message.ride : null} memories={chat.memories[message.id]}>
                     {message.cards.map((card) => <ProposalCard key={card.id} card={card} onDecided={(status) => chat.settleCard(card.id, status)} />)}
@@ -112,7 +124,7 @@ export function ChatView() {
                   );
                 })}
                 {i === days.length - 1 && draft && !draft.isSaved && <MessageRow author="user" text={draft.question} ride={draft.ride} />}
-                {i === days.length - 1 && hasDraftRows && <MessageRow author="assistant" text={draft?.answer || t("Coach sedang menulis…")} />}
+                {i === days.length - 1 && hasDraftRows && <MessageRow author="assistant" text={draft?.answer ?? ""} isWriting={!draft?.answer} />}
               </DaySection>
             ))}
           </section>

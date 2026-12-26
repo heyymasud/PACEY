@@ -1,4 +1,4 @@
-export type SaveStatus = { text: string; failed: boolean };
+type SaveStatus = { text: string; failed: boolean };
 
 type Options = { initial: string[]; save: (ids: string[]) => Promise<unknown>; onStock: (ids: string[]) => void; onStatus: (status: SaveStatus) => void };
 

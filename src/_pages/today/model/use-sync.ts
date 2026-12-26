@@ -1,25 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSubmit } from "@/shared/lib";
+import { useEffect, useRef } from "react";
+import type { Today } from "@/entities/training-day";
+import { ApiError } from "@/shared/api";
+import { useT } from "@/shared/i18n";
+import { showToast, useAction } from "@/shared/lib";
 import { requestSync } from "../api/actions";
+import { readSyncResult } from "../lib/sync-result";
 
-/** Worker biasanya selesai mengambil data dalam beberapa detik. */
-const RELOAD_AFTER_MS = 8_000;
+/** Worker biasanya selesai dalam beberapa detik: layar dimuat ulang tiap jeda ini sampai datanya berubah. */
+const WAITS_MS = [3_000, 3_000, 4_000, 5_000];
 
-/** Minta data terbaru, tunggu worker, lalu muat ulang layar lewat `onSynced`. */
-export function useSync(onSynced: () => Promise<unknown>) {
-  const [requests, setRequests] = useState(0);
-  const [phase, setPhase] = useState<"diam" | "menunggu" | "selesai" | "gagal">("diam");
-  const { pending, submit, message } = useSubmit(async () => {
-    await requestSync();
-    setPhase("menunggu");
-    setRequests((n) => n + 1);
-  });
+const COOLDOWN = 429;
+
+/** Minta data terbaru, tunggu worker, lalu kabari hasilnya lewat toast. `emptyText` = tidak ada ride baru. */
+export function useSync(today: Pick<Today, "lastSyncAt" | "rides">, reload: () => Promise<Today>, emptyText: string) {
+  const t = useT();
+  const isMounted = useRef(true);
   useEffect(() => {
-    if (requests === 0) return;
-    const timer = setTimeout(() => onSynced().then(() => setPhase("selesai"), () => setPhase("gagal")), RELOAD_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [requests, onSynced]);
-  return { pending, submit, message, phase };
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+  return useAction(async () => {
+    try {
+      await requestSync();
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === COOLDOWN)) throw error;
+      return showToast(t(error.message), { tone: "info" }); // bukan kegagalan, dan mengulang sekarang percuma
+    }
+    for (const wait of WAITS_MS) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      if (!isMounted.current) return;
+      const result = readSyncResult(today, await reload());
+      if (result === "ride") return t("Ride-mu sudah masuk.");
+      if (result === "terbaru") return showToast(emptyText, { tone: "info" });
+    }
+    showToast(t("Data masih diambil. Buka lagi layar ini sebentar lagi."), { tone: "info" });
+  });
 }

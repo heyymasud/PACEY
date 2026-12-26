@@ -58,7 +58,7 @@ export function safetyMessage(level: "kuning" | "oranye", session: Sized | null)
     : { title: t("Perhatian: jalani lebih ringan"), body: sentence(t("Data tubuhmu yang baru masuk memberi tanda lelah."), plan) };
 }
 
-export const inactiveMessage = (): Message => ({ title: t("Sudah beberapa hari tanpa gowes"), body: t("Mulai lagi dengan sesi ringan. Kalau sakit atau cedera, jeda programmu di Pengaturan.") });
+export const inactiveMessage = (): Message => ({ title: t("Sudah beberapa hari tanpa gowes"), body: t("Mulai lagi dengan sesi ringan. Kalau sakit atau cedera, jeda programmu di Profil.") });
 
 export function eveningMessage(session: Sized, rideTime: string, weather: NonNullable<WeatherPart>): Message {
   const [problem] = weather.problems;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSubmit } from "@/shared/lib";
-import { Button, ChoiceField } from "@/shared/ui";
+import { ChoiceField, FormActions } from "@/shared/ui";
 import { type PauseReason, pauseProgram } from "../api/pause-api";
 import { useT } from "@/shared/i18n";
 
@@ -19,11 +19,10 @@ export function PauseForm({ onPaused }: { onPaused: () => Promise<unknown> }) {
     await onPaused();
   });
   return (
-    <form onSubmit={submit} className="flex flex-col items-start gap-4">
-      <p className="max-w-prose text-lg">{t("Semua sesi mulai hari ini dibatalkan. Saat kamu lanjut, minggu pertama dibuat lebih ringan.")}</p>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <p className="max-w-prose text-base">{t("Semua sesi mulai hari ini dibatalkan. Saat kamu lanjut, minggu pertama dibuat lebih ringan.")}</p>
       <div className="w-full"><ChoiceField legend={t("Kenapa dijeda?")} options={REASONS} value={reason} onChange={setReason} /></div>
-      {message && <p role="alert" className="text-danger">{message}</p>}
-      <Button type="submit" pendingLabel={pending && t("Menjeda…")}>{t("Jeda program")}</Button>
+      <FormActions submitLabel={t("Jeda program")} pendingLabel={t("Menjeda…")} pending={pending} message={message} />
     </form>
   );
 }

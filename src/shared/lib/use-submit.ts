@@ -13,7 +13,7 @@ export function useSubmit(action: () => Promise<unknown>) {
   const [failure, setFailure] = useState<Failure | null>(null);
 
   useEffect(() => {
-    if (failure) formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+    if (failure) formRef.current?.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid]")?.focus();
   }, [failure]);
 
   async function submit(event?: { preventDefault(): void }) {

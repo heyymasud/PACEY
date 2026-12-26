@@ -1,2 +1,2 @@
-export { DeleteAccount } from "./ui/DeleteAccount";
-export { SignOut } from "./ui/SignOut";
+export { DeleteAccountDialog } from "./ui/DeleteAccountDialog";
+export { SignOutDialog } from "./ui/SignOutDialog";

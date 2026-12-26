@@ -4,6 +4,7 @@ export const DEFAULT_MINUTES = 60;
 /** Batas server/profile/schema.ts, untuk menandai hari yang salah. */
 export const MIN_MINUTES = 30;
 export const MAX_MINUTES = 600;
+export const STEP_MINUTES = 15;
 const DEFAULT_RIDE_TIME = "05:30"; // sama dengan config ntf.default_ride_time (FR-ONB-08)
 /** Hari yang biasanya longgar didahulukan: Minggu, Sabtu, lalu Jumat ke Senin. */
 const LONG_RIDE_PREFERENCE = [6, 5, 4, 3, 2, 1, 0];

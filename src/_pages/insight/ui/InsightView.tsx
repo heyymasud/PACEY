@@ -1,15 +1,16 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { Activity } from "lucide-react";
 import { useCallback, useState } from "react";
 import { intervalsActivityUrl, ROUTES } from "@/shared/config";
-import { useLoad } from "@/shared/lib";
-import { BackLink, Columns, LINK_CLASS, LoadFailure, TITLE_CLASS } from "@/shared/ui";
+import { formatLongDate, SESSION_LABELS } from "@/entities/training-day";
+import { formatTime, useLoad } from "@/shared/lib";
+import { Columns, ListGroup, ListRow, LoadFailure, PageHeader } from "@/shared/ui";
 import { fetchInsight } from "../api/insight-api";
 import type { Insight } from "../model/types";
 import { CoachPanel } from "./CoachPanel";
 import { HeartPanel } from "./HeartPanel";
-import { InsightHeader } from "./InsightHeader";
+import { InsightResult } from "./InsightResult";
 import { ProgramImpact } from "./ProgramImpact";
 import { RideDetails } from "./RideDetails";
 import { RideNumbers } from "./RideNumbers";
@@ -31,7 +32,7 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
   const { ride, assessment } = insight;
   return (
     <>
-      <InsightHeader insight={insight} />
+      <InsightResult insight={insight} />
       <Columns
         start={<>
           <HeartPanel insight={insight} />
@@ -45,7 +46,7 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
           <RideDetails insight={insight} />
         </>}
       />
-      <a href={intervalsActivityUrl(insight.intervalsId)} target="_blank" rel="noreferrer" className={`${LINK_CLASS} gap-1.5 self-start text-base`}>{t("Buka di intervals.icu")}<ExternalLink aria-hidden size={18} /></a>
+      <ListGroup><ListRow icon={Activity} href={intervalsActivityUrl(insight.intervalsId)} label={t("Buka di intervals.icu")} detail={t("Data lengkap ride ini")} /></ListGroup>
     </>
   );
 }
@@ -59,9 +60,11 @@ export function InsightView({ rideId }: { rideId: string }) {
   const insight = updated ?? data;
   return (
     <>
-      <BackLink href={ROUTES.home}>{t("Hari ini")}</BackLink>
-      {!insight && <h1 className={`mt-4 ${TITLE_CLASS}`}>{t("Ride")}</h1>}
-      <div data-wide className="mt-4 flex flex-col gap-7">
+      <PageHeader
+        back={ROUTES.progress} title={insight?.assessment ? t(SESSION_LABELS[insight.assessment.kind]) : t(insight ? "Ride bebas" : "Ride")}
+        detail={insight && `${formatLongDate(t, insight.date)}, ${formatTime(t, insight.startTime)}`}
+      />
+      <div data-wide className="flex flex-col gap-8">
         {!insight && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Ride tidak ditemukan")} missingText={t("Ride ini mungkin sudah dihapus di intervals.icu.")} /> : <Skeleton />)}
         {insight && <InsightContent insight={insight} onSaved={setUpdated} />}
       </div>

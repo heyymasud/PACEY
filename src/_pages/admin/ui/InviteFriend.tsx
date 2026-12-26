@@ -1,8 +1,9 @@
 "use client";
 
+import { Copy, Link2, Share2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";
-import { useSubmit } from "@/shared/lib";
-import { Button, Panel } from "@/shared/ui";
+import { showToast, useAction } from "@/shared/lib";
+import { Button, ListGroup, ListRow, Sheet } from "@/shared/ui";
 import { createInvite } from "../api/admin-api";
 import { useT } from "@/shared/i18n";
 
@@ -10,29 +11,39 @@ import { useT } from "@/shared/i18n";
 export function InviteFriend() {
   const t = useT();
   const [url, setUrl] = useState<string | null>(null);
-  const [copyStatus, setCopyStatus] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isManual, setIsManual] = useState(false);
   const linkRef = useRef<HTMLParagraphElement>(null);
-  const { pending, submit, message } = useSubmit(async () => { setUrl(await createInvite()); setCopyStatus(""); });
+  const { pending, run } = useAction(async () => {
+    setUrl(await createInvite());
+    setIsManual(false);
+    setIsOpen(true);
+  });
 
   async function copy(link: string) {
     const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
-    if (!isCopied && linkRef.current) window.getSelection()?.selectAllChildren(linkRef.current);
-    setCopyStatus(isCopied ? t("Tersalin.") : t("Belum tersalin. Tautannya sudah terpilih, salin manual."));
+    setIsManual(!isCopied);
+    if (isCopied) return showToast(t("Tautan tersalin."));
+    if (linkRef.current) window.getSelection()?.selectAllChildren(linkRef.current);
   }
+  const share = (link: string) => navigator.share({ title: "PACEY", url: link }).catch(() => { /* dibatalkan pengguna */ });
 
   return (
-    <Panel title={t("Undang teman")}>
-      <p className="mb-4 text-lg">{t("Satu tautan untuk satu orang, berlaku 7 hari.")}</p>
-      {url && (
-        <div className="mb-4 flex flex-col items-start gap-3">
-          <p ref={linkRef} className="w-full rounded-control well px-4 py-3 text-base font-semibold wrap-anywhere select-all">{url}</p>
-          <p className="text-base text-muted">{t("Kirim ke temanmu sekarang. Tautan ini tidak tampil lagi setelah kamu pindah layar.")}</p>
-          <Button onClick={() => copy(url)}>{t("Salin")}</Button>
-        </div>
-      )}
-      <p role="status" className="mb-3 text-base font-semibold empty:hidden">{copyStatus}</p>
-      {message && <p role="alert" className="mb-3 text-base text-danger">{message}</p>}
-      <Button variant={url ? "biasa" : "utama"} onClick={submit} pendingLabel={pending && t("Membuat…")}>{url ? t("Buat tautan lain") : t("Buat tautan")}</Button>
-    </Panel>
+    <>
+      <ListGroup title={t("Undang teman")}>
+        <ListRow icon={UserPlus} hasChevron={false} pending={pending} onClick={() => run()} label={url ? t("Buat tautan lain") : t("Buat tautan")} detail={t("Satu tautan untuk satu orang, berlaku 7 hari.")} />
+        {url && <ListRow icon={Link2} label={t("Lihat tautan tadi")} detail={t("Tidak tampil lagi setelah kamu pindah layar")} onClick={() => setIsOpen(true)} />}
+      </ListGroup>
+      <Sheet open={isOpen} onClose={() => setIsOpen(false)} title={t("Tautan undangan")} subtitle={t("Kirim ke temanmu sekarang. Tautan ini tidak tampil lagi setelah kamu pindah layar.")}>
+        {url && (
+          <div className="flex flex-col gap-4">
+            <p ref={linkRef} className="well rounded-control px-4 py-3 font-semibold wrap-anywhere select-all">{url}</p>
+            {isManual && <p role="alert" className="text-danger">{t("Belum tersalin. Tautannya sudah terpilih, salin manual.")}</p>}
+            {"share" in navigator && <Button variant="utama" onClick={() => share(url)}><Share2 aria-hidden size={20} className="mr-2 inline align-[-.2em]" />{t("Bagikan")}</Button>}
+            <Button variant={"share" in navigator ? "biasa" : "utama"} onClick={() => copy(url)}><Copy aria-hidden size={20} className="mr-2 inline align-[-.2em]" />{t("Salin")}</Button>
+          </div>
+        )}
+      </Sheet>
+    </>
   );
 }

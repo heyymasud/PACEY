@@ -21,8 +21,8 @@ export function RoutePanel({ route: { profile, climbs } }: { route: Route }) {
       </div>
       <div aria-hidden className="mt-2 flex justify-between text-sm text-muted"><span>{t("Km {km}", { km: 0 })}</span><span>{t("Km {km}", { km: number(profile.at(-1)?.km ?? 0) })}</span></div>
       <p className="mt-2 text-base">{t("Terendah {low} m, tertinggi {high} m.", { low: number(low), high: number(high) })}</p>
-      {climbs.length === 0 ? <p className="mt-2 text-lg">{t("Tidak ada tanjakan panjang.")}</p>
-        : <ul className="mt-2">{climbs.map((climb) => <li key={climb.fromKm} className="border-rule py-2 text-lg not-first:border-t">{describeClimb(t, climb)}</li>)}</ul>}
+      {climbs.length === 0 ? <p className="mt-2 text-base">{t("Tidak ada tanjakan panjang.")}</p>
+        : <ul className="mt-2">{climbs.map((climb) => <li key={climb.fromKm} className="border-rule py-2 text-base not-first:border-t">{describeClimb(t, climb)}</li>)}</ul>}
     </Panel>
   );
 }

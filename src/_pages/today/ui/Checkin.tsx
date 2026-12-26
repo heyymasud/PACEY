@@ -1,10 +1,11 @@
 "use client";
 
-import { Activity, CircleMinus, Droplets, type LucideIcon, Sun, Thermometer } from "lucide-react";
+import { Activity, CircleHelp, CircleMinus, Droplets, type LucideIcon, Sun, Thermometer } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Feeling, Illness, Today } from "@/entities/training-day";
-import { RedFlagReport } from "@/features/report-red-flag";
-import { TapChoice } from "@/shared/ui";
+import { RedFlagDialog } from "@/features/report-red-flag";
+import { showToast } from "@/shared/lib";
+import { ListRow, Sheet, TapChoice } from "@/shared/ui";
 import { saveCheckin } from "../api/actions";
 import { useT } from "@/shared/i18n";
 
@@ -24,7 +25,7 @@ type Choice = Pick<Today["body"], "feeling" | "illness">;
 /** `keepPicked`: tersimpan, tetapi layar belum memuat ulang, jadi pilihannya tetap tampil. */
 type Result = { text: string; failed: boolean; keepPicked?: boolean };
 
-/** Check-in pagi 1 tap, boleh dilewati dan bisa diganti (FR-DSB-05). "Sakit" membuka satu pertanyaan lagi (BR-SAF-05). Pilihan langsung tampil, lalu kembali bila gagal tersimpan. */
+/** Check-in pagi 1 tap, boleh dilewati dan bisa diganti (FR-DSB-05). "Sakit" membuka satu pertanyaan lagi di lembar (BR-SAF-05); jawabannya dan tombol darurat tetap terlihat di halaman. Pilihan langsung tampil, lalu kembali bila gagal tersimpan. */
 export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved: () => Promise<unknown>; /** null = sudah dilaporkan. */ onRedFlag: (() => Promise<unknown>) | null }) {
   const t = useT();
   /** Tap yang masuk saat simpan sebelumnya berjalan; yang terakhir dikirim sesudahnya, supaya "Pilek saja" tidak hilang. */
@@ -32,8 +33,9 @@ export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved:
   const saving = useRef(false);
   /** Pilihan yang belum terbaca ulang dari server. */
   const [picked, setPicked] = useState<Choice | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const chosen = picked ?? saved;
+  const illnessLabel = ILLNESSES.find(({ value }) => value === chosen.illness)?.label;
 
   async function save(choice: Choice & { feeling: Feeling }): Promise<Result> {
     try {
@@ -46,10 +48,10 @@ export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved:
   }
 
   async function choose(feeling: Feeling, illness: Illness | null = null) {
+    setIsAsking(feeling === "sakit" && illness === null);
     if (feeling === chosen.feeling && illness === null) return; // tap ulang "Sakit" tidak menghapus jawaban lanjutannya
     const choice = { feeling, illness };
     setPicked(choice);
-    setResult(null);
     queued.current = choice;
     if (saving.current) return;
     saving.current = true;
@@ -61,7 +63,7 @@ export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved:
     }
     saving.current = false;
     if (!outcome?.keepPicked) setPicked(null); // yang tampil kembali yang tersimpan
-    setResult(outcome);
+    if (outcome) showToast(outcome.text, outcome.failed ? { tone: "gagal" } : {});
   }
 
   return (
@@ -69,14 +71,14 @@ export function Checkin({ saved, onSaved, onRedFlag }: { saved: Choice; onSaved:
       <h2 id="judul-checkin" className="mb-3 type-heading">{t("Badanmu hari ini?")}</h2>
       <TapChoice options={FEELINGS} chosen={chosen.feeling} onChoose={(value) => choose(value)} />
       {chosen.feeling === "sakit" && (
-        <div role="group" aria-labelledby="judul-sakit" className="mt-5">
-          <h3 id="judul-sakit" className="mb-1 text-lg font-semibold">{t("Sakitnya seperti apa?")}</h3>
-          <p className="mb-3 text-base text-muted">{t("Kalau tidak dijawab, hari ini istirahat dulu.")}</p>
-          <TapChoice options={ILLNESSES} chosen={chosen.illness} onChoose={(value) => choose("sakit", value)} />
-          {onRedFlag && <div className="mt-4 border-t border-rule pt-4"><p className="mb-3 text-lg">{t("Nyeri dada, mau pingsan, jantung tidak teratur, atau sesak?")}</p><RedFlagReport onReported={onRedFlag} /></div>}
+        <div className="surface mt-4 divide-y divide-rule overflow-hidden">
+          <ListRow icon={CircleHelp} label={t("Sakitnya seperti apa?")} detail={illnessLabel ? t(illnessLabel) : t("Belum dijawab, jadi hari ini istirahat dulu.")} onClick={() => setIsAsking(true)} />
+          {onRedFlag && <div className="flex flex-col items-start gap-3 px-5 py-4"><p className="text-base">{t("Nyeri dada, mau pingsan, jantung tidak teratur, atau sesak?")}</p><RedFlagDialog onReported={onRedFlag} /></div>}
         </div>
       )}
-      <p role="status" className={result ? `mt-3 ${result.failed ? "text-danger" : "text-muted"}` : "sr-only"}>{result?.text}</p>
+      <Sheet open={isAsking} onClose={() => setIsAsking(false)} title={t("Sakitnya seperti apa?")} subtitle={t("Kalau tidak dijawab, hari ini istirahat dulu.")}>
+        <TapChoice options={ILLNESSES} chosen={chosen.illness} onChoose={(value) => choose("sakit", value)} />
+      </Sheet>
     </section>
   );
 }

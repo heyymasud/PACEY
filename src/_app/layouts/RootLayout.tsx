@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { THEME_SCRIPT } from "@/features/switch-theme";
 import { LanguageProvider } from "@/shared/i18n";
 import { dictionaryFor, getLanguage, getT } from "@/shared/i18n-rsc";
+import { Toaster } from "@/shared/ui";
 import "../styles/globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
@@ -33,7 +34,7 @@ export async function RootLayout({ children }: { children: ReactNode }) {
     <html lang={language} className={jakarta.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-ink antialiased">
-        <LanguageProvider language={language} dictionary={dictionaryFor(language)}>{children}</LanguageProvider>
+        <LanguageProvider language={language} dictionary={dictionaryFor(language)}>{children}<Toaster /></LanguageProvider>
       </body>
     </html>
   );

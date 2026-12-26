@@ -47,7 +47,7 @@ export function WilayahField({ value, onChange, error }: { value: Wilayah | null
         <p className="min-w-0 wrap-anywhere">
           <span className="block text-sm font-medium text-muted">{t("Kelurahan")}</span>
           <span className="block type-heading">{value.kelurahan}</span>
-          <span className="block text-base text-muted">{value.kecamatan}, {value.kabkota}</span>
+          <span className="block text-sm text-muted">{value.kecamatan}, {value.kabkota}</span>
         </p>
         <Button variant="teks" onClick={() => onChange(null)}>{t("Ganti kelurahan")}</Button>
       </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { EVENT_KINDS, type EventKind } from "@/entities/event";
 import { useT } from "@/shared/i18n";
 import { useSubmit } from "@/shared/lib";
-import { ChoiceField, FormActions, SelectField, TextField } from "@/shared/ui";
+import { ChoiceField, DateField, FormActions, SelectField, TextField } from "@/shared/ui";
 import { saveEvent } from "../api/event-api";
 import { type FormStart, readNumber, readStations } from "../lib/form-values";
 import type { RouteFile } from "../model/types";
@@ -20,13 +20,10 @@ type EventFormProps = {
   initial: FormStart | null;
   /** Event utama lain yang akan tergantikan. */
   otherMain: string | null;
-  /** Dibuka lewat tombol: fokus pindah ke isian pertama. */
-  takesFocus?: boolean;
   onSaved: (saved: { id: string; replan: boolean }) => Promise<unknown>;
-  onCancel?: () => void;
 };
 
-export function EventForm({ eventId, today, initial, otherMain, takesFocus = false, onSaved, onCancel }: EventFormProps) {
+export function EventForm({ eventId, today, initial, otherMain, onSaved }: EventFormProps) {
   const t = useT();
   const toText = (value: number | string | null | undefined) => (typeof value === "number" ? value.toLocaleString(t.locale, { useGrouping: false }) : value ?? "");
   const [name, setName] = useState(initial?.name ?? "");
@@ -38,8 +35,6 @@ export function EventForm({ eventId, today, initial, otherMain, takesFocus = fal
   const [route, setRoute] = useState(initial?.route ?? null);
   const [role, setRole] = useState<Role>((initial?.isMain ?? otherMain === null) ? "utama" : "latihan");
   const [isReading, setReading] = useState(false);
-  const nameRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (takesFocus) nameRef.current?.focus(); }, [takesFocus]);
 
   const { formRef, pending, submit, fieldError, message } = useSubmit(async () => onSaved(await saveEvent(eventId, {
     name, date, kind, distanceKm: readNumber(distance), elevationM: elevation.trim() === "" ? null : readNumber(elevation), waterStationsKm: readStations(stations), route, isMain: role === "utama",
@@ -56,9 +51,9 @@ export function EventForm({ eventId, today, initial, otherMain, takesFocus = fal
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       <div>
-        <TextField ref={nameRef} label={t("Nama event")} value={name} maxLength={MAX_NAME} autoComplete="off" error={fieldError("name")} onChange={(event) => setName(event.target.value)} />
-        <TextField label={t("Tanggal")} type="date" min={today} value={date} error={fieldError("date")} onChange={(event) => setDate(event.target.value)} />
-        <SelectField label={t("Jenis")} options={EVENT_KINDS} value={kind} error={fieldError("kind")} onChange={(event) => setKind(event.target.value as EventKind)} />
+        <TextField label={t("Nama event")} value={name} maxLength={MAX_NAME} autoComplete="off" error={fieldError("name")} onChange={(event) => setName(event.target.value)} />
+        <DateField label={t("Tanggal")} min={today} value={date} error={fieldError("date")} onChange={setDate} />
+        <SelectField label={t("Jenis")} options={EVENT_KINDS} value={kind} error={fieldError("kind")} onChange={setKind} />
       </div>
       <div>
         <RouteFileField onRead={fill} onPending={setReading} />
@@ -70,7 +65,7 @@ export function EventForm({ eventId, today, initial, otherMain, takesFocus = fal
         legend={t("Peran event")} value={[role]} onChange={([next]) => next && setRole(next)}
         options={[{ value: "utama", label: "Event utama", help: mainHelp }, { value: "latihan", label: "Event latihan", help: "Dihitung sebagai latihan berat. Dua hari sebelumnya dibuat ringan." }]}
       />
-      <FormActions submitLabel={eventId === null ? t("Simpan event") : t("Simpan perubahan")} pending={pending || isReading} message={message} onCancel={onCancel} />
+      <FormActions submitLabel={eventId === null ? t("Simpan event") : t("Simpan perubahan")} pending={pending || isReading} message={message} />
     </form>
   );
 }

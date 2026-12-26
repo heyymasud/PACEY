@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ROUTES } from "@/shared/config";
-import { BackLink, INLINE_LINK_CLASS, LINK_CLASS, Panel, TITLE_CLASS } from "@/shared/ui";
+import { INLINE_LINK_CLASS, LINK_CLASS, PageHeader, Panel, TITLE_CLASS } from "@/shared/ui";
 import { getLanguage, pageTitle } from "@/shared/i18n-rsc";
 
 export const privacyMetadata = pageTitle("Kebijakan privasi");
@@ -56,7 +56,7 @@ function EnglishSummary() {
         location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, the date, type, distance and climbing of upcoming events (never their names), two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about, sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
       </p>
       <p>
-        Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Settings, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
+        Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Profile, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
         and is not endorsed by intervals.icu. Contact: <ContactLink />
       </p>
     </Section>
@@ -66,20 +66,17 @@ function EnglishSummary() {
 /** Kebijakan lengkapnya berbahasa Indonesia. Pembaca bahasa Inggris melihat ringkasannya dulu. */
 export async function PrivacyPage() {
   const isEnglish = (await getLanguage()) === "en";
-  const Title = isEnglish ? "h2" : "h1";
   return (
-    <main className="mx-auto w-full max-w-160 px-5 py-8 text-lg leading-relaxed wrap-anywhere">
-      <BackLink href={ROUTES.login}>PACEY</BackLink>
+    <main className="mx-auto w-full max-w-160 px-5 pt-top-safe pb-16 text-base leading-relaxed wrap-anywhere">
       {isEnglish && (
         <div className="mb-12 border-b border-rule pb-12">
-          <h1 className={`mt-6 ${TITLE_CLASS}`}>Privacy policy</h1>
-          <p className="mt-3 text-muted">In effect since 25 December 2026. The full policy below is in Indonesian; this summary covers its main points.</p>
+          <PageHeader back={ROUTES.login} title="Privacy policy" />
+          <p className="text-muted">In effect since 25 December 2026. The full policy below is in Indonesian; this summary covers its main points.</p>
           <EnglishSummary />
         </div>
       )}
       <div lang="id">
-      <Title className={`mt-6 ${TITLE_CLASS}`}>Kebijakan privasi</Title>
-      <p className="mt-3 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p>
+      {isEnglish ? <><h2 className={TITLE_CLASS}>Kebijakan privasi</h2><p className="mt-1 mb-6 text-muted">Berlaku sejak {EFFECTIVE_DATE}</p></> : <PageHeader back={ROUTES.login} title="Kebijakan privasi" detail={`Berlaku sejak ${EFFECTIVE_DATE}`} />}
 
       <Panel title="Ringkasnya">
         <Items>
@@ -87,7 +84,7 @@ export async function PrivacyPage() {
           <li>Datamu tidak dijual, tidak dipakai untuk iklan, dan tidak terlihat oleh pengguna lain.</li>
           <li>Program, ulasan ride, dan obrolan dengan coach dibuat oleh penyedia AI di luar negeri. Obrolan memuat data kesehatanmu.</li>
           <li>PACEY bukan layanan medis.</li>
-          <li>Kamu bisa menghapus akunmu sendiri di Pengaturan, atau meminta salinan datamu, kapan saja.</li>
+          <li>Kamu bisa menghapus akunmu sendiri di Profil, atau meminta salinan datamu, kapan saja.</li>
         </Items>
       </Panel>
       <Contents />
@@ -154,7 +151,7 @@ export async function PrivacyPage() {
       </Section>
 
       <Section title="Hakmu">
-        <p>Hapus akun dan putuskan koneksi intervals.icu sendiri di Pengaturan. Menghapus akun juga menarik persetujuanmu.</p>
+        <p>Hapus akun dan putuskan koneksi intervals.icu sendiri di Profil. Menghapus akun juga menarik persetujuanmu.</p>
         <p>Minta melihat, memperbaiki, atau menyalin datamu lewat <ContactLink /></p>
         <p>Izin akses juga dapat dicabut di pengaturan intervals.icu.</p>
       </Section>

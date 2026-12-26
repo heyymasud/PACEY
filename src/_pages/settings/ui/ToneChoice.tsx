@@ -15,9 +15,9 @@ const OPTIONS: { value: Tone; label: string; help: string }[] = [
 export function ToneChoice({ tone, onSaved }: { tone: Tone; onSaved: () => Promise<unknown> }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <p className="text-base text-muted">{t("Hanya gaya bahasanya yang berubah. Saran dan batas amannya sama.")}</p>
       <SavedChoice legend={t("Nada coach")} options={OPTIONS} value={tone} onSave={async (next) => { await saveSection("tone", { tone: next }); await onSaved(); }} />
-      <p className="text-sm text-muted">{t("Hanya gaya bahasanya yang berubah. Saran dan batas amannya sama.")}</p>
     </div>
   );
 }

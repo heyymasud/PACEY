@@ -14,7 +14,7 @@ import { type T, useT } from "@/shared/i18n";
 const MAX_BANNERS = 2;
 
 function connectionBanner(t: T, { connection, weatherCard }: Today, oauthResult: string | null): ReactNode {
-  if (connection === "terhubung") return oauthResult === "berhasil" ? <StatusBanner key="terhubung" tone="info" title={t("intervals.icu terhubung")}>{t("Riwayat latihanmu sedang diambil.")}</StatusBanner> : null;
+  if (connection === "terhubung") return null;
   if (oauthResult === "gagal") {
     return <StatusBanner key="gagal" tone="galat" title={t("Belum terhubung")} action={<ButtonLink href={ROUTES.settings}>{t("Coba lagi")}</ButtonLink>}>{t("Izin dari intervals.icu tidak selesai.")}</StatusBanner>;
   }

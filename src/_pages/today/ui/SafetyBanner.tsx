@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { describeSession, type SafetyAlert } from "@/entities/training-day";
 import { EXTERNAL_URLS } from "@/shared/config";
-import { useSubmit } from "@/shared/lib";
+import { useAction } from "@/shared/lib";
 import { Button, INLINE_LINK_CLASS, StatusBanner } from "@/shared/ui";
 import { overrideSafety } from "../api/actions";
 import { signalSentences } from "../lib/safety-texts";
@@ -11,18 +11,13 @@ import { useT } from "@/shared/i18n";
 
 const REPEATED = 2;
 
-function OverrideButton({ alertId, isRest, onOverridden }: { alertId: string; isRest: boolean; onOverridden: () => Promise<unknown> }) {
+function OverrideButton({ alertId, onOverridden }: { alertId: string; onOverridden: () => Promise<unknown> }) {
   const t = useT();
-  const { pending, submit, message } = useSubmit(async () => {
+  const { pending, run } = useAction(async () => {
     await overrideSafety(alertId);
     await onOverridden();
   });
-  return (
-    <div className="flex flex-col items-start gap-3">
-      {message && <p role="alert" className="text-danger">{message}</p>}
-      <Button variant={isRest ? "biasa" : "teks"} onClick={submit} pendingLabel={pending && t("Mengembalikan…")}>{t("Tetap jalankan sesi asli")}</Button>
-    </div>
-  );
+  return <Button onClick={() => run()} pendingLabel={pending && t("Mengembalikan…")}>{t("Tetap jalankan sesi asli")}</Button>;
 }
 
 function Emergency() {
@@ -35,7 +30,7 @@ export function SafetyBanner({ alert, onOverridden }: { alert: SafetyAlert; onOv
   const t = useT();
   const isRest = alert.level === "oranye";
   return (
-    <StatusBanner tone={isRest ? "istirahat" : "perhatian"} title={isRest ? t("Istirahat dulu") : t("Perhatian")} action={alert.canOverride && <OverrideButton alertId={alert.id} isRest={isRest} onOverridden={onOverridden} />}>
+    <StatusBanner tone={isRest ? "istirahat" : "perhatian"} title={isRest ? t("Istirahat dulu") : t("Perhatian")} action={alert.canOverride && <OverrideButton alertId={alert.id} onOverridden={onOverridden} />}>
       <p>{signalSentences(t, alert.signals)}</p>
       {alert.change && <p className="mt-2 font-semibold">{t("{session} menjadi {session2}.", { session: describeSession(t, alert.change.from), session2: describeSession(t, alert.change.to) })}</p>}
       {alert.seeDoctor && <p className="mt-2 font-semibold">{t("Sudah lebih dari seminggu. Periksa ke dokter.")}</p>}

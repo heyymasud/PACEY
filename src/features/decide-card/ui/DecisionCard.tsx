@@ -84,13 +84,13 @@ export function DecisionCard({ cardId, title, from, to, reason, warning, rejectL
         {warning?.icon}
         <h2 ref={titleRef} tabIndex={-1} className="min-w-[min(100%,9rem)] flex-1 type-heading outline-none">{title}</h2>
       </div>
-      {warning?.detail && <p className="mt-2 max-w-prose text-lg">{warning.detail}</p>}
+      {warning?.detail && <p className="mt-2 max-w-prose text-base">{warning.detail}</p>}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-tight font-bold tracking-tight">
         <span className="text-muted">{from}</span>
         <ArrowRight role="img" aria-label={t("menjadi")} size={28} className="shrink-0" />
         <span>{to}</span>
       </p>
-      <p className="mt-2 max-w-prose text-lg">{reason}</p>
+      <p className="mt-2 max-w-prose text-base">{reason}</p>
       {error && <div className="mt-3">{error}</div>}
       <div className="mt-4 flex flex-col items-start gap-2">
         {acceptButton}

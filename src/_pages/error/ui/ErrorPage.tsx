@@ -19,7 +19,7 @@ export function ErrorScreen({ retry }: ErrorProps) {
     <div className="flex max-w-md flex-col gap-6">
       <div>
         <h1 ref={titleRef} tabIndex={-1} className={`wrap-anywhere outline-none ${TITLE_CLASS}`}>{t("Layar ini gagal dibuka")}</h1>
-        <p className="mt-3 text-lg text-muted">{t("Ada yang salah di aplikasinya, bukan di kamu. Data yang sudah tersimpan tidak hilang. Kalau masih gagal, coba beberapa menit lagi.")}</p>
+        <p className="mt-3 text-base text-muted">{t("Ada yang salah di aplikasinya, bukan di kamu. Data yang sudah tersimpan tidak hilang. Kalau masih gagal, coba beberapa menit lagi.")}</p>
       </div>
       <div className="flex flex-col gap-3">
         <Button variant="utama" onClick={() => retry()}>{t("Coba lagi")}</Button>

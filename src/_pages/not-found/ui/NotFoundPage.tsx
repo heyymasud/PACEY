@@ -11,7 +11,7 @@ export async function NotFoundPage() {
       <p aria-hidden className="flex items-center gap-3 text-xl font-extrabold tracking-tight"><BrandMark />PACEY</p>
       <div>
         <h1 className={`wrap-anywhere ${TITLE_CLASS}`}>{t("Halaman ini tidak ada")}</h1>
-        <p className="mt-3 text-lg text-muted">{t("Alamatnya mungkin salah ketik atau sudah pindah.")}</p>
+        <p className="mt-3 text-base text-muted">{t("Alamatnya mungkin salah ketik atau sudah pindah.")}</p>
       </div>
       <ButtonLink href={ROUTES.home} variant="utama">{t("Ke Hari ini")}</ButtonLink>
     </main>

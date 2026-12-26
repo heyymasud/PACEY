@@ -2,7 +2,13 @@
 @import "./tokens.css";
 
 /* Yang terfokus tidak berhenti di balik navigasi bawah HP. */
-@media (width < 64rem) { html:has([data-bottom-nav]) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); } }
+@media (width < 64rem) { html:has([data-bottom-nav]) { scroll-padding-bottom: var(--above-nav); } }
+
+/* Toast naik di atas navigasi; di desktop navigasinya di kiri, jadi tengahnya digeser. */
+@media (width < 64rem) { html:has([data-bottom-nav]) { --toast-lift: 4.25rem; } html:has([data-composer]) { --toast-lift: 9rem; } }
+@media (width >= 64rem) { html:has([data-bottom-nav]) .toast-spot { left: 17rem; } html:has([data-composer]) { --toast-lift: 6rem; } }
+/* Layar di belakang lembar tidak ikut tergulir. Hanya HP: di desktop hilangnya bilah gulir membuat layar melompat. */
+@media (width < 64rem) { html:has(dialog:modal) { overflow: hidden; } }
 
 /* Kerangka saat memuat berdenyut pelan supaya terasa bekerja. */
 @media (prefers-reduced-motion: no-preference) {
@@ -16,4 +22,5 @@
 @keyframes draw-in { from { clip-path: inset(-200% 100% -200% -5%); } to { clip-path: inset(-200% -5% -200% -5%); } }
 @keyframes draw-arc { from { stroke-dasharray: 0 700; } }
 @keyframes grow-in { from { opacity: 0; scale: .55; } }
+@keyframes toast-in { from { opacity: 0; translate: 0 1rem; scale: .96; } }
 @keyframes fade-in { from { opacity: 0; } }

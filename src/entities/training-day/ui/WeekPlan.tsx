@@ -1,65 +1,61 @@
 "use client";
 
-import { Check, ChevronRight } from "lucide-react";
+import { ChevronRight, CircleCheck, Flag } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { eventPath, sessionPath } from "@/shared/config";
-import { phaseLabel, SESSION_LABELS } from "../config/labels";
-import { formatDayNumber } from "../lib/format";
-import type { Session, Week, WeekEvent } from "../model/types";
+import { SESSION_LABELS } from "../config/labels";
+import { formatWeekday } from "../lib/format";
+import type { Session, Week } from "../model/types";
 import { useT } from "@/shared/i18n";
+import { SessionBars } from "./SessionBars";
 
-const ROW_CLASS = "flex min-h-12 flex-wrap items-center gap-x-2 px-5 py-2";
+type RowProps = { date: string; isToday: boolean; isRest?: boolean; name: string; detail: string; mark: ReactNode; /** Tanpa tujuan = baris diam. */ href?: string };
 
-/** Hari dan nama selebar tetap, supaya awal nama sesi sejajar di semua baris. */
-function SessionRow({ session: { date, kind, durationMin, status }, isLink = false }: { session: Session; isLink?: boolean }) {
+/** Tanggal di kolom kiri selebar tetap, supaya awal nama sejajar di semua baris. */
+function Row({ date, isToday, isRest = false, name, detail, mark, href }: RowProps) {
   const t = useT();
-  return (
+  const content = (
     <>
-      <span className="w-15 shrink-0 whitespace-nowrap">{formatDayNumber(t, date)}</span>
-      <span className="min-w-24 flex-1 text-lg leading-tight font-bold group-hover:underline">{t(SESSION_LABELS[kind])}</span>
-      <span className="ml-auto flex shrink-0 items-center gap-1">
-        {status === "selesai" && <><Check aria-hidden size={20} /><span className="sr-only">{t("Selesai,")}{" "}</span></>}
-        {status === "terlewat" ? <span className="text-muted">{t("Terlewat")}</span> : durationMin > 0 && t("{durationMin} menit", { durationMin })}
-        {isLink && <ChevronRight aria-hidden size={20} className="ml-1" />}
+      <span className={`w-9 shrink-0 text-center ${isRest ? "text-muted" : ""}`}>
+        <span className="block text-xs text-muted">{formatWeekday(t, date)}</span>
+        <span className={`block text-xl leading-tight font-bold ${isToday ? "text-mark" : ""}`}>{Number(date.slice(-2))}</span>
       </span>
+      <span className="min-w-0 flex-1 wrap-anywhere max-[18.5rem]:min-w-full">
+        <span className={`block text-lg leading-tight ${isRest ? "font-medium text-muted" : "font-bold"}`}>{name}</span>
+        <span className="mt-0.5 block text-sm text-muted">{isToday && <strong className="font-semibold text-mark">{t("Hari ini")}, </strong>}{detail}</span>
+      </span>
+      {mark}
     </>
   );
+  const layout = "flex min-h-17 items-center gap-4 py-2.5 max-[18.5rem]:flex-wrap";
+  return href ? <Link href={href} className={`group -mx-3 rounded-control px-3 transition-colors hover:bg-ink/5 active:bg-ink/10 ${layout}`}>{content}</Link> : <div className={layout}>{content}</div>;
 }
 
-function EventRow({ event: { date, name }, isLink }: { event: WeekEvent; isLink: boolean }) {
-  const t = useT();
-  return (
-    <>
-      <span className="w-15 shrink-0 whitespace-nowrap">{formatDayNumber(t, date)}</span>
-      <span className="min-w-24 flex-1 text-lg leading-tight font-bold wrap-anywhere group-hover:underline">{name}</span>
-      <span className="ml-auto flex shrink-0 items-center gap-1">{t("Event")}{isLink && <ChevronRight aria-hidden size={20} className="ml-1" />}</span>
-    </>
-  );
+function sessionRow(session: Session, isLinked: boolean): Pick<RowProps, "isRest" | "mark" | "href"> {
+  if (session.kind === "istirahat") return { isRest: true, mark: null };
+  const canOpen = isLinked && session.status !== "terlewat";
+  return {
+    href: canOpen ? sessionPath(session.id) : undefined,
+    mark: (
+      <>
+        <span className="max-[18.5rem]:hidden"><SessionBars session={session} /></span>
+        {session.status === "selesai" ? <CircleCheck aria-hidden size={22} strokeWidth={2.4} className="shrink-0 text-mark" /> : canOpen && <ChevronRight aria-hidden size={20} className="mx-px shrink-0 text-muted" />}
+      </>
+    ),
+  };
 }
 
-const ITEM_CLASS = "border-rule not-first:border-t aria-[current=date]:picked aria-[current=date]:mx-2 aria-[current=date]:rounded-control aria-[current=date]:*:px-2.5";
-
-/** Penjelasan minggu dan daftar sesinya, untuk di dalam kartu; dipakai Hari ini dan hasil onboarding (FR-PRG-04, FR-ONB-10). */
+/** Daftar hari minggu ini; dipakai Program dan hasil onboarding (FR-PRG-04, FR-ONB-10). */
 export function WeekPlan({ week, today, linked = false }: { week: Week; today: string; linked?: boolean }) {
   const t = useT();
-  const days = [...week.sessions.map((session) => ({ date: session.date, session, event: null })), ...week.events.map((event) => ({ date: event.date, session: null, event }))].sort((a, b) => a.date.localeCompare(b.date));
-  return (
-    <>
-      <p className="font-semibold">{phaseLabel(t, week)}</p>
-      <p className="mt-1 max-w-prose text-lg">{week.explanation}</p>
-      <ul className="-mx-5 mt-4 -mb-4 border-t border-rule pb-2">
-        {days.map(({ session, event }) => event ? (
-          <li key={`event-${event.id}`} aria-current={event.date === today ? "date" : undefined} className={ITEM_CLASS}>
-            {linked ? <Link href={eventPath(event.id)} className={`group focus-visible:-outline-offset-4 ${ROW_CLASS}`}><EventRow event={event} isLink /></Link> : <div className={ROW_CLASS}><EventRow event={event} isLink={false} /></div>}
-          </li>
-        ) : (
-          <li key={session.id} aria-current={session.date === today ? "date" : undefined} className={ITEM_CLASS}>
-            {linked && session.kind !== "istirahat" && session.status !== "terlewat"
-              ? <Link href={sessionPath(session.id)} className={`group focus-visible:-outline-offset-4 ${ROW_CLASS}`}><SessionRow session={session} isLink /></Link>
-              : <div className={`${ROW_CLASS} ${linked ? "pr-12" : ""}`}><SessionRow session={session} /></div>}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
+  const describe = ({ kind, status, durationMin }: Session) => [
+    kind === "istirahat" ? t("Tidak ada sesi") : t("{durationMin} menit", { durationMin }),
+    status === "selesai" && t("selesai"), status === "terlewat" && t("terlewat"),
+  ].filter(Boolean).join(", ");
+  const rows: (RowProps & { key: string })[] = [
+    ...week.sessions.map((session) => ({ key: session.id, date: session.date, isToday: session.date === today, name: t(SESSION_LABELS[session.kind]), detail: describe(session), ...sessionRow(session, linked) })),
+    ...week.events.map((event) => ({ key: `event-${event.id}`, date: event.date, isToday: event.date === today, name: event.name, detail: t("Event"), href: linked ? eventPath(event.id) : undefined, mark: <Flag aria-hidden size={20} className="shrink-0 text-mark" /> })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  return <ul>{rows.map(({ key, ...row }) => <li key={key} aria-current={row.isToday ? "date" : undefined} className="relative not-first:before:absolute not-first:before:top-0 not-first:before:right-0 not-first:before:left-13 not-first:before:border-t not-first:before:border-rule"><Row {...row} /></li>)}</ul>;
 }

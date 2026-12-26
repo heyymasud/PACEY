@@ -12,7 +12,7 @@ export function RoadPanel({ road, today }: { road: RoadStage[] | null; today: st
   const current = road && currentStage(road, today);
   return (
     <Panel title={t("Jalan menuju event")}>
-      {!road ? <p className="max-w-prose text-lg">{t("Event latihan: dua hari sebelumnya dibuat ringan, lalu sehari pemulihan.")}</p> : (
+      {!road ? <p className="max-w-prose text-base">{t("Event latihan: dua hari sebelumnya dibuat ringan, lalu sehari pemulihan.")}</p> : (
         <ol>
           {road.map(({ stage, date }) => {
             const { name, meaning } = STAGE_TEXTS[stage];

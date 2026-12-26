@@ -1,5 +1,5 @@
 import { ROUTES, sessionPath } from "@/shared/config";
-import { BackLink, TITLE_CLASS } from "@/shared/ui";
+import { PageHeader } from "@/shared/ui";
 import { StockView } from "./StockView";
 import { getT, pageTitle } from "@/shared/i18n-rsc";
 
@@ -11,9 +11,7 @@ export async function FuelingStockPage({ searchParams }: { searchParams: Promise
   const { sesi } = await searchParams;
   return (
     <>
-      {typeof sesi === "string" && sesi ? <BackLink href={sessionPath(sesi)}>{t("Sesi")}</BackLink> : <BackLink href={ROUTES.settings}>{t("Pengaturan")}</BackLink>}
-      <h1 className={`mt-5 ${TITLE_CLASS}`}>{t("Stok fueling saya")}</h1>
-      <p className="mt-2 mb-6 max-w-prose text-lg text-muted">{t("Rencana makan saat ride memakai yang kamu centang.")}</p>
+      <PageHeader back={typeof sesi === "string" && sesi ? sessionPath(sesi) : ROUTES.settings} title={t("Stok fueling saya")} detail={t("Rencana makan saat ride memakai yang kamu centang.")} />
       <StockView />
     </>
   );

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useLoad, useSubmit } from "@/shared/lib";
+import { Bell, BellRing } from "lucide-react";
+import { useId, useState } from "react";
+import { useAction, useLoad } from "@/shared/lib";
 import { Button, Panel } from "@/shared/ui";
 import { disablePush, enablePush, type PushStatus, readPushStatus } from "../lib/push";
 import { InstallGuide } from "./InstallGuide";
@@ -24,25 +25,37 @@ export function PushToggle({ hasGuide = false }: PushToggleProps) {
   const { data: loaded, error, retry } = useLoad(readPushStatus);
   const [changed, setChanged] = useState<PushStatus | null>(null);
   const status = changed ?? loaded;
-  const enable = useSubmit(async () => setChanged(await enablePush()));
-  const disable = useSubmit(async () => { await disablePush(); setChanged("mati"); });
-  const message = enable.message ?? disable.message;
+  const titleId = useId();
+  const isOn = status === "aktif";
+  const { pending, run } = useAction(async () => {
+    if (isOn) {
+      await disablePush();
+      setChanged("mati");
+      return t("Notifikasi mati di perangkat ini.");
+    }
+    const next = await enablePush();
+    setChanged(next);
+    if (next === "aktif") return t("Notifikasi aktif. Kami kirim satu notifikasi uji.");
+  });
 
   if (!status) return error ? <p className="text-base text-muted">{t("Status notifikasi belum terbaca.")}{" "}<Button variant="teks" onClick={retry}>{t("Coba lagi")}</Button></p> : null;
-  return (
-    <div>
-      <p role="status" className="sr-only">{changed === "aktif" ? t("Notifikasi aktif. Kami kirim satu notifikasi uji.") : changed === "mati" ? t("Notifikasi mati di perangkat ini.") : ""}</p>
-      {status === "aktif" ? (
-        <p className="flex flex-wrap items-center gap-x-3 text-base text-muted">{t("Notifikasi aktif di perangkat ini.")}<Button variant="teks" onClick={disable.submit} pendingLabel={disable.pending && t("Mematikan…")}>{t("Matikan")}</Button></p>
-      ) : (
-        <Panel title={t("Notifikasi di perangkat ini")}>
-          {status === "mati" && <><p className="mb-3 max-w-prose text-lg">{t("Dapat kabar begitu ulasan ride-mu siap.")}</p><Button onClick={enable.submit} pendingLabel={enable.pending && t("Menyalakan…")}>{t("Nyalakan notifikasi")}</Button></>}
-          {status === "pasang" && <p className="max-w-prose text-lg">{t("Di iPhone, notifikasi hanya jalan kalau PACEY dibuka dari layar utama. Pasang dulu, lalu nyalakan dari menu Notifikasi di sana.")}</p>}
-          {t(BLOCKED[status]) && <p className="max-w-prose text-lg">{t(BLOCKED[status])}</p>}
-        </Panel>
-      )}
-      {status === "pasang" && !hasGuide && <div className="mt-4"><InstallGuide /></div>}
-      {message && <p role="alert" className="mt-2 text-base text-danger">{message}</p>}
+  // Yang belum bisa dipakai di sini hanya catatan kecil di dasar, bukan kartu teratas.
+  if (t(BLOCKED[status])) return <p className={`max-w-prose text-base text-muted ${hasGuide ? "" : "order-last"}`}>{t(BLOCKED[status])}</p>;
+  if (status === "pasang") return (
+    <div className="flex flex-col gap-4">
+      <Panel title={t("Notifikasi di perangkat ini")}><p className="max-w-prose text-base">{t("Di iPhone, notifikasi hanya jalan kalau PACEY dibuka dari layar utama. Pasang dulu, lalu nyalakan dari menu Notifikasi di sana.")}</p></Panel>
+      {!hasGuide && <InstallGuide />}
     </div>
+  );
+  const Icon = isOn ? BellRing : Bell;
+  return (
+    <button type="button" role="switch" aria-checked={isOn} aria-labelledby={titleId} aria-disabled={pending || undefined} onClick={pending ? undefined : () => run()} className="surface group flex min-h-18 w-full items-center gap-3.5 px-5 py-3 text-left transition-transform aria-disabled:cursor-wait motion-safe:active:translate-y-px">
+      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-full ${isOn ? "accent-fill" : "well"}`}><Icon size={20} strokeWidth={2.2} /></span>
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <span id={titleId} className="block text-lg leading-tight font-bold">{t("Notifikasi di perangkat ini")}</span>
+        <span className="mt-0.5 block text-sm text-muted">{pending ? (isOn ? t("Mematikan…") : t("Menyalakan…")) : isOn ? t("Aktif") : t("Dapat kabar begitu ulasan ride-mu siap.")}</span>
+      </span>
+      <span aria-hidden className={`relative h-8 w-14 shrink-0 rounded-full ${isOn ? "accent-fill" : "well !border-edge"}`}><span className={`key absolute top-1/2 left-1 size-6 -translate-y-1/2 rounded-full transition-[translate] motion-reduce:transition-none ${isOn ? "translate-x-5.5" : ""}`} /></span>
+    </button>
   );
 }

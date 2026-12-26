@@ -12,12 +12,12 @@ import { useT } from "@/shared/i18n";
 export function ProgramImpact({ programChange: change, nextSession: next }: Pick<Insight, "programChange" | "nextSession">) {
   const t = useT();
   return (
-    <section aria-labelledby="judul-dampak">
-      <h2 id="judul-dampak" className="sr-only">{t("Dampak ke program")}</h2>
-      <p className={`max-w-prose text-base ${change ? "" : "text-muted"}`}>{change ? t("Ride ini berat, jadi {session} di {longDate} diganti {session2}.", { session: describeSession(t, change.from), longDate: formatLongDate(t, change.date), session2: describeSession(t, change.to) }) : t("Jadwalmu tidak berubah.")}</p>
+    <section aria-labelledby="judul-dampak" className="surface overflow-hidden">
+      <h2 id="judul-dampak" className="px-5 pt-4 type-heading">{t("Dampak ke program")}</h2>
+      <p className={`max-w-prose px-5 pt-1 pb-4 text-base ${change ? "" : "text-muted"}`}>{change ? t("Ride ini berat, jadi {session} di {longDate} diganti {session2}.", { session: describeSession(t, change.from), longDate: formatLongDate(t, change.date), session2: describeSession(t, change.to) }) : t("Jadwalmu tidak berubah.")}</p>
       {next && (
-        <Link href={sessionPath(next.id)} className="group mt-1 flex min-h-14 items-center gap-3">
-          <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-lg group-hover:underline">{t("Berikutnya: {nilai}", { nilai: t(SESSION_LABELS[next.kind]) })}</strong><span className="block text-base text-muted">{t("{dayNumber}, {time}, {durationMin} menit", { dayNumber: formatDayNumber(t, next.date), time: formatTime(t, next.rideTime), durationMin: next.durationMin })}</span></span>
+        <Link href={sessionPath(next.id)} className="group flex min-h-16 items-center gap-3 border-t border-rule px-5 py-3 transition-colors hover:bg-ink/5 focus-visible:-outline-offset-4 active:bg-ink/10">
+          <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-lg leading-tight">{t("Berikutnya: {nilai}", { nilai: t(SESSION_LABELS[next.kind]) })}</strong><span className="block text-sm text-muted">{t("{dayNumber}, {time}, {durationMin} menit", { dayNumber: formatDayNumber(t, next.date), time: formatTime(t, next.rideTime), durationMin: next.durationMin })}</span></span>
           <SessionBars session={next} />
           <ChevronRight aria-hidden size={22} className="shrink-0" />
         </Link>

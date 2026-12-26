@@ -46,7 +46,10 @@ export function BirthYearField({ value, onChange, error }: BirthYearFieldProps) 
     } else if (event.key === "Enter" && expanded && active) {
       event.preventDefault();
       choose(active);
-    } else if (event.key === "Escape") setOpen(false);
+    } else if (event.key === "Escape" && expanded) {
+      event.preventDefault(); // hanya daftarnya yang menutup, bukan lembarnya
+      setOpen(false);
+    }
   }
 
   return (

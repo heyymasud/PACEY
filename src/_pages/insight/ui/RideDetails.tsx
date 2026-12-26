@@ -23,11 +23,11 @@ export function RideDetails({ insight: { ride, text, fueling } }: { insight: Ins
   return (
     <details className="group surface">
       <summary className="flex min-h-14 items-center justify-between gap-3 rounded-card px-5 type-heading hover:underline focus-visible:-outline-offset-4">{t("Detail")}<ChevronDown aria-hidden size={24} className="shrink-0 group-open:rotate-180" /></summary>
-      <Detail title={t("Zona detak jantung")} info={{ term: t("Zona HR"), text: t("Detak jantung dibagi menjadi beberapa tingkat, dari sangat santai sampai sangat berat. Batasnya dari pengaturanmu di intervals.icu.") }}><p className="max-w-prose text-lg">{limitsText(t, ride)}</p></Detail>
-      <Detail title={t("Beban latihan")} info={{ term: t("Training load"), text: t("Gabungan lama dan beratnya ride menurut detak jantung.") }}><p className="text-2xl leading-tight font-bold tracking-tight">{ride.load ?? <span className="text-lg font-normal text-muted">{t("Belum ada")}</span>}</p></Detail>
-      {text.comparison && <Detail title={t("Dibanding sebelumnya")}><p className="max-w-prose text-lg">{text.comparison}</p></Detail>}
-      <Detail title={t("Makan & minum saat ride")}><p className="max-w-prose text-lg">{duringRideText(t, fueling, ride.minutes)}</p></Detail>
-      {!fueling.medical && <Detail title={t("Setelah ride")}><p className="max-w-prose text-lg">{afterRideText(t, fueling)}</p></Detail>}
+      <Detail title={t("Zona detak jantung")} info={{ term: t("Zona HR"), text: t("Detak jantung dibagi menjadi beberapa tingkat, dari sangat santai sampai sangat berat. Batasnya dari pengaturanmu di intervals.icu.") }}><p className="max-w-prose text-base">{limitsText(t, ride)}</p></Detail>
+      <Detail title={t("Beban latihan")} info={{ term: t("Training load"), text: t("Gabungan lama dan beratnya ride menurut detak jantung.") }}><p className="text-2xl leading-tight font-bold tracking-tight">{ride.load ?? <span className="text-base font-normal text-muted">{t("Belum ada")}</span>}</p></Detail>
+      {text.comparison && <Detail title={t("Dibanding sebelumnya")}><p className="max-w-prose text-base">{text.comparison}</p></Detail>}
+      <Detail title={t("Makan & minum saat ride")}><p className="max-w-prose text-base">{duringRideText(t, fueling, ride.minutes)}</p></Detail>
+      {!fueling.medical && <Detail title={t("Setelah ride")}><p className="max-w-prose text-base">{afterRideText(t, fueling)}</p></Detail>}
     </details>
   );
 }

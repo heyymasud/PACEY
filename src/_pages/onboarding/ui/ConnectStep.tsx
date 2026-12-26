@@ -22,7 +22,7 @@ export function ConnectStep({ connection, onChanged, pending, submit, message }:
           <>
             {message && <StatusBanner tone="galat" title={t("Belum tersimpan")}>{message}</StatusBanner>}
             <Button type="submit" pendingLabel={pending && t("Menyimpan…")}>{t("Lewati dulu")}</Button>
-            <p className="text-base text-muted">{t("Tanpa koneksi, ride-mu belum bisa dinilai. Kamu bisa menghubungkannya nanti di Pengaturan.")}</p>
+            <p className="text-base text-muted">{t("Tanpa koneksi, ride-mu belum bisa dinilai. Kamu bisa menghubungkannya nanti di Profil.")}</p>
           </>
         )}
       </form>

@@ -8,7 +8,7 @@ function Guide({ title, open, children }: { title: string; open: boolean; childr
   return (
     <details open={open} className="group surface">
       <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-card px-5 text-lg font-semibold focus-visible:-outline-offset-4">{title}<ChevronDown aria-hidden size={24} className="shrink-0 group-open:rotate-180" /></summary>
-      <ol className="list-decimal space-y-1 px-5 pb-4 pl-10 text-lg">{children}</ol>
+      <ol className="list-decimal space-y-1 px-5 pb-4 pl-10 text-base">{children}</ol>
     </details>
   );
 }

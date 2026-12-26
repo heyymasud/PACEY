@@ -1,12 +1,12 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { authClient } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { safeNext } from "@/shared/lib";
-import { Button, PasswordField, StatusBanner, TextField } from "@/shared/ui";
+import { Button, PasswordField, Sheet, StatusBanner, TextField } from "@/shared/ui";
 import { useT } from "@/shared/i18n";
 
 const MESSAGES = {
@@ -22,7 +22,6 @@ type FieldErrors = { email?: string; password?: string };
 
 export function LoginForm() {
   const t = useT();
-  const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"), ROUTES.home);
   const formRef = useRef<HTMLFormElement>(null);
@@ -56,8 +55,7 @@ export function LoginForm() {
     try {
       const { error: authError } = await authClient.signIn.email({ email: email.trim(), password });
       if (!authError) {
-        router.replace(next);
-        router.refresh(); // bahasa di akun bisa berbeda dari bahasa layar ini
+        window.location.replace(next); // dokumen baru: data akun sebelumnya tidak ikut terbawa, dan bahasanya mengikuti akun ini
         return;
       }
       setPassword("");
@@ -102,16 +100,8 @@ export function LoginForm() {
 
       <Button type="submit" variant="utama" pendingLabel={pending && t("Masuk…")}>{t("Masuk")}</Button>
 
-      <div>
-        <Button variant="teks" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp} aria-controls="forgot-help">
-          {t("Lupa kata sandi?")}
-        </Button>
-        {showHelp && (
-          <p id="forgot-help" className="text-base text-muted">
-            {t("Hubungi pemilik PACEY untuk mengatur ulang kata sandi.")}
-          </p>
-        )}
-      </div>
+      <Button className="self-center" aria-haspopup="dialog" onClick={() => setShowHelp(true)}>{t("Lupa kata sandi?")}</Button>
+      <Sheet open={showHelp} onClose={() => setShowHelp(false)} title={t("Lupa kata sandi?")}><p>{t("Hubungi pemilik PACEY untuk mengatur ulang kata sandi.")}</p></Sheet>
     </form>
   );
 }

@@ -5,8 +5,9 @@ import { Avatar } from "@/entities/progress";
 import { type Schedule, WEEKDAYS } from "@/entities/athlete";
 import { describeSession, formatLongDate, SessionEffort, useToday, WeekPlan, WeekStrip } from "@/entities/training-day";
 import { useSubmit } from "@/shared/lib";
-import { Button, LoadError, Panel, StatusBanner } from "@/shared/ui";
+import { Button, ListSkeleton, LoadError, Panel, StatusBanner } from "@/shared/ui";
 import { completeOnboarding } from "../api/complete-onboarding";
+import { ComposingDial } from "./ComposingDial";
 import { useT } from "@/shared/i18n";
 
 function ScheduleRecap({ schedule }: { schedule: Schedule }) {
@@ -14,7 +15,7 @@ function ScheduleRecap({ schedule }: { schedule: Schedule }) {
   const days = WEEKDAYS.filter((_, i) => schedule.days[i]?.available);
   return (
     <Panel title={t("Cek dulu jadwalmu")}>
-      <p className="text-lg">{days.length === 0 ? t("Belum ada hari yang bisa dipakai gowes.") : t("Gowes di hari {days}.", { days: days.map((day) => t(day)).join(", ") })}</p>
+      <p className="text-base">{days.length === 0 ? t("Belum ada hari yang bisa dipakai gowes.") : t("Gowes di hari {days}.", { days: days.map((day) => t(day)).join(", ") })}</p>
       <p className="mt-2 text-base text-muted">{t("Setelah program disusun, perubahan jadwal baru berlaku minggu depan.")}</p>
     </Panel>
   );
@@ -30,7 +31,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
   const skip = useSubmit(() => completeOnboarding().then(onNext)); // terkunci: server mencatat langkah ini tanpa menyusun program
 
   if (error) return <LoadError message={error} onRetry={retry} />;
-  if (!today) return <div role="status" aria-label={t("Memuat")} className="h-40 surface" />;
+  if (!today) return <ListSkeleton rows={2} />;
   if (clearance) {
     return (
       <div className="flex flex-col gap-6">
@@ -56,7 +57,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
         <Panel title={t("Kenapa programmu begini")}><WeekPlan week={today.week} today={today.date} /></Panel>
         <section className="surface flex flex-wrap items-center gap-4 px-5 py-4">
           <Avatar tier={today.progress.tier} gender={today.progress.gender} className="size-20" />
-          <p className="min-w-[min(100%,10rem)] flex-1 text-lg">{t("Mulai dari sini. Avatarmu naik tier seiring kamu konsisten.")}</p>
+          <p className="min-w-[min(100%,10rem)] flex-1 text-base">{t("Mulai dari sini. Avatarmu naik tier seiring kamu konsisten.")}</p>
         </section>
         <Button variant="utama" onClick={onNext}>{t("Lanjut")}</Button>
       </div>
@@ -64,10 +65,10 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
   }
   return (
     <div className="flex flex-col gap-6">
-      {schedule && <ScheduleRecap schedule={schedule} />}
+      {compose.pending && <ComposingDial />}
+      {schedule && !compose.pending && <ScheduleRecap schedule={schedule} />}
       {compose.message && <StatusBanner tone="galat" title={t("Belum tersusun")}>{compose.message}</StatusBanner>}
       <Button variant="utama" onClick={compose.submit} pendingLabel={compose.pending && t("Menyusun…")}>{t("Susun programku")}</Button>
-      <p role="status" className="text-base text-muted">{compose.pending ? t("Coach sedang menyusun. Bisa sampai satu menit.") : ""}</p>
     </div>
   );
 }

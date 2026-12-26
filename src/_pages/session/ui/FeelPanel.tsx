@@ -17,7 +17,7 @@ export function FeelPanel({ session, hrEstimated }: { session: Session; hrEstima
             <span aria-hidden className={`w-2 shrink-0 rounded-full forced-colors:bg-[CanvasText] ${zoneFill(zone)}`} />
             <div className="min-w-0 wrap-anywhere">
               <p className="text-lg font-bold">{t("{zoneName} (Zona {zone}), {amount}", { zoneName, zone, amount })}</p>
-              <p className="max-w-prose text-lg">{feel}</p>
+              <p className="max-w-prose text-base">{feel}</p>
             </div>
           </li>
         ))}

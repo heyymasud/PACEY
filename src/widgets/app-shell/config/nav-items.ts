@@ -1,10 +1,10 @@
-import { Bell, Bike, type LucideIcon, MessageSquareText, Settings } from "lucide-react";
+import { Bike, CalendarDays, ChartNoAxesColumn, type LucideIcon, MessageSquareText } from "lucide-react";
 import { ROUTES } from "@/shared/config";
 
-/** `parts` = halaman dalam yang ikut menyalakan tab ini. */
+/** `parts` = layar dalam yang dimiliki tab ini, bila dibuka langsung. */
 export const NAV_ITEMS: { href: string; label: string; icon: LucideIcon; parts?: string[] }[] = [
-  { href: ROUTES.home, label: "Hari ini", icon: Bike, parts: [ROUTES.session, ROUTES.insight, ROUTES.progress, ROUTES.monthReport] },
-  { href: ROUTES.chat, label: "Coach", icon: MessageSquareText },
-  { href: ROUTES.notifications, label: "Notifikasi", icon: Bell, parts: [ROUTES.weeklyReport] },
-  { href: ROUTES.settings, label: "Pengaturan", icon: Settings, parts: [ROUTES.metrics, ROUTES.fuelStock] },
+  { href: ROUTES.home, label: "Hari ini", icon: Bike },
+  { href: ROUTES.program, label: "Program", icon: CalendarDays, parts: [ROUTES.session, ROUTES.events] },
+  { href: ROUTES.chat, label: "Coach", icon: MessageSquareText, parts: [ROUTES.memories] },
+  { href: ROUTES.progress, label: "Progres", icon: ChartNoAxesColumn, parts: [ROUTES.insight, ROUTES.monthReport, ROUTES.weeklyReport, ROUTES.metrics] },
 ];

@@ -6,6 +6,7 @@ import { useSubmit } from "@/shared/lib";
 import { FormActions, SelectField, StatusBanner } from "@/shared/ui";
 import { DEFAULT_MINUTES, EMPTY_SCHEDULE, MAX_MINUTES, MIN_MINUTES, RIDE_TIMES, setDay } from "../lib/schedule";
 import type { FormProps } from "./form-props";
+import { MinuteStepper } from "./MinuteStepper";
 import { useT } from "@/shared/i18n";
 
 type DayRowProps = { name: string; invalid: boolean; day: Schedule["days"][number]; onChange: (change: Partial<Schedule["days"][number]>) => void };
@@ -14,29 +15,19 @@ function DayRow({ name, invalid, day, onChange }: DayRowProps) {
   const t = useT();
   const id = useId();
   return (
-    <div className="flex min-h-14 flex-wrap items-center border-rule pr-4 not-first:border-t">
-      <label htmlFor={id} className="flex min-h-14 min-w-[min(100%,8rem)] flex-1 cursor-pointer items-center gap-3 pl-4 text-lg font-semibold hover:underline">
+    <div className="flex min-h-14 flex-wrap items-center border-rule pr-2.5 not-first:border-t">
+      <label htmlFor={id} className="flex min-h-14 min-w-[7rem] flex-1 cursor-pointer items-center gap-3 pl-3.5 text-lg font-semibold hover:underline">
         <input id={id} type="checkbox" checked={day.available} onChange={(e) => onChange({ available: e.target.checked, maxMinutes: day.maxMinutes || DEFAULT_MINUTES })} className="size-5 shrink-0 accent-mark" />
         {t(name)}
       </label>
-      {day.available ? (
-        <label className="flex max-w-full flex-wrap items-center gap-2 pl-4 text-base text-muted">
-          <span className="sr-only">{t("Maksimal {name}", { name: t(name) })}</span>
-          <input
-            type="number" aria-invalid={invalid || undefined} inputMode="numeric" min={MIN_MINUTES} max={MAX_MINUTES} step={15} value={Number.isNaN(day.maxMinutes) ? "" : day.maxMinutes}
-            onChange={(e) => onChange({ maxMinutes: e.target.valueAsNumber })}
-            className="my-1.5 h-11 w-20 rounded-control border border-edge bg-field px-2 text-right text-lg font-bold aria-invalid:border-2 aria-invalid:border-danger text-ink"
-          />
-          {t("menit")}
-        </label>
-      ) : (
-        <span className="pl-4 text-base text-muted">{t("Tidak bisa")}</span>
-      )}
+      {day.available
+        ? <MinuteStepper name={t(name)} value={day.maxMinutes} invalid={invalid} onChange={(maxMinutes) => onChange({ maxMinutes })} />
+        : <span className="px-2 text-base text-muted">{t("Tidak bisa")}</span>}
     </div>
   );
 }
 
-export function ScheduleForm({ initial, submitLabel, onSave, onCancel }: FormProps<Schedule, SectionData["schedule"]>) {
+export function ScheduleForm({ initial, submitLabel, onSave }: FormProps<Schedule, SectionData["schedule"]>) {
   const t = useT();
   const [schedule, setSchedule] = useState(initial ?? EMPTY_SCHEDULE);
   const [longRideChosen, setLongRideChosen] = useState(typeof initial?.longRideWeekday === "number");
@@ -48,7 +39,7 @@ export function ScheduleForm({ initial, submitLabel, onSave, onCancel }: FormPro
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       <fieldset className="min-w-0" aria-describedby={daysError ? "galat-hari" : undefined}>
-        <legend className="mb-2 text-base">{t("Centang hari yang bisa, lalu isi waktu paling lama untuk gowes.")}</legend>
+        <legend className="mb-2 text-base">{t("Centang hari yang bisa, lalu atur waktu paling lama untuk gowes.")}</legend>
         <div className="well rounded-control">
           {WEEKDAYS.map((name, i) => {
             const day = schedule.days[i];
@@ -64,15 +55,15 @@ export function ScheduleForm({ initial, submitLabel, onSave, onCancel }: FormPro
         <div>
           <SelectField
             label={t("Hari ride panjang")} options={availableDays} value={String(schedule.longRideWeekday)} error={fieldError("longRideWeekday")}
-            onChange={(e) => {
+            onChange={(day) => {
               setLongRideChosen(true);
-              setSchedule((s) => ({ ...s, longRideWeekday: Number(e.target.value) }));
+              setSchedule((s) => ({ ...s, longRideWeekday: Number(day) }));
             }}
           />
-          <SelectField label={t("Biasa mulai gowes jam")} options={RIDE_TIMES} value={schedule.rideTime} error={fieldError("rideTime")} onChange={(e) => setSchedule((s) => ({ ...s, rideTime: e.target.value }))} />
+          <SelectField label={t("Biasa mulai gowes jam")} options={RIDE_TIMES} value={schedule.rideTime} error={fieldError("rideTime")} onChange={(rideTime) => setSchedule((s) => ({ ...s, rideTime }))} />
         </div>
       )}
-      <FormActions submitLabel={submitLabel} pending={pending} message={message} onCancel={onCancel} />
+      <FormActions submitLabel={submitLabel} pending={pending} message={message} />
     </form>
   );
 }

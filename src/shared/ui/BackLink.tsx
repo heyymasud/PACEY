@@ -1,7 +1,23 @@
+"use client";
+
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { MouseEvent } from "react";
+import { useT } from "../i18n";
+import { ICON_BUTTON_CLASS } from "./icon-button-class";
 
-/** Tombol kembali di atas judul halaman dalam. */
-export function BackLink({ href, children }: { href: string; children: string }) {
-  return <Link href={href} className="glass inline-flex min-h-11.5 items-center gap-2 !rounded-full pr-4.5 pl-3.5 text-base font-semibold transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-px motion-reduce:hover:underline"><ArrowLeft aria-hidden size={20} />{children}</Link>;
+/** Belum ada di semua browser; tanpa ini tujuannya `href`. */
+type WithNavigation = Window & { navigation?: { canGoBack: boolean } };
+
+/** Kembali ke layar asalnya; `href` = layar induknya, bila halaman ini dibuka langsung (notifikasi, tautan). */
+export function BackLink({ href }: { href: string }) {
+  const t = useT();
+  const router = useRouter();
+  function goBack(event: MouseEvent) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || !(window as WithNavigation).navigation?.canGoBack) return;
+    event.preventDefault();
+    router.back();
+  }
+  return <Link href={href} onClick={goBack} aria-label={t("Kembali")} title={t("Kembali")} className={ICON_BUTTON_CLASS}><ArrowLeft aria-hidden size={21} strokeWidth={2.4} /></Link>;
 }

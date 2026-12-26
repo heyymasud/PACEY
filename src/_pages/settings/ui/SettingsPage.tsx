@@ -1,17 +1,21 @@
-import { TITLE_CLASS } from "@/shared/ui";
-import { SettingsList } from "./SettingsList";
+import { ROUTES } from "@/shared/config";
 import { getT, pageTitle } from "@/shared/i18n-rsc";
+import { PageHeader } from "@/shared/ui";
+import { type OpenOnLoad, SettingsList } from "./SettingsList";
 
-export const settingsMetadata = pageTitle("Pengaturan");
+export const settingsMetadata = pageTitle("Profil");
 
-/** `?buka=unggah`: lihat UPLOAD_PATH. */
+/** `?buka=`: lihat UPLOAD_PATH dan SCHEDULE_PATH. */
+const OPENERS = new Map<unknown, OpenOnLoad>([["unggah", "upload"], ["jadwal", "schedule"]]);
+
+/** Profil dan semua pengaturan; dibuka dari foto profil di kepala layar. */
 export async function SettingsPage({ searchParams }: { searchParams: Promise<{ buka?: string | string[] }> }) {
   const t = await getT();
   const { buka } = await searchParams;
   return (
     <>
-      <h1 className={`mb-6 ${TITLE_CLASS}`}>{t("Pengaturan")}</h1>
-      <SettingsList isUploadOpen={buka === "unggah"} />
+      <PageHeader back={ROUTES.home} title={t("Profil")} />
+      <SettingsList openOnLoad={OPENERS.get(buka) ?? null} />
     </>
   );
 }

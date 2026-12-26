@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
@@ -8,10 +9,10 @@ const LIFT = "rounded-full motion-safe:not-disabled:hover:-translate-y-0.5 motio
 /** `biasa` dan `teks` mengikuti blok berwarna di sekitarnya (lihat `key` di tokens.css). */
 const VARIANTS = {
   /** Satu per layar (DESIGN.md: Satu Aksi Utama). */
-  utama: `${LIFT} accent-fill min-h-14 w-full px-[min(1.5rem,7.5vw)] py-2 text-lg font-bold`,
-  biasa: `${LIFT} key min-h-12 px-[min(1.25rem,6.25vw)] py-2 text-base font-semibold aria-expanded:picked`,
+  utama: `${LIFT} accent-fill min-h-14 w-full px-cta py-2 text-lg font-bold`,
+  biasa: `${LIFT} key min-h-12 px-key py-2 text-base font-semibold aria-expanded:picked`,
   /** Konfirmasi yang tidak bisa dibatalkan. */
-  bahaya: `${LIFT} alarm-block min-h-12 px-[min(1.25rem,6.25vw)] py-2 text-base font-bold`,
+  bahaya: `${LIFT} alarm-block min-h-12 px-key py-2 text-base font-bold`,
   teks: "not-disabled:hover:decoration-2 min-h-11 min-w-11 text-base font-medium underline underline-offset-4",
 } as const;
 
@@ -32,7 +33,7 @@ export function Button({ variant = "biasa", pendingLabel, disabled, type = "butt
       className={`max-w-full wrap-anywhere transition-transform active:translate-y-px disabled:active:translate-y-0 aria-disabled:cursor-wait aria-disabled:active:translate-y-0 disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
       {...rest}
     >
-      {pendingLabel || children}
+      {isPending && <LoaderCircle aria-hidden size={20} strokeWidth={2.6} className="mr-2 inline shrink-0 align-[-.2em] motion-safe:animate-spin" />}{pendingLabel || children}
     </button>
   );
 }
