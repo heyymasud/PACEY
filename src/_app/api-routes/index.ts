@@ -1,4 +1,4 @@
-export { accountDELETE, consentPOST } from "./account";
+export { accountDELETE, accountGET, consentPOST } from "./account";
 export { adminInvitesPOST, adminUserPATCH, adminUsersGET } from "./admin";
 export { GET as authGET, POST as authPOST } from "./auth";
 export { chatMessagesGET, chatPOST } from "./chat";

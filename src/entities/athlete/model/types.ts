@@ -7,6 +7,8 @@ export type Bike = "road" | "mtb" | "gravel" | "harian";
 export type Sex = "pria" | "wanita";
 export type Tone = "santai" | "formal" | "tegas";
 
+/** Jawaban GET /api/account; `name` "" = belum diisi. */
+export type Account = { name: string; email: string; gender: Sex; tier: number };
 export type Device = { hrSensor: HrSensor; deviceName: string | null };
 export type Goals = { primary: Goal; secondary: Goal | null };
 export type Schedule = { days: { available: boolean; maxMinutes: number }[]; longRideWeekday: number | null; rideTime: string };

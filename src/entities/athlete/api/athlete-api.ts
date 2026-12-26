@@ -1,5 +1,12 @@
-import { apiFetch } from "@/shared/api";
-import type { SaveResult, SectionData, Settings, Wilayah } from "../model/types";
+import { apiFetch, authClient } from "@/shared/api";
+import type { Account, SaveResult, SectionData, Settings, Wilayah } from "../model/types";
+
+export const fetchAccount = () => apiFetch<Account>("/api/account");
+
+export async function saveName(name: string): Promise<void> {
+  const isSaved = await authClient.updateUser({ name }).then(({ error }) => !error, () => false); // jaringan putus melempar galat bawaan browser
+  if (!isSaved) throw new Error("Belum tersimpan. Coba lagi.");
+}
 
 export const fetchSettings = () => apiFetch<Settings>("/api/settings");
 

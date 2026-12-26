@@ -1,7 +1,14 @@
 import { POLICY_VERSION } from "@/shared/config";
-import { requestDeletion, saveConsent } from "@server/account";
+import { loadIdentity, requestDeletion, saveConsent } from "@server/account";
+import { loadAvatar } from "@server/progress/view";
 import { z } from "zod";
 import { apiError, withSession } from "./handler";
+
+/** Untuk foto profil dan sapaan di kepala layar. */
+export const accountGET = withSession(async (userId) => {
+  const [identity, avatar] = await Promise.all([loadIdentity(userId), loadAvatar(userId)]);
+  return Response.json({ ...identity, ...avatar });
+});
 
 const consentSchema = z.object({ version: z.string(), health: z.literal(true), ai: z.literal(true) });
 

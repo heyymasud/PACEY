@@ -37,6 +37,9 @@ async function readAvatar(trx: Transaction<DB>) {
   return { gender: (row.gender ?? row.sex ?? "pria") as "pria" | "wanita", tier: row.tier ?? 1, seenTier: row.seen_tier ?? 1 };
 }
 
+/** Foto profil di kepala layar. */
+export const loadAvatar = (userId: string) => withUser(userId, async (trx) => { const { gender, tier } = await readAvatar(trx); return { gender, tier }; });
+
 const readBody = async (trx: Transaction<DB>, from: string, to: string) =>
   (await trx.selectFrom("wellness").select([dateText("date").as("date"), "ctl", "resting_hr", "weight_kg"]).where("date", ">=", asDate(from)).where("date", "<=", asDate(to)).orderBy("date").execute())
     .map((row) => ({ date: row.date, ctl: row.ctl === null ? null : Number(row.ctl), restingHr: row.resting_hr, weightKg: row.weight_kg === null ? null : Number(row.weight_kg) }));

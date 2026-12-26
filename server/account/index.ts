@@ -18,6 +18,12 @@ export async function loadStatus(userId: string): Promise<Pick<Access, "isActive
 }
 export const isActive = async (userId: string): Promise<boolean> => (await loadStatus(userId)).isActive;
 
+/** Nama dan email akun sendiri. Nama kosong = belum pernah diisi (akun dari undangan). */
+export async function loadIdentity(userId: string): Promise<{ name: string; email: string }> {
+  const { rows } = await getOwnerPool().query<{ name: string; email: string }>('select name, email from "user" where id = $1', [userId]);
+  return { name: rows[0]?.name.trim() ?? "", email: rows[0]?.email ?? "" };
+}
+
 export async function saveConsent(userId: string, policyVersion: string): Promise<void> {
   await withUser(userId, (trx) => trx.insertInto("privacy_consent").values({ user_id: userId, policy_version: policyVersion }).onConflict((oc) => oc.doNothing()).execute());
 }
