@@ -36,9 +36,9 @@ colors:
 typography:
   title:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "2.25rem"
+    fontSize: "1.625rem"
     fontWeight: 800
-    lineHeight: 1.25
+    lineHeight: 1.2
     letterSpacing: "-0.015em"
   heading:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
@@ -46,7 +46,7 @@ typography:
     fontWeight: 700
   data:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.625rem"
     fontWeight: 700
     fontFeature: "tnum"
   body:
@@ -91,7 +91,7 @@ components:
 
 Dipilih pemilik pada 2026-12-24, menggantikan dunia "Layar Data Bike Computer". PACEY terasa seperti instrumen yang bisa disentuh: kaca untuk yang melayang, permukaan timbul untuk yang ditekan, cekungan untuk data. Warnanya grafit dan emas, dengan cahaya hangat tipis yang diam di belakang semua layar. Proses pemilihannya ada di [audit UI/UX](docs/shared/design/audits/uiux-menyeluruh.md).
 
-Mode terang atau gelap mengikuti HP dan bisa diubah di Pengaturan → Tampilan. Pilihannya disimpan per perangkat.
+Mode terang atau gelap mengikuti HP dan bisa diubah di Profil → Tampilan. Pilihannya disimpan per perangkat.
 
 Brief layar yang disetujui sebelum 2026-12-24 masih menyebut istilah lama. Bacanya begini sampai tahap layarnya dikerjakan:
 
@@ -129,16 +129,35 @@ Semua nilai hanya dari `src/_app/styles/tokens.css`; mode gelap lewat `data-them
 
 **Plus Jakarta Sans** variabel untuk semuanya (fallback system-ui), dilayani sendiri lewat `next/font`. Angka biasa, bukan tabular: angka 1 tabularnya berkaki lebar. Spasi antarkata ditambah 0,08em karena spasi bawaannya sempit.
 
-- **Judul layar** (`TITLE_CLASS`): 800, 2.25rem, mengecil di layar sempit.
-- **Judul bagian** (`type-heading`): 700, 1.25rem.
-- **Angka** (`DataField`): 700, 1.5rem; angka utama kartu `type-value` 1.875rem; nama sesi dan penilaian `type-hero` 800, 2.5rem.
-- **Isi:** 400–600, 1rem–1.0625rem. **Label** (`LABEL_CLASS`): 500, 0.875rem, `muted`. Terkecil 0.8125rem, kecuali navigasi dan nama hari di strip minggu di bawah 360 px (0.75rem; harinya tertulis lagi di daftar).
+Satu peran = satu ukuran. Ukuran langsung (`text-[…]`) tidak dipakai di komponen.
+
+| Peran | Kelas | Ukuran, tebal |
+|---|---|---|
+| Nama aplikasi (Masuk) | `type-brand` | 60, 800 |
+| Judul pembuka (Persetujuan, onboarding) | `type-display` | 36, 800 |
+| Hal utama layar: nama sesi, hitung mundur event | `type-hero` | 32, 800 |
+| Judul layar di kepala | `type-title` (`TITLE_CLASS`) | 26, 800 |
+| Angka utama kartu | `type-value` | 26, 700 |
+| Angka berkelompok (`DataField`) | `text-2xl` | 24, 700 |
+| Judul bagian, di luar kartunya | `type-heading` | 20, 700 |
+| Nama baris, isian, tombol utama | `text-lg` | 17, 600–700 |
+| Isi | `text-base` | 16, 400–600 |
+| Keterangan di bawah nama, label, sumber | `text-sm`, `LABEL_CLASS` | 14, 400–500, `muted` |
+| Terkecil | `text-xs` 13, `type-nav` 12 | 500–600 |
+
+- `text-lg` tanpa tebal hanya untuk yang dibaca sambil lalu atau saat genting: bendera merah, garis waktu makan, dan kalimat inti sesi.
+- Kalimat utuh yang perlu dibaca (catatan kesehatan, pemberitahuan AI, keadaan kosong) tetap 16, walau `muted`.
+- Peran besar mengecil di layar sempit atau teks 200%. Navigasi dan nama hari di strip minggu boleh 12 di bawah 360 px (harinya tertulis lagi di daftar).
 
 **The Label-Lalu-Nilai Rule.** Label kecil `muted` di atas, nilai tebal `ink` di bawah. Tanpa huruf kapital semua.
 
 ## Layout
 
-Mobile-first satu kolom, maks 40rem dan di tengah ruang yang tersisa, padding layar 20px. Jarak antar kartu 20px, antar kelompok 24px. Navigasi mengambang di bawah, jadi isi diberi ruang bawah ekstra dan elemen lengket berada di atasnya. Desktop ≥1024px: navigasi di kiri; Hari ini, Insight, dan Sesi dua kolom (`Columns` di dalam induk `data-wide`, maks 70rem), layar lain tetap kolom baca. Urutan DOM = urutan di HP; peringatan selalu selebar layar di atas kedua kolom, putusan cuaca di atas dial. Dicek di 320 px, 375 px, dan desktop.
+**The Satu Hal Utama Rule.** Tiap layar punya satu jawaban yang paling besar (`hero`), sisanya lebih tenang. Isi yang sudah punya judul dan garis tidak perlu kartu. Aturan lengkap: [komposisi-premium](docs/shared/design/briefs/komposisi-premium.md).
+
+**Kepala layar** (`PageHeader`) sama di semua layar: kiri foto profil (empat tab) atau tombol kembali (layar dalam), lalu judul, lalu paling banyak dua tombol ikon di kanan. Lonceng notifikasi selalu di kanan atas tab, kecuali Coach yang memberi tempatnya ke tombol Darurat.
+
+Mobile-first satu kolom, maks 40rem dan di tengah ruang yang tersisa, padding layar 20px. Judul ke isinya 12px, antar bagian 32px. Navigasi menempel di dasar layar, jadi isi diberi ruang bawah ekstra dan elemen lengket berada di atasnya. Desktop ≥1024px: navigasi di kiri; Hari ini, Program, Progres, Profil, Insight, dan Sesi dua kolom (`Columns` di dalam induk `data-wide`, maks 70rem), layar lain tetap kolom baca. Jarak bermakna dari token: sisi dalam tombol `px-key` dan `px-cta`, tepi atas layar `pt-top-safe`, tepat di atas navigasi `bottom-above-nav`. Urutan DOM = urutan di HP; peringatan selalu selebar layar di atas kedua kolom, putusan cuaca di atas dial. Dicek di 320 px, 375 px, dan desktop. Di teks sangat besar (lebar < 18,5rem) ikon hiasan di baris hilang supaya namanya tidak patah per huruf.
 
 **Gerak.** Grafik, batang, dan busur dial tergambar sekali saat muncul (`draw-in`, `draw-arc`, 0,9 detik) dan tidak diulang saat data dimuat ulang. Angka utama dan teks tidak pernah menunggu gerak. Kursor: tombol naik 2px, panah baris bergeser 3px. Semua berhenti saat gerak dikurangi.
 
@@ -148,9 +167,11 @@ Permukaan adalah utilitas Tailwind di `tokens.css`. Pilih menurut perannya, jang
 
 | Utilitas | Peran |
 |---|---|
-| `surface` | Kartu isi, timbul |
+| `hero` | Hal utama layar, satu per layar: gradasi hangat tipis |
+| `surface` | Kartu isi: datar, garis tipis, tanpa bayangan |
+| `dock` | Navigasi yang menempel di dasar layar HP |
 | `glass` | Kartu yang perlu menonjol: peringatan, usulan, satu hal yang diperbaiki |
-| `bar` | Kaca yang dilewati isi: navigasi, kotak tulis Coach, pesan melayang |
+| `bar` | Kaca yang dilewati isi: kotak tulis Coach, pesan melayang |
 | `well` | Cekungan: data, jalur batang, tombol nonaktif, daftar di dalam formulir |
 | `field-box` | Isian: cekungan bergaris `edge` |
 | `key` | Yang bisa ditekan, timbul |
@@ -158,42 +179,50 @@ Permukaan adalah utilitas Tailwind di `tokens.css`. Pilih menurut perannya, jang
 | `accent-fill` | Tombol utama dan tujuan aktif |
 | `warn-block`, `alarm-block` | Blok peringatan penuh; tombol di dalamnya menyesuaikan sendiri |
 
-- `backdrop-filter` hanya di `bar`; yang lain berada di atas latar polos sehingga tidak perlu.
+- `backdrop-filter` hanya di `bar` dan `dock`; yang lain berada di atas latar polos sehingga tidak perlu.
 - `prefers-reduced-transparency`: semua kaca menjadi bidang padat. Mode kontras tinggi: garis transparan menjadi garis nyata.
 - Kartu timbul tidak disarangkan di kartu timbul; di dalamnya pakai `well`, `key`, atau garis `rule`. Isian, cekungan, dan tombol nonaktif tidak ditaruh di dalam blok peringatan penuh.
 
 ## Shapes
 
-Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), tombol dan label status penuh. Isi yang menyentuh tepi kartu mengikuti lengkungnya.
+Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), bilah melayang 36px (`rounded-bar`) dengan isi sepusat 30px (`rounded-bar-item`), batang kecil 4px (`rounded-bit`), tombol dan label status penuh. Isi yang menyentuh tepi kartu mengikuti lengkungnya.
 
 ## Components
 
-- **Button:** `utama` 56px selebar kolom; `biasa` timbul 48px; `teks` bergaris bawah 44px. Hover naik 2px (garis bawah saat gerak dikurangi), ditekan turun 1px, nonaktif = cekungan dengan teks redup, proses = label berganti dan fokus tetap.
+- **Button:** `utama` 56px selebar kolom; `biasa` timbul 48px; `teks` bergaris bawah 44px. Hover naik 2px (garis bawah saat gerak dikurangi), ditekan turun 1px, nonaktif = cekungan dengan teks redup, proses = roda berputar, label berganti, fokus tetap. `teks` hanya untuk langkah kecil di samping isian atau tombol lain, bukan aksi utama maupun aksi berbahaya.
 - **ChoiceField / TapChoice:** radio dan checkbox asli; tiap pilihan satu tombol timbul, terpilih = `picked` + tanda di kontrolnya.
-- **TextField / SelectField:** label selalu terlihat; fokus = outline tinta 3px mengelilingi isian; galat terhubung `aria-describedby`.
+- **SelectField / DateField (`PickerField`):** kotak isian yang membuka lembar: daftar dengan tanda centang, atau kalender sebulan. `<select>` dan `<input type="date">` bawaan browser tidak dipakai karena tampilannya berbeda di tiap perangkat.
+- **TextField:** label selalu terlihat; fokus = outline tinta 3px mengelilingi isian; galat terhubung `aria-describedby`.
 - **StatusBanner:** lingkaran ikon + judul, penjelasan, aksi. Nada: info, perhatian, terkunci, istirahat, bahaya, galat.
 - **DataField:** berkelompok di dalam satu `well`; data kosong berupa kalimat, bukan 0.
-- **Badge:** ikon + teks. **InfoTip:** nama awam + "?" yang membuka istilah teknis di tempat.
+- **Badge:** ikon + teks. **InfoTip:** nama awam + "?" yang membuka lembar berisi istilah teknis dan penjelasannya.
 - **HrChart:** detak per menit sebagai garis tinta di atas bidang berwarna zona yang memudar ke bawah; hanya SVG. Versi rinci punya garis batas zona target dan menit. Menit per zona selalu tertulis di layar yang sama atau di tautannya.
 - **SessionBars:** sesi dalam gambar kecil di baris usulan; lebar = menit, batang tinggi = blok inti. Nama dan durasinya selalu tertulis di dekatnya.
 - **SessionDial:** gambar khas sesi. Satu putaran = durasi, busur tebal = blok inti berangka menit bila muat, tengahnya total menit; istirahat = dial kosong berikon. Keterangannya selalu tertulis di bawahnya.
 - **Garis waktu:** `ol` dengan lingkaran ikon di atas satu garis; langkah biasa = `well`, yang dicari mata di jalan (berhenti makan) = `accent-fill` dengan angka menit besar. Lingkarannya penanda, bukan tombol.
-- **Baris pengaturan:** satu kartu per kelompok, barisnya dipisah garis; "Ubah" membuka di tempat, panah ke kanan membuka halaman lain.
-- **Memuat:** kerangka kartu berdenyut pelan; diam bila gerak dikurangi.
-- **BackLink:** pil kaca di atas judul halaman dalam.
-- **Strip minggu:** tujuh lingkaran di satu kartu kaca; bentuknya berbeda per status, bukan hanya warnanya.
+- **ListGroup / ListRow:** satu kartu per kelompok, barisnya dipisah garis. Satu baris = satu tombol penuh: ikon di `well`, nama, nilai sekarang, panah. Tanpa panah = langsung berjalan; ikon berputar selama proses. Alamat luar memakai ikon keluar.
+- **FileField:** satu tombol timbul "Pilih file" dengan nama file terpilih; tombol bawaan browser tidak tampil.
+- **Memuat:** kerangka berbentuk isinya nanti (`ListSkeleton` untuk daftar), berdenyut pelan; diam bila gerak dikurangi.
+- **EmptyState:** ikon di `well`, judul, kapan terisi, dan satu aksi bila ada.
+- **PageHeader:** lihat § Layout. **BackLink:** tombol ikon bundar 44px; kembali ke layar sebelumnya bila ada.
+- **Aksi akun:** Keluar dan Hapus akun di kelompok terakhir Profil. Di Persetujuan keduanya di balik ikon akun dan "Tidak setuju?", bukan tombol lepas di halaman.
+- **Strip minggu:** tujuh tanggal tanpa kartu; hari ini lingkaran `ink`, di bawahnya centang, silang, bendera, atau titik, jadi statusnya bukan hanya warna.
 - **Pesan obrolan:** pengguna = `accent-fill` di kanan, coach = `glass` di kiri; sudut bawah di sisi pengirim lancip. Penanda hari = pil padat `field` yang menempel di atas; `top-fade` memudarkan isi di baliknya, `bottom-fade` di balik kotak tulis sampai tepi bawah. Tombol kecil yang melayang di atas teks memakai `key` yang padat, bukan kaca.
-- **Dialog:** `<dialog>` bawaan browser dengan `surface`, hanya untuk laporan gejala darurat di Coach karena posisi baca tidak boleh hilang.
+- **Sheet:** mengubah atau mengisi sesuatu. `<dialog>` bawaan browser dari dasar layar, sudut atas 28px, pegangan, judul, dan X; tombol simpan menempel di dasar. Ditutup lewat geser ke bawah, ketuk luar, tombol kembali, Esc, atau X; isian yang berubah menanyakan "Buang perubahan?". Gagal menyimpan = tetap terbuka, pesannya di atas tombol. Desktop ≥1024px: dialog di tengah.
+- **ActionSheet:** beberapa aksi untuk satu benda (sesi, event, ingatan, pengguna), dibuka tombol tiga titik (`MoreButton`) atau barisnya sendiri. Yang berbahaya paling bawah, merah.
+- **ConfirmDialog:** keputusan berakibat besar. Judulnya pertanyaan, isinya akibatnya, fokus di judul supaya Enter tidak langsung menyetujui.
+- **Toast:** hasil aksi, satu dalam satu waktu, di atas navigasi. `berhasil` dan `info` hilang sendiri dan berhenti dihitung selama disorot; `gagal` menetap dengan "Coba lagi". Bukan untuk peringatan keselamatan, program terkunci, koneksi terputus, atau galat isian.
 - **Avatar:** SVG dari kode (`entities/progress`), 6 tier × pria/wanita, selalu berteks alternatif. Warnanya token `--c-avatar-*`, hanya untuk gambar ini.
 - **Grafik tren:** garis emas, area tipis, titik di hari terakhir; angka, arah, dan artinya tertulis.
-- **Navigasi:** pil kaca, empat tujuan ikon + teks; aktif = `accent-fill` + `aria-current`.
+- **Navigasi:** Hari ini, Program, Coach, Progres; ikon + teks, menempel di dasar (`dock`), aktif = `mark` + `aria-current`. Layar dalam tetap menyalakan tab asalnya.
 - **Hover:** kursor pointer di semua yang bisa diklik; tautan bergaris bawah menebal.
 
 ## Do's and Don'ts
 
 - **Do** ambil warna, huruf, dan permukaan hanya dari `tokens.css`; ikon dari `lucide-react`; target sentuh ≥44px.
 - **Do** cek kedua mode dan kontras di titik terburuk.
-- **Don't** menulis hex atau bayangan di komponen.
+- **Don't** menampilkan hasil aksi, formulir ubah, atau konfirmasi di sela halaman; pakai toast, lembar, atau dialog.
+- **Don't** menulis hex, `rgb()`, warna bawaan Tailwind, bayangan, `text-[…]`, atau `rounded-[…]` di komponen; ESLint menolaknya.
 - **Don't** menumpuk kaca di atas kaca atau memakai kaca untuk isi biasa.
 - **Don't** meniru tampilan aplikasi olahraga lain, atau membuat pesan keselamatan lucu maupun samar.
 - **Don't** menampilkan papan peringkat, koin, atau hukuman; perayaan naik tier hanya sekali, dan bukti progres langsung di bawahnya.

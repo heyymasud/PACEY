@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-24
 
 # Brief: Hari ini, setelah jam ride
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Asal: temuan 4 di [audit independen](../audits/uiux-independen.md). Menambah satu keadaan di bidang sesi [Hari ini](hari-ini.md). Susunan bagian lain tidak berubah.
 
 ## 1. Masalah

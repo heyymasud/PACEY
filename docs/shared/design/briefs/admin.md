@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-25
 
 # Brief: Admin (`/admin`) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: R1-06, R1-07 (FR-ADM-01, FR-ADM-02, FR-ADM-06, BR-ADM-01, BR-ADM-02, BR-ADM-05, AC-ADM-02, AC-ADM-03). Mode: **Operate**. Visual: DESIGN.md, di dalam `AppShell`.
 
 ## 1. Tugas

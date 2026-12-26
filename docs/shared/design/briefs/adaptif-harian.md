@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Adaptif harian (Sprint 6) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S6-02 (FR-WEA-01/02/05), S6-03 (FR-SAF-01/02/07, FR-WEA-03, NFR-ACC-02), S6-05 (FR-PRG-09), S6-06 (BR-SAF-05). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru. Melengkapi brief [Hari ini](hari-ini.md), [Sesi](sesi.md), dan [Pengaturan](pengaturan.md).
 
 ## 1. Tugas & pengguna

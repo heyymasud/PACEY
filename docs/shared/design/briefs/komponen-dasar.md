@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-22
 
 # Brief: Komponen dasar (`shared/ui`) & kerangka (`widgets/app-shell`) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S1-10 (NFR-ACC-01/02/03, NFR-USA-02, FR-DSB-03). Mode: **Operate**. Visual: DESIGN.md "Grafit" (diperbarui 2026-12-24, keputusan pemilik).
 
 ## 1. Tujuan

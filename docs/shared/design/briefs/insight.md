@@ -11,6 +11,10 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Insight (`/insight/[id]`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-04). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna

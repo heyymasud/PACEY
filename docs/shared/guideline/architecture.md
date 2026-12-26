@@ -310,7 +310,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `server/rules/compliance.ts` + job `activity.process` + `server/ai/insight.ts` | Penilaian, kartu insight 7 bagian, rasa ride, ride bebas, penanda keterbatasan | FR-INS-01, FR-INS-02, FR-INS-03, FR-INS-04, FR-INS-05, FR-INS-06, FR-INS-07, FR-DAT-09, BR-INS-01…08 |
 | `server/rules/fueling.ts`, `fueling-level.ts` + `server/session/fueling-card.ts` + tabel `fuel_item` | Rencana fueling, saran makan, evaluasi, stok, pantangan, level | FR-FUE-01, FR-FUE-02, FR-FUE-03, FR-FUE-04, FR-FUE-05, FR-FUE-06, FR-FUE-07, FR-FUE-08, FR-FUE-09, BR-FUE-01…07 |
 | `_pages/chat` + `_pages/memories` + `_app/api-routes` (chat, memory) + `server/chat` + `server/memory` + `server/ai/chat-prompt.ts` | Chat streaming, tool kartu aksi, memori, cakupan topik, kuota (R1), nada | FR-CHT-01, FR-CHT-02, FR-CHT-03, FR-CHT-04, FR-CHT-05, FR-CHT-06 (R1), FR-CHT-07, FR-CHT-08, BR-CHT-01…06 |
-| `features/rate-coach` + `_pages/metrics-summary` | 👍/👎 + alasan; ringkasan metrik sukses | FR-QLT-01, FR-QLT-02, G1–G4 |
+| `features/rate-coach` + `_pages/progress` | 👍/👎 + alasan; ringkasan metrik sukses | FR-QLT-01, FR-QLT-02, G1–G4 |
 | `server/rules/safety.ts` + job `daily.morning` | Sinyal harian, 3 level, bendera merah, keluhan nyeri, sakit, abaikan Kuning/Oranye, disclaimer | FR-SAF-01, FR-SAF-02, FR-SAF-03, FR-SAF-04, FR-SAF-05, FR-SAF-06, FR-SAF-07, BR-SAF-01…08 |
 | `server/weather` + job `weather.evening`, `daily.morning` | BMKG, AQI, usulan cuaca, notifikasi malam & pagi, atribusi | FR-WEA-01, FR-WEA-02, FR-WEA-03, FR-WEA-04, FR-WEA-05, BR-WEA-01…03 |
 | `server/push` + `public/sw.js` | Web push + kotak notifikasi | FR-NTF-01, FR-NTF-02, BR-NTF-01…04 |

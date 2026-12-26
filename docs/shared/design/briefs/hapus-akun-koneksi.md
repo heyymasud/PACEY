@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-25
 
 # Brief: Putus koneksi dan hapus akun (`/pengaturan`) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: R1-05, R1-08 (FR-DAT-08, FR-ADM-03, BR-ADM-03, AC-ADM-01, UF-13). Mode: **Operate**. Melanjutkan [brief Pengaturan](pengaturan.md).
 
 ## 1. Putus koneksi

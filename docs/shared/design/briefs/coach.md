@@ -22,6 +22,8 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Coach (Sprint 7) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S7-01, S7-02, S7-03, S7-04, S7-05, S7-06. Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna
@@ -77,4 +79,4 @@ Sejak program pertama: sesi yang dijalankan sesuai atau sebagian (target 70%), j
 
 ## 8. Batasan
 - Target ≥44 px, 320 px, teks 200%, terang & gelap, pointer dan hover untuk mouse. Jawaban diumumkan sekali setelah selesai (`role="status"`), bukan per kata; fokus tetap di kotak tulis. Bendera merah mengambil fokus.
-- Slice: `_pages/chat`, `_pages/memories`, `_pages/metrics-summary`, `features/report-red-flag` (Coach + Hari ini), `features/rate-coach` (Coach + Insight).
+- Slice: `_pages/chat`, `_pages/memories`, `_pages/progress` (ringkasan metrik), `features/report-red-flag` (Coach + Hari ini), `features/rate-coach` (Coach + Insight).

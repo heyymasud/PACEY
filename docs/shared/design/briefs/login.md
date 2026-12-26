@@ -9,6 +9,8 @@ status: disetujui pemilik 2026-12-21
 
 # Brief: Login (`/masuk`) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S0-06 (FR-ONB-01). Mode: **Operate**. Bergantung pada S0-12 (DESIGN.md + `tokens.css`): tampilan memakai arah visual itu; brief ini hanya menetapkan isi, perilaku, dan state.
 
 ## 1. Job & audiens

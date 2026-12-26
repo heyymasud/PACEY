@@ -13,6 +13,10 @@ status: disetujui pemilik 2026-12-22
 
 # Brief: Pengaturan (`/pengaturan`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S2-05 (FR-ONB-12, BR-PRG-13, AC-ONB-04, EC-PRG-04, BR-NTF-03). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.
 
 ## 1. Tugas

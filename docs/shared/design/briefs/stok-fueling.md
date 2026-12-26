@@ -9,6 +9,8 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Stok fueling saya (`/stok-fueling`) — PACEY
 
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S4-04 (FR-FUE-05, FR-FUE-08). Mode: **Operate**. Visual: DESIGN.md, tanpa arah baru.
 
 ## 1. Tugas & pengguna

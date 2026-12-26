@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-24
 
 # Brief: memendekkan Hari ini — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Asal: [audit independen](../audits/uiux-independen.md) temuan 2, 6 (bagian Hari ini), dan 12. Isinya menggantikan "Susunan sejak 2026-12-24" di [brief Hari ini](hari-ini.md) butir 3–8.
 
 ## Masalah

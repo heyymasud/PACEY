@@ -7,6 +7,10 @@ status: disetujui pemilik 2026-12-25
 
 # Brief: Event (R1-D) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: R1-18 sampai R1-21 (FR-EVT-01…08, UF-12). Mode: **Operate** (tambah event) dan **Read** (rencana hari H). Visual: DESIGN.md (Grafit), tanpa arah atau komponen baru.
 
 ## 1. Tugas & pengguna

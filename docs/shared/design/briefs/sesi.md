@@ -9,6 +9,10 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Sesi (`/sesi/[id]`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
+> 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).
+
 Task: S4-05 (FR-PRG-05, FR-FUE-02, UF-03), S4-06 (FR-PRG-06/07, AC-PRG-05, UF-06). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna

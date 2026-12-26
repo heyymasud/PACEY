@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-25
 
 # Brief: Progres (R1-C) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Task: R1-14 sampai R1-17 (FR-GAM-01…06, UF-14). Mode: **Read**. Visual: DESIGN.md (Grafit), tanpa arah baru. Tambahannya hanya gambar avatar dan lima token warnanya (kulit, bayangan kulit, rambut, lensa, emas).
 
 ## 1. Tugas & pengguna

@@ -7,6 +7,8 @@ status: disetujui pemilik 2026-12-25
 
 # Brief: Persetujuan privasi (`/persetujuan`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Task: R1-03 (FR-ONB-14, NFR-PRV-01). Mode: **Read** lalu satu keputusan. Visual: DESIGN.md.
 
 ## 1. Tugas

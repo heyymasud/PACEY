@@ -9,6 +9,8 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Notifikasi (`/notifikasi`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Task: S5-05 (FR-NTF-01/02, FR-ONB-13, AC-NTF-01, EC-NTF-01). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna

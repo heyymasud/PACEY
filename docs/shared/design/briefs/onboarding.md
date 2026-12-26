@@ -9,6 +9,8 @@ status: disetujui pemilik 2026-12-22
 
 # Brief: Onboarding & skrining (`/onboarding`) — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Task: S2-02 (FR-ONB-02/03/04/05/07/08/11/13/16, BR-SAF-07) dan S2-03 (FR-ONB-06, BR-SAF-08, BR-PRG-12). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna

@@ -28,6 +28,8 @@ status: disetujui pemilik 2026-12-22 (susunan sesi dulu; program pertama disusun
 
 # Brief: Hari ini (`/hari-ini`), check-in pagi, hasil program — PACEY
 
+> **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
+
 Task: S3-04 (FR-DSB-01…04, AC-DAT-03, NFR-USA-02, NFR-PRF-02), S3-05 (FR-DSB-05), S3-03 (FR-ONB-09/10, AC-ONB-03). Mode: **Operate**. Visual: DESIGN.md "Layar Data Bike Computer", tanpa arah baru.
 
 ## 1. Tugas & pengguna
