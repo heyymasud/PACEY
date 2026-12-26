@@ -1,8 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, ChevronRight, Clock, CloudSun, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { Check, Clock, CloudSun, Gauge, HeartPulse, type LucideIcon } from "lucide-react";
 import { describeEffort, formatHrRange, formatRideWindow, type Session, SESSION_LABELS, SessionDial, type Today } from "@/entities/training-day";
 import { describeVerdict, WeatherVerdict } from "@/entities/weather";
 import { eventPath, insightPath, sessionPath } from "@/shared/config";
@@ -48,14 +47,6 @@ function SessionDetail({ session, today, isPrimary, hasWarningCard, afterRide }:
   const title = t(SESSION_LABELS[session.kind]);
   /** Tanpa koneksi dan tanpa hari kosong, tidak ada yang bisa ditawarkan. */
   const offer = today.connection === "terhubung" || today.afterRide?.moveTo ? today.afterRide : null;
-  if (offer) {
-    return (
-      <section className="flex flex-col gap-3">
-        <h2 className="type-hero wrap-anywhere"><span className="sr-only">{t("Sesi hari ini:")}{" "}</span><Link href={sessionPath(session.id)} className="inline-flex min-h-11 items-center gap-1 hover:underline">{title}<ChevronRight aria-hidden size={28} className="shrink-0" /></Link></h2>
-        <AfterRide session={session} today={today} moveTo={offer.moveTo} isPrimary={isPrimary} {...afterRide} />
-      </section>
-    );
-  }
   /** Beberapa ride sehari: yang terlama paling mungkin sesinya. */
   const ride = isDone ? rides.filter((candidate) => candidate.date === date).sort((a, b) => b.minutes - a.minutes)[0] : undefined;
   const level = hasRide && !isDone && weather.available ? weather.level : null;
@@ -63,19 +54,22 @@ function SessionDetail({ session, today, isPrimary, hasWarningCard, afterRide }:
   return (
     <div className="flex flex-col gap-3">
       {isWarning && !hasWarningCard && <WeatherVerdict weather={weather} />}
-      <section className="hero p-5">
-        <h2 className="type-hero wrap-anywhere"><span className="sr-only">{t("Sesi hari ini:")}{" "}</span>{title}</h2>
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-4">
-          <div className="min-w-[min(100%,8.5rem)] flex-1 wrap-anywhere">
-            {isDone && <p className="mt-2"><Badge icon={Check}>{t("Selesai")}</Badge></p>}
-            {hasRide && <Facts session={session} today={today} />}
+      <section className="hero overflow-hidden">
+        <div className="p-5">
+          <h2 className="type-hero wrap-anywhere"><span className="sr-only">{t("Sesi hari ini:")}{" "}</span>{title}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-4">
+            <div className="min-w-[min(100%,8.5rem)] flex-1 wrap-anywhere">
+              {isDone && <p className="mt-2"><Badge icon={Check}>{t("Selesai")}</Badge></p>}
+              {hasRide && <Facts session={session} today={today} />}
+            </div>
+            {/* Di bawah 352 px turun baris dan mendorong tombolnya; isinya sudah tertulis di sampingnya. */}
+            <div className="max-[22rem]:hidden"><SessionDial session={session} isSmall /></div>
           </div>
-          {/* Di bawah 352 px turun baris dan mendorong tombolnya; isinya sudah tertulis di sampingnya. */}
-          <div className="max-[22rem]:hidden"><SessionDial session={session} isSmall /></div>
+          <p className="mt-4 max-w-prose text-base text-muted">{session.explanation}</p>
+          {/* Cuaca yang melarang berangkat tidak boleh kalah dari ajakan ride. */}
+          {hasRide && <div className="mt-5 *:w-full"><ButtonLink href={ride ? insightPath(ride.id) : sessionPath(session.id)} variant={isPrimary && level !== "tunda" ? "utama" : "biasa"}>{ride ? t("Lihat hasil ride") : t("Lihat rencana ride")}</ButtonLink></div>}
         </div>
-        <p className="mt-4 max-w-prose text-base text-muted">{session.explanation}</p>
-        {/* Cuaca yang melarang berangkat tidak boleh kalah dari ajakan ride. */}
-        {hasRide && <div className="mt-5 *:w-full"><ButtonLink href={ride ? insightPath(ride.id) : sessionPath(session.id)} variant={isPrimary && level !== "tunda" ? "utama" : "biasa"}>{ride ? t("Lihat hasil ride") : t("Lihat rencana ride")}</ButtonLink></div>}
+        {offer && <div className="border-t border-rule"><AfterRide session={session} today={today} moveTo={offer.moveTo} {...afterRide} /></div>}
       </section>
     </div>
   );

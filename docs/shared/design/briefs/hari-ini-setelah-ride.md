@@ -24,23 +24,28 @@ Semua syarat ini terpenuhi:
 Lewat tengah malam, layar sudah menampilkan hari baru.
 
 ## 3. Isi
-Menggantikan dial, kalimat rasa, dan "Lihat rencana ride". Nama sesi dan jamnya tetap. Nama sesinya menjadi tautan ke rencana.
+Kartu rencana tetap utuh: nama sesi, jam, target, dial, dan "Lihat rencana ride". Jam yang lewat tidak berarti rencananya selesai; pengguna bisa baru mau berangkat atau masih di jalan. Pertanyaannya satu baris di kaki kartu itu (keputusan pemilik 2026-12-26; sebelumnya kartu ini menggantikan rencana).
 
 ```
-Tempo                    16.00–16.40
 ┌──────────────────────────────────┐
-│ Sudah gowes?                     │
+│ Tempo                            │
+│ 16.00–16.40              ( dial )│
+│ [      Lihat rencana ride      ] │
+├──────────────────────────────────┤
+│ Sudah gowes?                   › │
 │ Ride-mu belum masuk.             │
-│ [ Sudah, ambil datanya ]  utama  │
-│ [ Belum, pindah ke besok ]       │
-│ Kalau dibiarkan, besok pagi sesi │
-│ ini dicatat terlewat.            │
 └──────────────────────────────────┘
 ```
 
+Diketuk, terbuka lembar "Sudah gowes?":
+- Keterangan: "Ride-mu belum masuk. Kalau dibiarkan, besok pagi sesi ini dicatat terlewat."
+- **Sudah, ambil datanya** (tombol utama lembar)
+- **Unggah file ride**
+- **Belum, pindah ke …**
+
 **Sudah, ambil datanya** sama dengan "Sinkronkan sekarang", termasuk batas sekali per 5 menit.
-- Selama menunggu: "Sedang mengambil ride-mu…".
-- Ride masuk: kembali ke tampilan sesi selesai dengan "Lihat hasil ride".
+- Lembarnya langsung tertutup. Selama menunggu, barisnya berputar: "Mengambil data terbaru…".
+- Ride masuk: barisnya hilang dan kartunya menjadi sesi selesai dengan "Lihat hasil ride".
 - Belum ada: "Ride-mu belum masuk juga. Pastikan jam atau bike computer-mu sudah mengirimnya ke intervals.icu, lalu coba lagi beberapa menit lagi."
 
 **Belum, pindah ke …** menyebut hari kosong terdekat di minggu ini: "besok", atau nama harinya.
@@ -55,10 +60,10 @@ Tempo                    16.00–16.40
 |---|---|
 | Tidak ada hari kosong | Tombol pindah tidak tampil |
 | Sesi berat | Kalimat terakhir: "Kalau dibiarkan, besok pagi sesi ini dicatat terlewat dan dicarikan hari lain bila ada." (BR-PRG-05) |
-| intervals.icu belum terhubung atau terputus | Tanpa tombol ambil data dan tanpa kalimat "dicatat terlewat", karena sesi tidak dinilai terlewat. Bannernya sudah menawarkan hubungkan. Bila juga tidak ada hari kosong, kartunya tidak tampil |
-| Ada usulan cuaca atau zona | Tombol utamanya milik usulan itu; "Sudah, ambil datanya" menjadi tombol biasa |
+| intervals.icu belum terhubung atau terputus | Tanpa tombol ambil data dan tanpa kalimat "dicatat terlewat", karena sesi tidak dinilai terlewat. Bannernya sudah menawarkan hubungkan. Bila juga tidak ada hari kosong, barisnya tidak tampil |
+| Ada usulan cuaca atau zona | Tombol utama layar milik usulan itu; baris dan lembarnya tidak berubah |
 | Peringatan Perhatian atau Istirahat | Bannernya tetap di atas dan tidak berubah |
-| Pindah ditolak server | Alasannya tampil di atas tombol, dan layarnya dimuat ulang |
+| Pindah ditolak server | Lembarnya tetap terbuka, alasannya lewat toast, dan layarnya dimuat ulang |
 | Jatah sinkron habis atau baru saja ditekan | Pesan yang sudah ada sekarang |
 
 ## 5. Tidak termasuk

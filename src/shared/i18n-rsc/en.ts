@@ -749,7 +749,6 @@ export const EN: Dictionary = {
   "{nilai} dipindah ke {longDate}.": "{nilai} moved to {longDate}.",
   "Belum, pindah ke {target}": "Not yet, move it to {target}",
   "Sudah gowes?": "Have you ridden?",
-  "Mengambil…": "Fetching…",
   "Sudah, ambil datanya": "Yes, get the data",
   "Unggah file ride": "Upload a ride file",
   "Segar": "Fresh",
