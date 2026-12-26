@@ -9,7 +9,7 @@ Rancangan: setiap hari 01.00 WIB, `docker/backup.sh` membuat `pg_dump`, mengenkr
 Keputusan pemilik 2026-12-25: salinan di luar VPS disimpan di **Google Drive** (`rclone`, dengan nama remote `luar`; pilih izin `drive.file` supaya rclone hanya melihat berkas buatannya sendiri).
 
 1. Di **laptop**: `age-keygen -o pacey-backup.key`. Simpan berkas itu di pengelola kata sandi, bukan di VPS atau repo. Tanpa kunci ini backup tidak bisa dibuka. Baris `public key: age1…` boleh disalin ke VPS.
-2. Di VPS: `apt install -y age rclone`, lalu sebagai `deploy` jalankan `rclone config` (pemilik sendiri yang login ke penyimpanannya).
+2. Di VPS: `apt install -y age rclone`, lalu masuk dari laptop dengan `ssh -L 53682:localhost:53682 deploy@pacey.web.id` dan jalankan `rclone config` (pemilik sendiri yang login). `client_id` bawaan rclone dihentikan Google selama 2026 ([rclone](https://rclone.org/drive/)), jadi buat OAuth client sendiri di Google Cloud (jenis Desktop app, Drive API aktif, status aplikasi In production) dan isikan saat ditanya.
 3. Salin `docker/backup.sh` ke `/opt/coach/backup.sh`, `chmod 700`.
 4. Coba sekali: `AGE_RECIPIENT=age1… RCLONE_TARGET=luar:pacey-backup /opt/coach/backup.sh`. Harus ada satu berkas di `/opt/coach/backups` dan di penyimpanan luar.
 5. `crontab -e` sebagai `deploy` (VPS memakai UTC, 18.00 UTC = 01.00 WIB):
@@ -43,7 +43,7 @@ Rancangan: folder dan compose project kedua di VPS yang sama, dengan database, k
 1. DNS: record `A staging → IP VPS`.
 2. `/opt/coach-staging` (owner `deploy`): salin `docker/compose.yml`, `docker/db-init/`, dan `db/migrations/`.
 3. `.env` baru (`chmod 600`) dengan variabel yang sama seperti `docker/vps-setup.md` langkah 7, **semua kata sandi dan kunci dibuat baru**, ditambah `COMPOSE_PROJECT_NAME=pacey-staging`, `WEB_PORT=3110`, `IMAGE_TAG=staging`, `BETTER_AUTH_URL=https://staging.pacey.web.id`. `INTERVALS_CLIENT_ID` dikosongkan: admin staging terhubung dengan API key.
-4. Image dari `dev`, di laptop: `docker build -t ghcr.io/heyymasud/pacey:staging . && docker push ghcr.io/heyymasud/pacey:staging`.
+4. Image dari `feat/r1` (setelah digabung: `dev`), di laptop: `docker build -t ghcr.io/heyymasud/pacey:staging .`, lalu kirim tanpa registry: `docker save ghcr.io/heyymasud/pacey:staging | gzip | ssh deploy@pacey.web.id docker load`.
 5. `docker compose up -d db web worker` (tanpa `9router`).
 6. nginx: salin `nginx-pacey.conf` menjadi `pacey-staging`, ganti `server_name` dan port 3110, tambahkan `auth_basic` supaya tidak terbuka untuk umum, `nginx -t && systemctl reload nginx`, lalu `certbot --nginx -d staging.pacey.web.id`.
 7. Buat admin staging dengan `scripts/create-owner.ts`, lalu jalankan alur undangan sampai hapus akun. Setelah selesai: `docker compose stop`.

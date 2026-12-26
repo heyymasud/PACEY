@@ -13,4 +13,5 @@ mv "$file.partial" "$file" # hanya dump yang selesai yang mendapat nama akhir
 rclone copy "$file" "$RCLONE_TARGET"
 # 7 hari, juga di luar VPS: akun yang dihapus tidak boleh bertahan di backup lebih lama (kebijakan privasi: 30 hari).
 find backups -name 'coach-*.dump.age' -mtime +6 -delete
-rclone delete --min-age 7d --include 'coach-*.dump.age' "$RCLONE_TARGET"
+# Tanpa Sampah: Google Drive menahan berkas terhapus 30 hari lagi, melewati batas 30 hari itu.
+rclone delete --drive-use-trash=false --min-age 7d --include 'coach-*.dump.age' "$RCLONE_TARGET"
