@@ -164,7 +164,7 @@ test("grafik detak ride lama dicicil: label dan zona yang sudah ada tidak beruba
   expect(jobsNamed(JOBS.chart)).toHaveLength(2);
 });
 
-test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling", async () => {
+test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling, menunggu analisis selesai", async () => {
   await withUser(userId, (trx) => trx.updateTable("connection").set({ poll_fallback: true }).execute());
   await routeWebhookActivity(boss, { athleteId, intervalsId: "a1", deleted: false }, NOW);
   await routeWebhookActivity(boss, { athleteId: "tidak-dikenal", intervalsId: "a1", deleted: false }, NOW);
@@ -172,6 +172,7 @@ test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sam
   await pollActivities(boss, userId, NOW);
   const keys = jobsNamed(JOBS.process).map((j) => j.options.singletonKey);
   expect(keys).toEqual([keys[0], keys[0]]);
+  expect(jobsNamed(JOBS.process).map((j) => j.options.startAfter)).toEqual([90, undefined]);
   expect(await readConnection()).toMatchObject({ poll_fallback: false, last_webhook_at: NOW });
 });
 

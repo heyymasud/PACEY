@@ -17,6 +17,8 @@ const MAX_DELETION_CHECKS = 10;
 const MAX_CHARTS = 5;
 const HISTORY_WELLNESS_DAYS = 42; // arsitektur § 4.1
 const HISTORY_OLDEST = "2000-01-01"; // "sejauh tersedia" (FR-DAT-03)
+// ponytail: jeda tetap supaya analisis intervals.icu selesai dan event UPLOADED + ANALYZED menyatu lewat singletonKey. Analisis yang lebih lama diperbaiki event ANALYZED atau rekonsiliasi malam.
+const WEBHOOK_DELAY_S = 90;
 const WEBHOOK_SILENCE_MS = 24 * 3600_000; // BR-DAT-01
 
 async function localToday(userId: string, now: Date): Promise<string> {
@@ -24,7 +26,7 @@ async function localToday(userId: string, now: Date): Promise<string> {
 }
 
 async function enqueueProcess(boss: PgBoss, userId: string, intervalsIds: string[], via: "webhook" | "polling"): Promise<void> {
-  for (const intervalsId of intervalsIds) await enqueueForUser(boss, JOBS.process, userId, intervalsId, { intervalsId, via });
+  for (const intervalsId of intervalsIds) await enqueueForUser(boss, JOBS.process, userId, intervalsId, { intervalsId, via }, via === "webhook" ? { startAfter: WEBHOOK_DELAY_S } : {});
 }
 
 /** Aktivitas yang masih dianalisis intervals.icu belum punya beban, jadi ditunggu; lewat dari kemarin diambil apa adanya. */

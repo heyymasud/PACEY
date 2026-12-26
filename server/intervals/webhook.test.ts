@@ -12,7 +12,7 @@ test("secret di body atau header Authorization diterima; selain itu ditolak", ()
   expect(parseWebhook(null, null, "s")).toBeNull();
 });
 
-test("hanya ACTIVITY_ANALYZED & ACTIVITY_DELETED yang diteruskan; bentuk tak dikenal diabaikan", () => {
-  const events = [event("ACTIVITY_UPLOADED"), { type: "CALENDAR_UPDATED", events: [] }, "aneh", event("ACTIVITY_ANALYZED"), event("ACTIVITY_DELETED")];
-  expect(parseWebhook({ secret: "s", events }, null, "s")?.map((e) => e.deleted)).toEqual([false, true]);
+test("ride baru, hitung ulang, dan penghapusan diteruskan; bentuk tak dikenal diabaikan", () => {
+  const events = [event("ACTIVITY_UPLOADED"), event("ACTIVITY_UPDATED"), { type: "CALENDAR_UPDATED", events: [] }, "aneh", event("ACTIVITY_ANALYZED"), event("ACTIVITY_DELETED")];
+  expect(parseWebhook({ secret: "s", events }, null, "s")?.map((e) => e.deleted)).toEqual([false, false, true]);
 });

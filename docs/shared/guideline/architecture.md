@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.22 |
+| Versi dokumen | 1.23 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.23 | 2026-12-26 | Webhook ride baru memakai `ACTIVITY_UPLOADED`, diproses setelah 90 detik; `ACTIVITY_ANALYZED` hanya untuk ride yang dihitung ulang (§ 2.2, § 4.1) |
 | 1.22 | 2026-12-25 | Sprint R1-D seperti dibangun: event, kesiapan, taper, rencana hari H, GPX, pemulihan, lencana event, `009_r1d.sql` (§ 3.2, § 3.3c, § 3.3i, § 3.4, § 6, § 7, § 8.7). Satu `GET /api/events/:id` menggantikan rancangan endpoint kesiapan dan rencana hari H |
 | 1.21 | 2026-12-25 | Sprint R1-C seperti dibangun: XP dihitung ulang dari riwayat (`server/progress`), avatar SVG, misi, lencana, bukti progres, rapor bulanan, `008_r1c.sql` (§ 3.2, § 3.3h, § 5, § 6.2, § 7, § 8.7). `xp.backfill` dan `mission.reset` digabung menjadi `progress.sync` |
 | 1.20 | 2026-12-25 | Sprint R1-B seperti dibangun: dua bahasa (`server/i18n`, `shared/i18n`, `shared/i18n-rsc`), nada coach, kuota chat sebagai event SSE, unggah FIT/GPX, level Terlatih, istilah gejala darurat bahasa Inggris, dan `007_r1b.sql` (§ 3.2, § 4.1, § 7, § 8.1, § 8.4, § 8.6) |
@@ -161,7 +162,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A[Webhook ACTIVITY_ANALYZED<br/>atau polling 15 menit] --> B{Sudah ada<br/>intervals_id?}
+  A[Webhook ACTIVITY_UPLOADED<br/>atau polling 15 menit] --> B{Sudah ada<br/>intervals_id?}
   B -- ya, tidak dihitung ulang --> Z[Metrik diperbarui, stream tidak diambil, EC-DAT-04]
   B -- dihapus di intervals.icu, 404 --> Y[Hapus baris activity]
   B -- tidak --> C[Job activity.process]
@@ -466,7 +467,7 @@ Detektor desain impeccable (`/impeccable hooks on`) diaktifkan setelah `DESIGN.m
 | Mode koneksi | **R0**: API key pribadi pemilik (Basic auth) selama OAuth app belum disetujui. **R1**: OAuth wajib (C1) |
 | Scope OAuth | `ACTIVITY:READ`, `WELLNESS:READ`, `SETTINGS:READ`, `SETTINGS:WRITE` (OQ-01); `ACTIVITY:WRITE` untuk upload file (FR-DAT-07), diminta saat menghubungkan dan boleh ditolak: koneksi tanpa izin itu tetap membaca ride, hanya tidak bisa mengunggah |
 | Token | Disimpan terenkripsi AES-256-GCM (`connection.token_enc`); tidak ada refresh token → respons 401/403 = koneksi `terputus` (EC-DAT-01), kecuali 403 saat membaca zona (izin pengaturan kurang; zona lama dipakai). Callback OAuth menolak izin yang tidak lengkap |
-| Aktivitas baru | Webhook `ACTIVITY_ANALYZED` (diutamakan karena metrik sudah dihitung) → web meng-enqueue `activity.route` → worker (role sistem) memetakan `athlete_id` ke pengguna → `activity.process`. Hitung ulang ride tersimpan yang lebih tua dari 7 hari dilewati agar hitung ulang massal tidak menghabiskan anggaran; `ACTIVITY_DELETED` selalu diteruskan. Mode API key: polling daftar aktivitas tiap 15 menit **hanya 05.00–21.00 waktu lokal** (BR-DAT-01), melewati aktivitas yang belum selesai dianalisis (`analyzed` kosong) |
+| Aktivitas baru | Webhook `ACTIVITY_UPLOADED` (ride baru) dan `ACTIVITY_ANALYZED` (ride lama dihitung ulang; keterangan di halaman Manage App intervals.icu), diproses 90 detik kemudian supaya metriknya sudah dihitung dan kedua event menyatu → web meng-enqueue `activity.route` → worker (role sistem) memetakan `athlete_id` ke pengguna → `activity.process`. Hitung ulang ride tersimpan yang lebih tua dari 7 hari dilewati agar hitung ulang massal tidak menghabiskan anggaran; `ACTIVITY_DELETED` selalu diteruskan. Mode API key: polling daftar aktivitas tiap 15 menit **hanya 05.00–21.00 waktu lokal** (BR-DAT-01), melewati aktivitas yang belum selesai dianalisis (`analyzed` kosong) |
 | Polling cadangan OAuth | Bila rekonsiliasi menemukan aktivitas yang terlewat **dan** tidak ada webhook diterima >24 jam untuk pengguna itu → `connection.poll_fallback = true` → pengguna ikut `poll.activities` sampai webhook diterima lagi (BR-DAT-01) |
 | Sinkronkan sekarang | `POST /api/sync` (FR-DAT-10): ambil daftar aktivitas 2 hari terakhir + wellness hari ini, segera, juga di luar jendela polling. Maks 1× per 5 menit per pengguna; tunduk batas lunak request harian |
 | API key → OAuth | Setelah OAuth app disetujui, pemilik menjalankan `/api/oauth/intervals/start`; callback menimpa baris `connection` (`method='oauth'`, token baru; `intervals_athlete_id` wajib sama, bila beda ditolak). Polling berhenti otomatis (filter `api_key`/`poll_fallback`); riwayat tidak diimpor ulang |
