@@ -9,6 +9,8 @@ import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveConnection } from "../intervals/connection";
 import { JOBS } from "../jobs";
 import { createFakeBoss } from "../jobs/fake-boss";
+import { loadToday } from "../today";
+import { toZoneTimes } from "./facts";
 import { loadInsight, RideNotFoundError, saveRpe } from "./index";
 import { enqueuePendingInsights, writeInsight } from "./write";
 
@@ -141,4 +143,38 @@ test("isolasi: ride pengguna lain, lari, dan id asal → tidak ditemukan", async
   await expect(loadInsight(other, id, NOW)).rejects.toBeInstanceOf(RideNotFoundError);
   await expect(saveRpe(other, id, "pas")).rejects.toBeInstanceOf(RideNotFoundError);
   await expect(loadInsight(userId, run, NOW)).rejects.toBeInstanceOf(RideNotFoundError);
+});
+
+/** 60 menit, 15 menit di tengahnya tanpa detak; zona sampai 7 seperti intervals.icu. */
+const HOLE = { hr_quality: "rusak", hr_summary: JSON.stringify({ movingS: 3600, zoneS: [540, 1620, 405, 81, 27, 0, 27], aboveTarget: [], inTarget: [], chart: { perMinute: [...Array<number>(20).fill(125), ...Array<null>(15).fill(null), ...Array<number>(25).fill(130)], limits: [114, 133, 152, 170, 175, 180, 190], avgBpm: 128, maxBpm: 171 } }) };
+
+test("BR-INS-06, FR-INS-07: rekaman bolong tetap bergrafik dan berzona, labelnya dari durasi, dan diceritakan coach", async () => {
+  const id = await addRide("bolong", HOLE);
+  const insight = await loadInsight(userId, id, NOW);
+  expect(insight).toMatchObject({
+    assessment: { label: "sesuai", zonePct: null }, limitations: ["15 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat. Sesinya dinilai dari durasi saja."],
+    text: { assessment: expect.stringContaining("Dari 45 menit") },
+  });
+  expect(insight.ride.hr?.perMinute.slice(19, 36)).toEqual([125, ...Array<null>(15).fill(null), 130]);
+  expect(insight.ride.zones).toEqual([
+    { minutes: 9, pct: 20, bpm: { from: null, to: 114 } }, { minutes: 27, pct: 60, bpm: { from: 115, to: 133 } }, { minutes: 7, pct: 15, bpm: { from: 134, to: 152 } },
+    { minutes: 1, pct: 3, bpm: { from: 153, to: 170 } }, { minutes: 1, pct: 2, bpm: { from: 171, to: null } },
+  ]);
+  expect((await loadToday(userId, NOW)).rides[0]).toMatchObject({ hrNote: "15 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat.", hr: { perMinute: expect.arrayContaining([null]) } });
+  await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate: reply(answer("sesuai", "Dari 45 menit yang detaknya terekam, 27 menit di Zona 2.")), now: NOW });
+  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "ai_ok", text: { assessment: expect.stringContaining("27 menit di Zona 2") } });
+});
+
+test("BR-INS-05/06: ride bebas yang rusak tanpa penilaian; lonjakan disebut lonjakan; MTB dengan sensor pergelangan tetap tanpa zona; ride lama tanpa grafik tetap berzona", async () => {
+  const free = await addRide("bebas", { ...HOLE, start_at: new Date("2026-12-23T00:00:00Z"), date_local: "2026-12-23", hr_summary: JSON.stringify({ ...HR, movingS: 3700 }) });
+  expect(await loadInsight(userId, free, NOW)).toMatchObject({ assessment: null, limitations: [expect.stringContaining("melonjak tidak wajar")], ride: { hr: null, zones: [{ pct: 17, bpm: null }, { pct: 33 }, { pct: 50 }, { pct: 0 }, { pct: 0 }] } });
+  const short = await addRide("sebentar", { ...HOLE, start_at: new Date("2026-12-23T04:00:00Z"), date_local: "2026-12-23", hr_summary: JSON.stringify({ ...HR, zoneS: [0, 20, 0, 0, 0] }) });
+  expect(await loadInsight(userId, short, NOW)).toMatchObject({ limitations: [expect.stringContaining("60 menit")], text: { assessment: expect.not.stringContaining("Zona") }, ride: { zones: null } });
+  const mtb = await addRide("mtb", { ...HOLE, ride_kind: "mtb" });
+  expect(await loadInsight(userId, mtb, NOW)).toMatchObject({ limitations: [expect.stringContaining("Chest strap"), expect.stringContaining("rasa ride")], ride: { hr: null, zones: null, recording: null } });
+});
+
+test("kurang dari 5 zona: zona teratas tanpa batas atas; tidak ada yang terekam → null", () => {
+  expect(toZoneTimes([60, 0, 180], [120, 140, 160])).toEqual([{ minutes: 1, pct: 25, bpm: { from: null, to: 120 } }, { minutes: 0, pct: 0, bpm: { from: 121, to: 140 } }, { minutes: 3, pct: 75, bpm: { from: 141, to: null } }]);
+  expect(toZoneTimes([0, 0, 0, 0, 0], [])).toBeNull();
 });

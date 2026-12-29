@@ -1,6 +1,7 @@
 // Kalimat insight dari mesin aturan (PRD § 8.4, FR-INS-07, NFR-REL-02): keterbatasan data, catatan, dan cadangan bila AI gagal. Fungsi murni.
 import { t } from "../i18n";
 import type { Flag, Label, Rpe } from "./compliance";
+import type { Recording } from "./hr-summary";
 import type { SessionKind } from "./program";
 
 export type DayPart = "pagi" | "siang" | "sore" | "malam";
@@ -18,7 +19,7 @@ export type InsightFacts = {
   /** null = ride bebas (BR-INS-08). */
   session: { label: Label; kind: SessionKind; hard: boolean; planMin: number; riddenMin: number; durationOk: boolean; zonePct: number | null; zoneOk: boolean | null; zoneTarget: number | null } | null;
   flags: Flag[];
-  ride: { minutes: number; km: number | null; load: number | null; zoneMin: number[] | null; rpe: Rpe | null };
+  ride: { minutes: number; km: number | null; load: number | null; /** Hanya dari detak yang terekam. */ zoneMin: number[] | null; /** Terisi = rekamannya rusak: zonanya diceritakan, tidak dinilai (BR-INS-06). */ recording: Recording | null; rpe: Rpe | null };
   /** Semua ride sepeda di hari itu, urut waktu. */
   day: DayRide[];
   similar: SimilarRide | null;
@@ -34,25 +35,36 @@ const SHORT_BREAK_MIN = 60;
 export const WARM_UP = "10 menit pertama";
 
 const LIMITATIONS: Partial<Record<Flag, string>> = {
-  hr_rusak: "Rekaman detak jantungnya terputus-putus, jadi zona tidak dinilai. Penilaian memakai durasi saja.",
   tanpa_hr: "Tidak ada rekaman detak jantung, jadi zona tidak dapat dinilai. Penilaian memakai durasi saja.",
   tanpa_zona: "Batas zona detak jantungmu belum diketahui, jadi penilaian memakai durasi saja.",
   mtb_pergelangan: "Sensor di pergelangan sering meleset di MTB atau gravel, jadi zona tidak dinilai. Chest strap (sabuk dada) lebih akurat untuk medan ini.",
 };
 const FREE_LIMITATIONS: Partial<Record<Flag, string>> = {
-  hr_rusak: "Rekaman detak jantungnya terputus-putus, jadi menit per zona tidak ditampilkan.",
   tanpa_hr: "Tidak ada rekaman detak jantung, jadi zona tidak dapat dinilai.",
 };
 
+const BAD_RECORDING = "Detak jantungnya tidak terekam dengan baik, jadi angkanya mungkin tidak akurat.";
+const BY_DURATION = "Sesinya dinilai dari durasi saja.";
+
+/** Satu catatan untuk rekaman yang rusak, menurut sebabnya. */
+export function describeRecording({ missingMin, isErratic }: Recording): string {
+  if (isErratic) return t("Detak jantungnya beberapa kali melonjak tidak wajar, jadi angkanya mungkin tidak akurat.");
+  if (missingMin === null) return t(BAD_RECORDING);
+  return t("{minutes} menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat.", { minutes: missingMin });
+}
+
 /** Kalimat keterbatasan data, bukan dari AI. */
-export function describeLimits({ flags, session, ride }: Pick<InsightFacts, "flags" | "session" | "ride">): string[] {
+export function describeLimits({ flags, session, ride, day }: Pick<InsightFacts, "flags" | "session" | "ride" | "day">): string[] {
+  const own = ride.recording ? [describeRecording(ride.recording)] : [];
   const isOffroad = flags.includes("mtb_pergelangan");
   if (session && session.zoneOk !== null) {
-    return isOffroad || flags.includes("hr_rusak") || flags.includes("tanpa_hr") ? [t("Ada ride singkat yang detak jantungnya tidak bisa dipakai, jadi ride itu tidak ikut dihitung di zona.")] : [];
+    return isOffroad || flags.includes("hr_rusak") || flags.includes("tanpa_hr") ? [...own, t("Ada ride singkat yang detak jantungnya tidak bisa dipakai, jadi ride itu tidak ikut dihitung di zona.")] : [];
   }
   // Satu alasan cukup: BR-INS-05 menang atas HR rusak (penilaiannya bukan durasi saja), dan HR rusak atas ride lain yang tanpa HR.
   const shown = flags.filter((flag) => !(isOffroad && flag === "hr_rusak") && !((isOffroad || flags.includes("hr_rusak")) && flag === "tanpa_hr"));
-  const texts = shown.flatMap((flag) => (session ? LIMITATIONS[flag] : FREE_LIMITATIONS[flag] ?? LIMITATIONS[flag]) ?? []).map((limit) => t(limit));
+  const byDuration = session && shown.includes("hr_rusak") && (ride.recording || day.length < 2 ? t(BY_DURATION) : t("Detak jantung di ride lain hari itu tidak terekam dengan baik, jadi penilaian memakai durasi saja."));
+  const broken = [...own, byDuration].filter(Boolean).join(" ");
+  const texts = [...(broken ? [broken] : []), ...shown.flatMap((flag) => (session ? LIMITATIONS[flag] : FREE_LIMITATIONS[flag] ?? LIMITATIONS[flag]) ?? []).map((limit) => t(limit))];
   return session && isOffroad && ride.rpe === null ? [...texts, t("Isi rasa ride supaya penilaiannya lengkap.")] : texts;
 }
 
@@ -76,12 +88,20 @@ export function describeNotes(facts: InsightFacts): string[] {
   ].filter((note): note is string => typeof note === "string");
 }
 
-function assess({ session, day }: InsightFacts): string {
-  if (!session) return t("Ride ini di luar sesi program. Bebannya tetap dihitung.");
+/** Zona dari bagian yang terekam: fakta saja, tanpa menilai dan tanpa menebak bagian yang hilang. */
+function describeRecorded({ ride: { zoneMin, recording } }: InsightFacts): string | null {
+  if (!zoneMin || !recording) return null;
+  const minutes = Math.max(...zoneMin);
+  return t("Dari {recorded} menit di ride ini yang detaknya terekam, paling lama di Zona {zone}: {minutes} menit.", { recorded: recording.recordedMin, zone: zoneMin.indexOf(minutes) + 1, minutes });
+}
+
+function assess(facts: InsightFacts): string {
+  const { session, day } = facts;
+  if (!session) return [t("Ride ini di luar sesi program. Bebannya tetap dihitung."), describeRecorded(facts)].filter(Boolean).join(" ");
   const { durationOk, planMin, riddenMin, zoneOk, hard } = session;
   const zoneTarget = session.zoneTarget ?? "";
   const duration = durationOk ? t("Waktu gowesmu memenuhi rencana hari itu.") : t("Waktu gowesmu kurang {minutes} menit dari rencana.", { minutes: Math.max(1, planMin - riddenMin) });
-  const zone = zoneOk === null ? null : hard
+  const zone = zoneOk === null ? describeRecorded(facts) : hard
     ? (zoneOk ? t("Blok beratnya kena di Zona {zoneTarget}.", { zoneTarget }) : t("Blok beratnya belum cukup lama di Zona {zoneTarget}.", { zoneTarget }))
     : (zoneOk ? t("Detak jantungmu terjaga santai.") : t("Detak jantungmu cukup lama di atas zona santai."));
   return [day.length > 1 && t("Dihitung dari {length} ride di hari itu.", { length: day.length }), duration, zone].filter(Boolean).join(" ");

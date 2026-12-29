@@ -48,7 +48,7 @@ async function checkProgram(event: Partial<Pick<ProgramInput, "events" | "mainEv
 /** Berangkat dan pulang kerja: jeda panjang, ride sore terlalu berat. */
 const TWO_RIDES: InsightFacts = {
   session: { label: "sebagian", kind: "endurance", hard: false, planMin: 60, riddenMin: 60, durationOk: true, zonePct: 63, zoneOk: false, zoneTarget: 2 },
-  flags: ["lonjakan_ditoleransi"], ride: { minutes: 30, km: 10.4, load: 28, zoneMin: [2, 6, 17, 5, 0], rpe: "berat" },
+  flags: ["lonjakan_ditoleransi"], ride: { minutes: 30, km: 10.4, load: 28, zoneMin: [2, 6, 17, 5, 0], recording: null, rpe: "berat" },
   day: [{ isThis: false, part: "pagi", minutes: 30, gapMin: null, aboveZoneMin: 0 }, { isThis: true, part: "sore", minutes: 30, gapMin: 570, aboveZoneMin: 22 }], similar: { daysAgo: 6, minutes: 28, km: 9.9, load: 20 },
 };
 

@@ -153,15 +153,16 @@ test("grafik detak ride lama dicicil: label dan zona yang sudah ada tidak beruba
   await store("lama", "ok", old);
   await store("rusak", "rusak", old);
   await store("jadi", "ok", { ...old, chart: {} });
-  stubIntervals({ [`/athlete/${athleteId}/activities`]: rides, "/activity/lama": rides[1], "/activity/lama/streams.json": streams, "/activity/impor": rides[0], "/activity/impor/streams.json": streams });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: rides, "/activity/lama": rides[1], "/activity/lama/streams.json": streams, "/activity/rusak": rides[2], "/activity/rusak/streams.json": streams, "/activity/impor": rides[0], "/activity/impor/streams.json": streams });
   await reconcileActivities(boss, userId, NOW);
   const queued = jobsNamed(JOBS.chart).map((j) => String(j.data.intervalsId));
-  expect(queued.sort()).toEqual(["impor", "lama"]);
+  expect(queued.sort()).toEqual(["impor", "lama", "rusak"]);
   for (const id of queued) await addHrChart(userId, id);
   expect(await readActivity("lama")).toMatchObject({ hr_quality: "ok", processed_at: NOW, hr_summary: { ...old, chart: { perMinute: [137] } } });
+  expect(await readActivity("rusak")).toMatchObject({ hr_quality: "rusak", processed_at: NOW, hr_summary: { ...old, chart: { perMinute: [137] } } });
   expect(await readActivity("impor")).toMatchObject({ hr_quality: "ok", processed_at: null, session_id: null, hr_summary: { movingS: 60, chart: { perMinute: [137] } } });
   await reconcileActivities(boss, userId, NOW);
-  expect(jobsNamed(JOBS.chart)).toHaveLength(2);
+  expect(jobsNamed(JOBS.chart)).toHaveLength(3);
 });
 
 test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling, menunggu analisis selesai", async () => {
@@ -317,4 +318,15 @@ test("batas lunak tercapai → SYNC_DAILY_LIMIT; belum terhubung → ditolak", a
   expect(await requestManualSync(boss, userId, NOW)).toEqual({ queued: false, code: "SYNC_DAILY_LIMIT" });
   await withUser(userId, (trx) => trx.updateTable("connection").set({ status: "terputus" }).execute());
   await expect(requestManualSync(boss, userId, NOW)).rejects.toThrow(NotConnectedError);
+});
+
+test("ulasan yang menunggu diantrekan saat rekonsiliasi, tanpa menunggu ride baru", async () => {
+  await saveActivities(userId, [fakeActivity("tunggu"), fakeActivity("jadi")]);
+  await withUser(userId, async (trx) => {
+    const rides = await trx.selectFrom("activity").select(["id", "intervals_id"]).execute();
+    await trx.insertInto("insight").values(rides.map(({ id, intervals_id }) => ({ user_id: userId, activity_id: id, sections: "{}", status: intervals_id === "tunggu" ? "pending" : "ai_ok" }))).execute();
+  });
+  stubIntervals({ [`/athlete/${athleteId}/activities`]: [] });
+  await runUserJob(boss, JOBS.reconcile, { userId, slot: TODAY });
+  expect(jobsNamed(JOBS.insight).map(({ data }) => data.activityId)).toEqual([(await readActivity("tunggu"))?.id]);
 });

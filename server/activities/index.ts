@@ -104,7 +104,7 @@ export async function isStoredBefore(userId: string, intervalsId: string, date: 
 export async function findChartless(userId: string, listedIds: string[], limit: number): Promise<string[]> {
   if (listedIds.length === 0) return [];
   const rows = await withUser(userId, (trx) => trx.selectFrom("activity").select("intervals_id").where("is_cycling", "=", true).where("intervals_id", "in", listedIds)
-    .where(sql<boolean>`(hr_summary is null or (hr_quality = 'ok' and not hr_summary ? 'chart'))`).orderBy("start_at", "desc").limit(limit).execute());
+    .where(sql<boolean>`(hr_summary is null or (hr_quality in ('ok', 'rusak') and not hr_summary ? 'chart'))`).orderBy("start_at", "desc").limit(limit).execute());
   return rows.map((row) => row.intervals_id);
 }
 

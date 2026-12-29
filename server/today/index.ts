@@ -1,6 +1,6 @@
 // Data halaman Hari ini (FR-DSB-01…04; arsitektur § 8.2). Satu transaksi baca; UI hanya menampilkan.
 import { sql, type Transaction } from "kysely";
-import { isSoFar, isWristSensor, viewHrChart } from "../assessment";
+import { isSoFar, isWristSensor, viewHrChart, viewRecording } from "../assessment";
 import { getNumberConfig } from "../config";
 import { loadProgramConfig } from "../config/program";
 import { withUser } from "../db";
@@ -13,6 +13,7 @@ import { readZones, selectSessions, type SessionView, toSessionView, type Zones 
 import { mondayOf } from "../program/week";
 import { readProgressCard } from "../progress/view";
 import { freshnessLabel, freshnessPct } from "../rules/freshness";
+import { describeRecording } from "../rules/insight";
 import { estimateLoad, type ProgramConfig } from "../rules/program";
 import { readAlert, readEvaluation } from "../safety";
 import { toKmh } from "../insight/facts";
@@ -77,8 +78,10 @@ async function readRides(trx: Transaction<DB>, today: string, timezone: string) 
   const rows = await trx.selectFrom("activity as a").leftJoin("session_assessment as s", "s.session_id", "a.session_id").leftJoin("session as p", "p.id", "a.session_id")
     .select(["a.id", dateText("a.date_local").as("date"), "a.moving_time_s", "a.distance_m", "a.load", "a.start_at", "a.avg_speed_ms", "a.hr_quality", "a.hr_summary", "a.ride_kind", "p.kind", "s.label", "s.duration_ratio"])
     .where("a.is_cycling", "=", true).orderBy("a.start_at", "desc").limit(RECENT_RIDES).execute();
+  const recording = rows[0] ? await viewRecording(rows[0], wrist) : null;
   return rows.map((row, i) => ({ id: row.id, kind: row.kind, startTime: formatTimeOfDay(localClock(row.start_at, timezone).minutes), kmh: row.avg_speed_ms === null ? null : toKmh(row.avg_speed_ms),
     hr: i === 0 ? viewHrChart(row, wrist) : null, // hanya ride terakhir yang bergambar
+    hrNote: i === 0 && recording ? describeRecording(recording) : null,
     date: row.date, label: isSoFar({ date: row.date, today, isDurationOk: Number(row.duration_ratio) >= okRatio }) ? null : row.label, minutes: Math.round(row.moving_time_s / 60), km: row.distance_m === null ? null : Math.round(Number(row.distance_m) / 100) / 10, load: toNumber(row.load) }));
 }
 

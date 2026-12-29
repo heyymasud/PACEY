@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
+import { runInLanguage } from "../i18n";
 import { type InsightFacts, templateInsight } from "../rules/insight";
 import { findInsightProblems, type InsightDraft } from "./insight-check";
 
 const FACTS: InsightFacts = {
   session: { label: "sebagian", kind: "endurance", hard: false, planMin: 60, riddenMin: 60, durationOk: true, zonePct: 58, zoneOk: false, zoneTarget: 2 },
-  flags: [], ride: { minutes: 60, km: 21.3, load: 45, zoneMin: [5, 30, 20, 5, 0], rpe: "pas" },
+  flags: [], ride: { minutes: 60, km: 21.3, load: 45, zoneMin: [5, 30, 20, 5, 0], recording: null, rpe: "pas" },
   day: [{ isThis: true, part: "pagi", minutes: 60, gapMin: null, aboveZoneMin: 25 }], similar: { daysAgo: 7, minutes: 52, km: 18, load: 40 },
 };
 const GOOD: InsightDraft = {
@@ -30,7 +31,7 @@ test("label harus sama dengan mesin aturan, di kunci maupun di kalimat", () => {
 
 test("kalimat AI tidak boleh berlawanan dengan mesin aturan", () => {
   const short: InsightFacts = { ...FACTS, session: { label: "belum_sesuai", kind: "endurance", hard: false, planMin: 60, riddenMin: 25, durationOk: false, zonePct: null, zoneOk: null, zoneTarget: 2 },
-    flags: ["tanpa_hr"], ride: { minutes: 25, km: 9, load: null, zoneMin: null, rpe: null }, day: [{ isThis: true, part: "pagi", minutes: 25, gapMin: null, aboveZoneMin: null }], similar: null };
+    flags: ["tanpa_hr"], ride: { minutes: 25, km: 9, load: null, zoneMin: null, recording: null, rpe: null }, day: [{ isThis: true, part: "pagi", minutes: 25, gapMin: null, aboveZoneMin: null }], similar: null };
   const draft: InsightDraft = { label: "belum_sesuai", assessment: "Waktunya kurang 35 menit dari rencana.", good: "Kamu tetap berangkat.", improve: "Sisihkan waktu lebih awal." };
   expect(list(draft, short)).toEqual([]);
   expect(list({ ...draft, assessment: "Waktunya belum terpenuhi." }, short)).toEqual([]);
@@ -103,4 +104,28 @@ test("pernyataan salah yang dulu lolos sekarang ditolak", () => {
 
 test("hanya bagian yang salah yang ditandai", () => {
   expect(findInsightProblems({ ...GOOD, good: "Kamu gowes 99 menit." }, FACTS)).toMatchObject({ assessment: [], good: [expect.stringContaining("99"), expect.any(String)], improve: [] });
+});
+
+test("BR-INS-06: rekaman rusak boleh diceritakan, tidak dinilai dan tidak ditebak", () => {
+  const session = FACTS.session as NonNullable<InsightFacts["session"]>;
+  const ride = { ...FACTS.ride, zoneMin: [5, 30, 6, 0, 0], recording: { recordedMin: 41, missingMin: 19, isErratic: false } };
+  const planned: InsightFacts = { ...FACTS, session: { ...session, label: "sesuai", zonePct: null, zoneOk: null }, flags: ["hr_rusak"], ride };
+  const free: InsightFacts = { ...planned, session: null };
+  // Ride singkat yang rusak di samping ride utama yang dinilai: zona harinya tetap boleh dinilai.
+  expect(problems({ assessment: "58% waktumu di zona target." }, { ...FACTS, ride })).toEqual([]);
+  for (const facts of [planned, free]) {
+    const label = facts.session?.label ?? null;
+    const check = (assessment: string) => list({ ...GOOD, label, assessment }, facts);
+    for (const text of ["Dari 41 menit yang detaknya terekam, 30 menit ada di Zona 2.", "Detak jantungmu 30 menit di Zona 2. 19 menit tidak terbaca, jadi angkanya mungkin tidak akurat.", "Kamu gowes 60 menit.",
+      "Of the 41 minutes with heart rate recorded, 30 minutes were in Zone 2.",
+      "Selama ride ini, 30 dari 41 menit detak yang terekam ada di Zona 2.", "Detak jantungmu tidak terekam di seluruh ride, hanya 41 menit.", "Your heart rate wasn't recorded for the whole ride, only 41 minutes.", "Detak jantungmu hanya terekam sebagian, yaitu 41 menit.",
+      "Your heart rate was only partially recorded, for 41 minutes.", "19 menit detaknya tidak terbaca, jadi angkanya mungkin kurang tepat.", "19 menit tidak terbaca, dan yang terekam paling lama di Zona 2.", "Heart rate is missing for 19 minutes, so the numbers might be slightly off."]) expect(check(text), text).toEqual([]);
+    for (const text of ["Detak jantungmu terjaga santai.", "Detakmu ada di Zona 2 sepanjang ride.", "30 menit di zona target.", "Zona 2 tercapai.", "Di 19 menit yang tidak terbaca, detakmu mungkin juga di Zona 2.", "Detakmu 33 menit di Zona 2.",
+      "Your heart rate was in Zone 2 throughout the ride.", "In the 19 missing minutes you were probably in Zone 2.",
+      "Detakmu santai.", "Kamu terlalu lama di Zona 3.", "Detakmu di atas zona santai selama 6 menit.", "30 menit di Zona 2, pas dengan target.", "You spent too long in Zone 3.", "Your heart rate was too high.", "Great job keeping your heart rate in Zone 2.", "Sisanya kemungkinan juga di Zona 2.",
+      "19 menit yang tidak terbaca itu juga di Zona 2.", "The remaining 19 minutes were probably in Zone 2 too.", "The 19 missing minutes were in Zone 2 as well.", "Selama 60 menit detakmu di Zona 2.", "Hampir seluruh waktumu di Zona 2.", "For all 60 minutes your heart rate was in Zone 2."]) expect(check(text), text).not.toEqual([]);
+    for (const improve of ["Pastikan sensor detak jantung menempel rapat sepanjang gowes.", "Make sure the sensor fits snugly so your heart rate reads throughout the ride."]) expect(list({ ...GOOD, label, assessment: "Kamu gowes 60 menit.", improve }, facts), improve).toEqual([]);
+    expect(list({ ...templateInsight(facts), label }, facts)).toEqual([]);
+    expect(list({ ...runInLanguage("en", () => templateInsight(facts)), label }, facts)).toEqual([]);
+  }
 });

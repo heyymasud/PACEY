@@ -37,7 +37,7 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
         start={<>
           <HeartPanel insight={insight} />
           <RideNumbers ride={ride} />
-          {ride.zoneMin && <ZoneBars zoneMin={ride.zoneMin} target={assessment?.zoneTarget ?? null} />}
+          {ride.zones && <ZoneBars zones={ride.zones} target={assessment?.zoneTarget ?? null} />}
           <RpeChoice insight={insight} onSaved={onSaved} />
         </>}
         end={<>

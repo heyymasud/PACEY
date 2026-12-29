@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.24 | 2026-12-29 | Rekaman detak `rusak` ditampilkan dan diceritakan, tidak dinilai: `readRecording` (§ 3.3a), `rekaman_detak` di prompt, `ride.recording` dan `ride.zones` di API insight, `hrNote` di ride terakhir (§ 8.3), `activity.chart` mencakup ride `rusak` (§ 5) |
 | 1.23 | 2026-12-26 | Webhook ride baru memakai `ACTIVITY_UPLOADED`, diproses setelah 90 detik; `ACTIVITY_ANALYZED` hanya untuk ride yang dihitung ulang (§ 2.2, § 4.1) |
 | 1.22 | 2026-12-25 | Sprint R1-D seperti dibangun: event, kesiapan, taper, rencana hari H, GPX, pemulihan, lencana event, `009_r1d.sql` (§ 3.2, § 3.3c, § 3.3i, § 3.4, § 6, § 7, § 8.7). Satu `GET /api/events/:id` menggantikan rancangan endpoint kesiapan dan rencana hari H |
 | 1.21 | 2026-12-25 | Sprint R1-C seperti dibangun: XP dihitung ulang dari riwayat (`server/progress`), avatar SVG, misi, lencana, bukti progres, rapor bulanan, `008_r1c.sql` (§ 3.2, § 3.3h, § 5, § 6.2, § 7, § 8.7). `xp.backfill` dan `mission.reset` digabung menjadi `progress.sync` |
@@ -328,6 +329,8 @@ Semua fungsi murni: input objek, output objek, tanpa akses DB/jaringan. Nilai am
 - `rusak` bila > `hr.dropout_ratio_max` (awal 10%) detik bergerak tanpa HR, **atau** ada lompatan > `hr.jump_bpm_per_s` (awal 25 bpm/detik) lebih dari `hr.jump_count_max` kali (awal 5);
 - selain itu `ok`.
 
+Sebab `rusak` tidak disimpan. `readRecording` menghitungnya dari ringkasan, jadi berlaku juga untuk ride lama: detik tanpa detak = `movingS` − jumlah `zoneS`; bila porsinya > `hr.dropout_ratio_max`, sebabnya detak yang hilang, selain itu lonjakan (detak tertingginya disembunyikan). Tanpa batas zona, sebabnya tidak diketahui dan catatannya umum. Ride `rusak` tetap menampilkan grafik dan waktu per zona. Zonanya hanya dikirim ke AI sebagai cerita (`zona_dinilai` false, `rekaman_detak` berisi menit terekam dan tidak terbaca); pemeriksa kalimat menolak penilaian zona, kesimpulan untuk seluruh ride, dan tebakan tentang bagian yang hilang.
+
 **b. Label kepatuhan (`compliance.ts`, BR-INS-01…06).** Dihitung dari **semua ride sepeda di tanggal sesi** (BR-PRG-15): detik bergerak dan detik per zona dijumlahkan, blok inti dicari lintas ride, rasa ride yang dipakai adalah yang terberat. Ride dengan HR tak tepercaya diabaikan dari rasio zona selama porsinya ≤ `hr.dropout_ratio_max` waktu hari itu; lebih dari itu berlaku aturan durasi. Beban ≥ `ins.overload_ratio` (awal 1,3) kali rencana → penanda `beban_lebih` yang hanya mengingatkan (EC-INS-01); bila beban tidak ada atau HR-nya rusak, dipakai rasio durasi. `durasi_ok` = detik bergerak ≥ 80% rencana (batas inklusif). Urutan keputusan (aturan pertama yang cocok berlaku):
 1. Ride `mtb`/`gravel` **dan** sensor `pergelangan` → BR-INS-05, **apa pun kualitas HR-nya**: `sesuai` bila `durasi_ok` dan rasa ride sesuai jenis sesi (santai: ringan/pas; berat: berat/sangat berat); `sebagian` bila tepat satu dari keduanya terpenuhi, atau `durasi_ok` tanpa rasa ride; selain itu `belum_sesuai`. `zone_ratio` disimpan null.
 2. `hr_quality` = `tidak_ada` atau `rusak` → BR-INS-06 / EC-DAT-03: `durasi_ok` → `sesuai`, selain itu `belum_sesuai`. `zone_ratio` null.
@@ -527,7 +530,7 @@ Satu job **`tick` tiap 5 menit** mencari pengguna yang waktu lokalnya (kolom `at
 | `import.history` | Event (koneksi pertama atau tersambung lagi); 03.00 bila belum berhasil | Impor riwayat § 4.1, lalu `reconcile` | FR-DAT-03 |
 | `activity.route` | Event webhook | Petakan `athlete_id` → pengguna (role sistem) → `activity.process` | FR-DAT-01 |
 | `activity.process` | Event (webhook/polling) | § 2.2, lalu antrekan semua insight `pending` | S1 |
-| `activity.chart` | Rekonsiliasi malam, maks 5 ride per malam | Lengkapi grafik detak ride 42 hari terakhir yang belum punya; 2 request per ride, bukan prioritas, label dan jadwal tidak disentuh | FR-INS-02 |
+| `activity.chart` | Rekonsiliasi malam, maks 5 ride per malam | Lengkapi grafik detak ride 42 hari terakhir yang belum punya, termasuk yang `rusak`; 2 request per ride, bukan prioritas, label dan jadwal tidak disentuh | FR-INS-02 |
 | `insight.write` | Event; gagal → +30 menit maks 3×, lalu satu percobaan terakhir +`ai.final_retry_h` (12) jam (limit harian model gratis) | Tulis ulasan AI. `pending` sampai percobaan terakhir, lalu `fallback`; kalimat bawaan tampil sejak awal. Notifikasi "Ulasan ride-mu siap" ditulis setelah percobaan pertama, sekali per ride, untuk ride ≤ `ins.notify_max_age_days` (7) hari | FR-INS-01, NFR-REL-02 |
 | `push.send` | Event (perangkat baru) | Kirim notifikasi uji | AC-NTF-01 |
 | `retention.daily` (R1) | 02.00 | Proses semua `account_deletion` dengan `completed_at is null` (target selesai ≤30 hari sejak `requested_at`); ringkas chat >12 bulan ke memori lalu hapus isinya | BR-ADM-03, BR-ADM-04 |
@@ -1247,6 +1250,10 @@ Tabel `xp_ledger`, `avatar_state`, `mission`, `badge` (RLS + force + `own_rows`)
 
 Tabel `event` (RLS + force + `own_rows`; satu event utama aktif per pengguna lewat indeks unik `event_one_main`), angka `evt.*` dan `gam.badge.event_ratio` (T3, disetujui pemilik 2026-12-25; dasar tiap angka di `description`). `goal.main_event_id` dihapus: event utama ditentukan `event.is_main`. SQL lengkapnya di `db/migrations/009_r1d.sql`.
 
+### 010_rewrite_broken_hr.sql
+
+Tanpa perubahan skema: ulasan AI ride `rusak` ditandai `pending` sekali supaya ditulis ulang dengan zona dari bagian yang terekam (BR-INS-06, keputusan pemilik 2026-12-29). MTB/gravel dengan sensor pergelangan tidak ikut. Antreannya diisi `activity.process` dan rekonsiliasi malam.
+
 ## 8. Kontrak API
 
 Semua endpoint di `app/api/*` (route handler Next.js; file rute hanya re-export dari `src/_app/api-routes`, yang memanggil `server/`), JSON, autentikasi sesi better-auth (cookie `HttpOnly`, `Secure`, `SameSite=Lax`). Setiap handler: validasi input dengan zod → buka transaksi `withUser(userId)` (set `app.user_id`) → kerjakan → respons. Route handler dipilih (bukan hanya server action) karena webhook, service worker, dan streaming chat butuh endpoint HTTP biasa; satu pola untuk semuanya.
@@ -1343,14 +1350,15 @@ Label tampilan dari enum (FR-DSB-01, BR-SAF-02): `kuning` = "Perhatian", `oranye
   "assessment": { "label": "sebagian", "kind": "endurance", "planMin": 60, "riddenMin": 60, "zonePct": 63, "hard": false, "soFar": false },
   "text": { "assessment": "…", "good": "…", "improve": "Turunkan gigi lebih awal sebelum tanjakan.", "comparison": null },
   "limitations": [], "notes": ["Yang paling lama di atas zona santai: ride sore, 22 menit."],
-  "ride": { "minutes": 30, "km": 10.4, "load": 28, "zoneMin": [2, 6, 17, 5, 0], "rpe": null },
+  "ride": { "minutes": 30, "km": 10.4, "load": 28, "zoneMin": [2, 6, 17, 5, 0], "recording": null, "rpe": null,
+    "zones": [{ "minutes": 2, "pct": 7, "bpm": { "from": null, "to": 114 } }, { "minutes": 6, "pct": 20, "bpm": { "from": 115, "to": 133 } }, "…"] },
   "dayRides": 2,
   "fueling": { "medical": false, "carbs": null, "recoveryIdeas": ["Nasi putih"] },
   "nextSession": { "id": "91", "date": "2026-12-26", "kind": "ride_panjang", "durationMin": 90 },
   "programChange": null
 }
 ```
-`programChange` = sesi berikutnya yang dibuat santai karena ride ini berat (BR-PRG-06), `{ date, from, to }`. `assessment` null = ride bebas; `status` null = ride sebelum akun terhubung (tidak diulas AI). `rating` = penilaian pengguna atau null. XP menyusul (R1).
+`zones` = waktu per zona, `pct` dari waktu yang detaknya terekam, Zona 5 ke atas digabung (`to` null), `bpm` null bila batas zonanya tidak tersimpan. `recording` = `{ recordedMin, missingMin, isErratic }` hanya untuk ride `rusak`. `programChange` = sesi berikutnya yang dibuat santai karena ride ini berat (BR-PRG-06), `{ date, from, to }`. `assessment` null = ride bebas; `status` null = ride sebelum akun terhubung (tidak diulas AI). `rating` = penilaian pengguna atau null. XP menyusul (R1).
 `POST /api/insights/:activityId/rpe` `{ "rpe": "pas" }` → label dihitung ulang bila aturan bergantung rasa ride (BR-INS-04/05); jawabannya isi insight yang baru — FR-INS-04
 
 `POST /api/checkin` `{ "feeling": "sakit", "illness": "pilek" | "berat" | null }` → simpan, lalu nilai ulang keselamatan hari itu sebelum menjawab — FR-DSB-05, BR-SAF-02

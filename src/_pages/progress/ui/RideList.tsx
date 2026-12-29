@@ -21,7 +21,7 @@ function LatestRide({ ride }: { ride: Ride }) {
         <div><h3 className="text-lg font-semibold">{ride.kind ? t(SESSION_LABELS[ride.kind]) : t("Ride bebas")}</h3><p className="text-sm text-muted">{formatShortDate(t, ride.date)}, {formatTime(t, ride.startTime)}</p></div>
         {ride.label && <AssessmentBadge label={ride.label} />}
       </div>
-      {ride.hr && <div className="mt-3"><HrChart hr={ride.hr} /></div>}
+      {ride.hr && <div className="mt-3"><HrChart hr={ride.hr} />{ride.hrNote && <p className="mt-2 text-base text-muted">{ride.hrNote}</p>}</div>}
       <div className="mt-3 grid grid-cols-2 justify-between gap-x-2 gap-y-4 min-[21rem]:grid-cols-[repeat(3,auto)]">
         <DataField label={t("Jarak")} value={ride.km === null ? null : formatKm(t, ride.km)} unit={t("km")} />
         <DataField label={t("Waktu")} value={ride.minutes} unit={t("menit")} />

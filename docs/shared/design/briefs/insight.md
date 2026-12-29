@@ -23,9 +23,9 @@ Task: S5-03 (FR-INS-01/02/03/06/07, FR-FUE-03, AC-INS-06, UF-04), S5-04 (FR-INS-
 
 ## 2. Susunan sejak 2026-12-24 (mockup Grafit)
 1. Tombol **Hari ini**, lalu judul layar = hasilnya: ikon + "Sesuai rencana" / "Sebagian sesuai" / "Belum sesuai" / "Ride bebas" / "30 dari 60 menit sejauh ini". Di bawahnya jenis sesi, tanggal, jam, dan "52 dari 60 menit". Catatan mesin aturan menyusul di sini.
-2. **Detak jantung** (kaca): rata-rata per menit bergerak, diwarnai zonanya, dengan garis batas zona target (ride bebas: terendah dan tertinggi). Menit tanpa detak memutus garis. "88% di target" di judulnya bila ride-nya satu dan sesinya santai; selain itu di baris fakta. Keterbatasan data tampil di kartu yang sama. Tanpa grafik dan tanpa keterbatasan, kartunya tidak tampil.
+2. **Detak jantung** (kaca): rata-rata per menit bergerak, diwarnai zonanya, dengan garis batas zona target (ride bebas: terendah dan tertinggi). Menit tanpa detak memutus garis, juga di rekaman yang rusak (2026-12-29). "88% di target" di judulnya bila ride-nya satu dan sesinya santai; selain itu di baris fakta. Keterbatasan data tampil di kartu yang sama. Tanpa grafik dan tanpa keterbatasan, kartunya tidak tampil.
 3. **Angka ride** (cekungan): jarak, waktu, kecepatan, beban, detak tertinggi, detak rata-rata.
-4. **Waktu di tiap zona**, 5. **Rasanya bagaimana?**
+4. **Waktu di tiap zona**: nama, rentang bpm, menit, dan persen dari waktu yang detaknya terekam (dijelaskan di bawah judulnya), 5. **Rasanya bagaimana?**
 6. **Kata coach**: penilaian, yang bagus, satu hal yang diperbaiki, "Tanya coach soal ride ini" (aksi utama), lalu Membantu/Tidak.
 7. **Dampak ke program** dan sesi berikutnya dengan gambar kecilnya, 8. **Detail** tertutup, 9. "Buka di intervals.icu".
 
@@ -64,7 +64,8 @@ AI tidak menerima data makanan atau pantangan, jadi tidak bisa menyarankan makan
 | Memuat / gagal | Kerangka bidang bergaris / banner galat + "Coba lagi" |
 | AI belum selesai | Semua bagian tampil dengan kalimat bawaan + "Coach masih menulis ulasannya. Buka lagi nanti." |
 | AI gagal sampai percobaan terakhir | Sama, dengan "Ulasan coach belum bisa dibuat. Ini ringkasan dari datamu." |
-| HR rusak atau tidak ada (kasus umum) | Label dari durasi, tanpa persen zona dan tanpa menit per zona; keterbatasan disebut |
+| HR rusak (sejak 2026-12-29) | Label dari durasi, tanpa "% di target". Grafik dengan celah dan waktu per zona tetap tampil; satu catatan: "19 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat", atau kalimat lonjakan tidak wajar. Coach menceritakan zona dari bagian yang terekam |
+| HR tidak ada | Label dari durasi, tanpa grafik dan waktu per zona; keterbatasan disebut |
 | MTB/gravel + sensor pergelangan | Tanpa rasa ride paling tinggi Sebagian: "Isi rasa ride supaya penilaiannya lengkap" |
 | Ride jauh melebihi rencana (EC-INS-01) | Label tidak turun; kalimat pengingat beban lebih besar dari rencana |
 | Panas (BR-INS-04) | Kalimat bahwa panas menaikkan HR |

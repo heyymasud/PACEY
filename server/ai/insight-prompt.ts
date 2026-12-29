@@ -19,7 +19,8 @@ Aturan:
 - hasil_hari_itu adalah total semua ride hari itu; ride_ini hanya satu ride. Jangan tertukar. Bila ride_hari_itu lebih dari satu, itu wajar dan bukan kesalahan. Jeda di bawah satu jam berarti satu gowes yang sempat berhenti.
 - Bila label bukan "sesuai", jangan menulis kata "sesuai". Jangan menulis "sebagian" sebagai penilaian.
 - Bila durasi_terpenuhi true, jangan menulis waktunya kurang, walau menitnya sedikit di bawah rencana. Bila false, jangan menulis terpenuhi atau tercapai.
-- Bila zona_dinilai false, jangan menilai zona atau detak jantung. Saran memasang sensor boleh diteruskan.
+- Bila zona_dinilai false, jangan menilai zona atau detak jantung. Saran memasang sensor boleh diteruskan. Tanpa rekaman_detak, jangan menyebutnya sama sekali.
+- Bila rekaman_detak ada, detaknya tidak terekam dengan baik. Di assessment, ceritakan menit_per_zona dan sebut bahwa itu dari menit yang terekam. Bila zona_dinilai false, jangan menyebut zona target dan jangan menilai zonanya santai, berat, atau terlalu lama. Jangan menyimpulkan seluruh ride, dan jangan menebak detak di menit_tidak_terbaca.
 - Bila label null, ride ini di luar program: jangan menyebut rencana atau target.
 - Tulis "ride ini" atau "hari itu", bukan "hari ini", "tadi", atau "kemarin".
 - Jangan menyimpulkan yang tidak ada di fakta, misalnya stamina, kebugaran, tanjakan, atau kestabilan kayuhan. Jangan memuji kecepatan.
@@ -31,7 +32,9 @@ Jawab hanya dengan JSON: {"label": string|null, "assessment": string, "good": st
 
 const describeGap = (minutes: number) => (minutes < 60 ? `${minutes} menit` : `${Math.floor(minutes / 60)} jam${minutes % 60 ? ` ${minutes % 60} menit` : ""}`);
 
-export const isZoneJudged = ({ session, ride }: InsightFacts) => (session ? session.zoneOk !== null : ride.zoneMin !== null);
+export const isZoneJudged = ({ session, ride }: InsightFacts) => (session ? session.zoneOk !== null : ride.zoneMin !== null && ride.recording === null);
+/** Rekaman rusak: zona dari bagian yang terekam boleh diceritakan, tidak dinilai (BR-INS-06). */
+export const isZoneTold = ({ ride }: InsightFacts) => ride.recording !== null && ride.zoneMin !== null;
 
 /** Keterbatasan HR ditulis sistem di layar; AI cukup tahu zonanya tidak dinilai. */
 const HR_LIMITS: Flag[] = ["hr_rusak", "tanpa_hr", "tanpa_zona", "mtb_pergelangan"];
@@ -51,6 +54,7 @@ export function buildInsightPrompt(facts: InsightFacts): string {
     zona_dinilai: isZoneJudged(facts),
     catatan: flags.filter((flag) => !HR_LIMITS.includes(flag)),
     ride_ini: { menit: ride.minutes, km: ride.km, menit_per_zona: ride.zoneMin && Object.fromEntries(ride.zoneMin.map((minutes, i) => [`zona_${i + 1}`, minutes])), rasa_ride: ride.rpe },
+    ...(ride.recording && isZoneTold(facts) && { rekaman_detak: { menit_terekam: ride.recording.recordedMin, menit_tidak_terbaca: ride.recording.missingMin, melonjak_tidak_wajar: ride.recording.isErratic } }),
     ride_hari_itu: day.map(({ isThis, part, minutes, gapMin, aboveZoneMin }) => ({
       waktu: part, menit: minutes, ride_ini: isThis, jeda_dari_ride_sebelumnya: gapMin === null ? null : describeGap(gapMin), menit_di_atas_zona_target: aboveZoneMin,
     })),

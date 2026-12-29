@@ -1,4 +1,4 @@
-import type { Insight } from "../model/types";
+import type { Insight, ZoneTime } from "../model/types";
 import { type T } from "@/shared/i18n";
 
 /** "52 dari 60 menit · 74% di zona target". */
@@ -11,6 +11,11 @@ export function factsText(t: T, { planMin, riddenMin, zonePct, hard }: NonNullab
 export function chartPct({ assessment, dayRides, ride }: Pick<Insight, "assessment" | "dayRides" | "ride">): number | null {
   if (!assessment || !ride.hr || dayRides > 1 || assessment.hard || assessment.soFar) return null;
   return assessment.zonePct;
+}
+
+export function bpmText(t: T, { from, to }: NonNullable<ZoneTime["bpm"]>): string {
+  if (from === null) return t("sampai {to} bpm", { to: to ?? "" });
+  return to === null ? t("mulai {from} bpm", { from }) : t("{from}–{to} bpm", { from, to });
 }
 
 /** Kalimat sistem di bawah ulasan; null = ulasan coach sudah jadi, atau ride lama yang memang tidak diulas. */

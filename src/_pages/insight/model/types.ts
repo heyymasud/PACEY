@@ -4,6 +4,9 @@ import type { Rating } from "@/features/rate-coach";
 
 export type Rpe = "ringan" | "pas" | "berat" | "sangat_berat";
 
+/** `pct` = bagian dari waktu yang detaknya terekam. `bpm` null = batasnya tidak tersimpan. */
+export type ZoneTime = { minutes: number; pct: number; bpm: { from: number | null; to: number | null } | null };
+
 /** Jawaban GET /api/insights/:id. */
 export type Insight = {
   id: string;
@@ -18,7 +21,7 @@ export type Insight = {
   text: { assessment: string; good: string; improve: string; comparison: string | null };
   limitations: string[];
   notes: string[];
-  ride: { minutes: number; km: number | null; load: number | null; zoneMin: number[] | null; rpe: Rpe | null; kmh: number | null; /** null = belum ada, atau detaknya tidak dinilai. */ hr: RideHr | null };
+  ride: { minutes: number; km: number | null; load: number | null; zones: ZoneTime[] | null; rpe: Rpe | null; kmh: number | null; /** null = belum ada, atau detaknya tidak bisa dipercaya. */ hr: RideHr | null };
   dayRides: number;
   fueling: { medical: boolean; carbs: { gPerHour: number; isMaximum: boolean; totalG: number } | null; recoveryIdeas: string[] };
   /** Sesi berat berikutnya yang diganti santai karena ride ini; null = jadwal tidak berubah. */

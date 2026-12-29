@@ -2,7 +2,7 @@
 // ponytail: daftar kata, jadi pernyataan salah dengan kata lain bisa lolos; label besarnya tetap dari mesin aturan. Bila sering terjadi, "assessment" ditulis mesin aturan saja.
 import type { Label } from "../rules/compliance";
 import { type InsightFacts, type InsightText, WARM_UP } from "../rules/insight";
-import { buildInsightPrompt, isZoneJudged } from "./insight-prompt";
+import { buildInsightPrompt, isZoneJudged, isZoneTold } from "./insight-prompt";
 
 /** Perbandingan dengan ride serupa selalu ditulis mesin aturan. */
 export type InsightSections = Omit<InsightText, "comparison">;
@@ -55,10 +55,33 @@ const WARM_UP_EN = /\bfirst 10 minutes\b/gi;
 const FOOD_OR_MEDICAL = /\b(?:\w*makan\w*|karbo\w*|kalori|kkal|kcal|protein|gula|gel|pisang|nasi|roti|kurma|madu|elektrolit|isotonik|suplemen|obat\w*|diagnos\w*|penyakit\w*|eat\w*|foods?|carb\w*|calories?|sugar|bananas?|rice|bread|honey|electrolytes?|supplements?|medic\w*|diseases?|illness)\b/i;
 const MAX_IMPROVE_SENTENCES = 2;
 
+/** Rekaman rusak (BR-INS-06): menit yang terekam boleh diceritakan, tanpa menilai, tanpa berlaku untuk seluruh ride, dan tanpa mengisi bagian yang hilang. */
+const JUDGED_HEART = new RegExp(`${NOT_GOAL}${NOT_GOAL_EN}\\b(?:target|terlalu|terjaga|terkendali|stabil|santai|tinggi|rendah|di (?:atas|bawah) zona|too|calm|steady|easy|controlled|high|low|kept|keeping|stayed|(?:above|below) (?:the |your )?(?:\\w+ )?zone)\\b`, "i");
+const WHOLE_RIDE = /\b(?:sepanjang|seluruh|semua)\s(?:\w+\s)?(?:ride|gowes\w*|perjalanan|waktu\w*)\b|\b(?:throughout|all along|the whole time|the (?:whole|entire) ride)\b/i;
+const RECORDED = /\b(?:terekam|terbaca|recorded|read)\b/i;
+const PARTLY_RECORDED = /\b(?:terekam|terbaca)\s(?:hanya\s)?sebagian\b|\bsebagian\s(?:\w+\s)?(?:terekam|terbaca)\b|\bpart(?:ly|ially) (?:recorded|read)\b/gi;
+const FILLED_GAP = /\b(?:hilang|kosong|sisa(?:nya)?|tidak (?:terbaca|terekam)|missing|remaining|the rest|not recorded|(?:wasn|weren)[’']t (?:read|recorded))\b(?:\s\d+\s(?:menit|minutes))?[^.!?\d]*\bzon[ae]\s[1-5]\b/i;
+/** "selama 60 menit detakmu di Zona 2" */
+const ZONE_SPAN = /\b(?:selama|semua|all)\s(\d+)\s(?:menit|minutes)[^.!?,\d]*\bzon[ae]\s[1-5]\b|\bzon[ae]\s[1-5]\s(?:selama|for)\s(?:all\s)?(\d+)\s(?:menit|minutes)\b/gi;
+
+function findRecountProblems(text: string, facts: InsightFacts): string[] {
+  const { recording } = facts.ride;
+  if (!recording || !isZoneTold(facts)) return [];
+  const sentences = text.split(/[.!?]+(?:\s|$)/).filter((sentence) => HEART_RATE.test(sentence));
+  const isJudged = !isZoneJudged(facts) && sentences.some((sentence) => [JUDGED_HEART, ZONE_REACHED, ZONE_REACHED_EN].some((pattern) => pattern.test(sentence)));
+  const isWhole = sentences.some((sentence) => WHOLE_RIDE.test(sentence) && !RECORDED.test(sentence)) || [...text.matchAll(ZONE_SPAN)].some(([, before, after]) => Number(before ?? after) > recording.recordedMin);
+  const filled = FILLED_GAP.exec(text)?.[0];
+  return [
+    ...(isJudged ? ["zona tidak dinilai, cukup ceritakan menit yang terekam"] : []),
+    ...(isWhole ? ["detaknya hanya terekam di beberapa bagian, jangan menyimpulkan seluruh ride"] : []),
+    ...(filled && !/(?<!tidak |not |n[’']t )\b(?:terekam|recorded)\b/i.test(filled) ? ["jangan menebak zona di menit yang tidak terbaca"] : []),
+  ];
+}
+
 /** Angkanya benar tetapi satuannya tertukar ("25 kilometer" untuk ride 25 menit). */
 function findSwappedUnits(all: string, facts: InsightFacts): string[] {
   const { session, ride, day } = facts;
-  const minutes = [ride.minutes, ...(ride.zoneMin ?? []), ...day.flatMap((row) => [row.minutes, row.gapMin, row.gapMin === null ? null : row.gapMin % 60, row.aboveZoneMin]),
+  const minutes = [ride.minutes, ...(ride.zoneMin ?? []), ride.recording?.recordedMin, ride.recording?.missingMin, ...day.flatMap((row) => [row.minutes, row.gapMin, row.gapMin === null ? null : row.gapMin % 60, row.aboveZoneMin]),
     ...(session ? [session.planMin, session.riddenMin, session.planMin - session.riddenMin] : [])];
   const gapHours = day.flatMap(({ gapMin }) => (gapMin === null ? [] : [Math.floor(gapMin / 60)]));
   const units: [RegExp, (number | null | undefined)[]][] = [[/(\d+(?:[.,]\d+)?)\s*(?:km|kilomet(?:er|re)s?)\b/gi, [ride.km]], [/(\d+(?:[.,]\d+)?)\s*(?:%|per ?cent|persen)/gi, [session?.zonePct]], [/(\d+(?:[.,]\d+)?)[\s-]*(?:menit|minutes?|mins?)\b/gi, minutes], [/(\d+(?:[.,]\d+)?)[\s-]*(?:jam|hours?)\b/gi, gapHours]];
@@ -69,16 +92,18 @@ function findSectionProblems(section: keyof InsightSections, raw: string, facts:
   const text = raw.replaceAll(WARM_UP, "").replace(WARM_UP_EN, "");
   const { session } = facts;
   const isTooHard = session?.zoneOk === false && !session.hard;
+  const isTold = isZoneTold(facts);
+  const heartText = section === "improve" ? text.replace(SENSOR_ADVICE, "") : text;
   // Nama kunci zona_1…5 bukan angka fakta; nomor zona di kalimat selalu boleh.
   const allowed = new Set(numbersIn(buildInsightPrompt(facts).replace(/zona_\d/g, "")));
   const unknown = numbersIn(text.replace(ZONE_NUMBER, "")).filter((number) => !allowed.has(number));
   const swapped = findSwappedUnits(text, facts);
   const checks: [boolean, string][] = [
-    [PARTIAL_WORD.test(text), 'jangan menulis "sebagian" sebagai penilaian'],
+    [PARTIAL_WORD.test(isTold ? text.replace(PARTLY_RECORDED, "") : text), 'jangan menulis "sebagian" sebagai penilaian'],
     [MATCH_WORD.test(text) && (session?.label !== "sesuai" || NOT_MATCHING.test(text)), 'jangan menulis kata "sesuai"'],
     [session?.durationOk === false && (FULFILLED.test(text) || FULFILLED_EN.test(text)), "waktunya kurang dari rencana, jangan menulis terpenuhi atau tercapai"],
     [session?.durationOk === true && (TOO_SHORT.test(text) || TOO_SHORT_EN.test(text)), "waktunya terpenuhi, jangan menulis kurang"],
-    [!isZoneJudged(facts) && HEART_RATE.test(section === "improve" ? text.replace(SENSOR_ADVICE, "") : text), "zona tidak dinilai, jangan menyebut zona atau detak jantung"],
+    [!isZoneJudged(facts) && !isTold && HEART_RATE.test(heartText), "zona tidak dinilai, jangan menyebut zona atau detak jantung"],
     [isTooHard && (CALM_HEART.test(text) || CALM_HEART_EN.test(text)), "detak jantungnya terlalu lama di atas zona target, jangan menulis terjaga atau santai"],
     [isTooHard && BELOW_ZONE.test(text), "ride-nya di atas zona target, bukan di bawah"],
     [session?.zoneOk === false && (ZONE_REACHED.test(text) || ZONE_REACHED_EN.test(text)), "zona targetnya belum terpenuhi, jangan menulis tercapai"],
@@ -90,7 +115,7 @@ function findSectionProblems(section: keyof InsightSections, raw: string, facts:
     [INVENTED_UNIT.test(text), "jangan menulis kg, bpm, atau watt"],
     [FOOD_OR_MEDICAL.test(text), "jangan membahas makanan, obat, atau penyakit"],
   ];
-  return checks.flatMap(([isProblem, message]) => (isProblem ? [message] : []));
+  return [...checks.flatMap(([isProblem, message]) => (isProblem ? [message] : [])), ...findRecountProblems(heartText, facts)];
 }
 
 function findAdviceProblems(improve: string, { session }: InsightFacts): string[] {

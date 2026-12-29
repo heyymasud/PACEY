@@ -47,7 +47,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
   return withUser(userId, async (trx) => {
     const found = await readInsightFacts(trx, activityId);
     if (!found) throw new RideNotFoundError();
-    const { ride, facts, timezone, hr } = found;
+    const { ride, facts, timezone, zones, hr } = found;
     const stored = await trx.selectFrom("insight").select(["status", "sections"]).where("activity_id", "=", activityId).executeTakeFirst();
     const { date: today } = await readLocalClock(trx, now);
     const { session } = facts;
@@ -66,7 +66,7 @@ export async function loadInsight(userId: string, activityId: string, now = new 
       text: soFar ? { ...text, improve: templateInsight({ ...facts, session: { ...session, durationOk: true } }).improve } : text,
       limitations: describeLimits(facts),
       notes: describeNotes(facts),
-      ride: { ...facts.ride, kmh: ride.avg_speed_ms === null ? null : toKmh(ride.avg_speed_ms), hr },
+      ride: { ...facts.ride, kmh: ride.avg_speed_ms === null ? null : toKmh(ride.avg_speed_ms), zones, hr },
       dayRides: facts.day.length,
       fueling: await readRideFueling(trx, facts.ride.minutes),
       programChange: await readProgramChange(trx, activityId),

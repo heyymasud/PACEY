@@ -25,7 +25,10 @@ async function runWellness(userId: string, reason: WellnessReason): Promise<void
 
 const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<void>> = {
   [JOBS.poll]: (boss, { userId }) => pollActivities(boss, userId),
-  [JOBS.reconcile]: (boss, { userId }) => reconcileActivities(boss, userId),
+  [JOBS.reconcile]: async (boss, { userId }) => {
+    await enqueuePendingInsights(boss, userId); // dulu, supaya tetap jalan saat koneksinya terputus
+    await reconcileActivities(boss, userId);
+  },
   [JOBS.importHistory]: (boss, { userId }) => importHistory(boss, userId),
   [JOBS.wellness]: (_boss, { userId, reason }) => runWellness(userId, reason ?? "langsung"),
   [JOBS.process]: async (boss, { userId, intervalsId }) => {

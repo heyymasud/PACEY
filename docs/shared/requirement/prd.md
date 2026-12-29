@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.16 |
+| Versi dokumen | 1.17 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,7 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.17 | 2026-12-29 | Permintaan pemilik: rekaman detak yang rusak tetap menampilkan grafik dan waktu per zona, dan tetap diulas coach dengan catatan (FR-INS-07, BR-INS-06). Waktu per zona memuat rentang bpm dan persen dari waktu yang terekam (§ 8.4). Label sesinya tetap dari durasi saja |
 | 1.16 | 2026-12-25 | Keputusan pemilik (R1-C): OQ-17 ditutup; ambang tier 1.300/5.000/12.000/22.000/36.000 XP (BR-GAM-05, T3), isi misi, dan enam lencana disetujui |
 | 1.15 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0. Ambang tier (BR-GAM-05), pembuka fueling Terlatih (BR-FUE-02), dan pemetaan taper (BR-EVT-03) memakai angka awal sementara (T3) lalu disesuaikan dengan data R0. Gerbang membuka R1 untuk teman (§ 20) tidak berubah |
 | 1.14 | 2026-12-25 | Keputusan pemilik (R1-A): OQ-18 ditutup, Admin bisa menonaktifkan dan mengaktifkan lagi akun tanpa menghapus datanya (FR-ADM-06, BR-ADM-05, AC-ADM-03); tautan undangan yang belum dipakai mati setelah 7 hari (BR-ADM-06, EC-ADM-02); persetujuan privasi muncul lagi bila kebijakannya berubah penting (FR-ONB-14) |
@@ -289,7 +290,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-INS-04 | Rasa ride 1 tap opsional | Must | R0 |
 | FR-INS-05 | Tombol "Tanya coach soal ride ini" → chat dengan konteks ride | Must | R0 |
 | FR-INS-06 | Insight untuk ride bebas tanpa label kepatuhan | Must | R0 |
-| FR-INS-07 | Penanda keterbatasan data di insight: HR rusak (BR-INS-06), sensor pergelangan di MTB/gravel (BR-INS-05), file tanpa HR (EC-DAT-03) | Must | R0 |
+| FR-INS-07 | Penanda keterbatasan data di insight: HR rusak (BR-INS-06; grafik dengan celah dan waktu per zona tetap tampil, dengan satu catatan menurut sebabnya: menit yang tidak terbaca, atau lonjakan tidak wajar), sensor pergelangan di MTB/gravel (BR-INS-05), file tanpa HR (EC-DAT-03) | Must | R0 |
 
 ### 7.6 FUE — Fueling
 
@@ -434,7 +435,7 @@ Durasi tiap sesi dibatasi maksimal menit hari itu (BR-PRG-09). Sesi berat terdir
 | 1 | Penilaian | Ringkas | Label + angka pendukung (durasi vs rencana, % waktu bergerak di zona target) |
 | 2 | Yang bagus | Ringkas | Pujian spesifik dari data |
 | 3 | Satu hal yang diperbaiki | Ringkas | Tepat **satu** poin (BR-INS-07) |
-| 4 | Data bahasa awam | Detail | Waktu per zona, beban ride, perbandingan dengan ride serupa |
+| 4 | Data bahasa awam | Detail | Waktu per zona (rentang bpm, menit, dan persen dari waktu yang detaknya terekam), beban ride, perbandingan dengan ride serupa |
 | 5 | Fueling & recovery | Detail | FR-FUE-03 |
 | 6 | Dampak ke program | Ringkas | Perubahan sesi berikutnya bila ada |
 | 7 | XP | Ringkas (R1) | XP yang didapat |
@@ -504,7 +505,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-INS-03 | Toleransi lonjakan: lonjakan di atas zona target yang berlangsung **<2 menit** tidak dihitung pelanggaran, **selama total lonjakan tersebut ≤15% waktu bergerak**; bila melebihi, semua lonjakan dihitung. Coach tetap menyebutnya + tips. Angka awal (T3) |
 | BR-INS-04 | Panas: bila heat index saat ride ≥32°C, waktu di atas zona target pada sesi santai **tidak** dihitung pelanggaran jika rasa ride "ringan" atau "pas"; bila rasa ride tidak diisi, berlaku BR-INS-03 biasa. Coach menjelaskan efek panas pada HR. Penjabaran awal (T3) |
 | BR-INS-05 | Ride MTB/gravel dengan sensor pergelangan: label ditentukan dari durasi (≥80% rencana) **dan** rasa ride yang sesuai jenis sesi (santai: ringan/pas; berat: berat/sangat berat). Tanpa rasa ride: maksimal **Sebagian** bila durasi terpenuhi. HR hanya pendukung dan tidak dipakai untuk mengubah zona. Penjabaran awal (T3) |
-| BR-INS-06 | Data HR rusak atau tidak ada: label dari durasi saja (durasi ≥80% → Sesuai; <80% → Belum sesuai). Bila sekaligus ride MTB/gravel dengan sensor pergelangan, yang berlaku BR-INS-05; coach memberi tahu data kurang akurat; bagian rusak tidak dipakai untuk mengubah zona |
+| BR-INS-06 | Data HR rusak atau tidak ada: label dari durasi saja (durasi ≥80% → Sesuai; <80% → Belum sesuai). Bila sekaligus ride MTB/gravel dengan sensor pergelangan, yang berlaku BR-INS-05; coach memberi tahu data kurang akurat; bagian rusak tidak dipakai untuk mengubah zona. HR rusak: grafik dan waktu per zona dari bagian yang terekam tetap ditampilkan dan diceritakan coach, tanpa menilai zona, tanpa "% di zona target", dan tanpa menyimpulkan bagian yang hilang |
 | BR-INS-07 | Tepat satu poin perbaikan per insight |
 | BR-INS-08 | Ride bebas tidak diberi label kepatuhan |
 

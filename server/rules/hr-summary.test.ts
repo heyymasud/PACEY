@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type HrThresholds, summarizeHr } from "./hr-summary";
+import { type HrThresholds, readRecording, summarizeHr } from "./hr-summary";
 import ride from "./ride-nyata.fixture.json";
 
 const T: HrThresholds = { movingSpeedMinMs: 0.5, dropoutRatioMax: 0.1, jumpBpmPerS: 25, jumpCountMax: 5, maxSampleGapS: 10 };
@@ -89,4 +89,17 @@ test("fixture ride nyata: waktu bergerak & detik per zona dalam 2% dari hitungan
 test("FR-DAT-06: HR maksimum = yang bertahan di dua titik berurutan; satu titik yang melonjak sendirian diabaikan", () => {
   expect(summarizeHr(fakeRide([150, 185, 186, 160, 205, 150]), ZONES, null, T).maxBpm).toBe(185);
   expect(summarizeHr(fakeRide([0, 0, 0]), ZONES, null, T).maxBpm).toBeNull();
+});
+
+test("BR-INS-06: rekaman rusak menyebut menit yang hilang; lonjakan dibedakan dari detak yang hilang", () => {
+  const read = (bpm: (number | null)[], zones = ZONES) => {
+    const { quality, summary } = summarizeHr(fakeRide(bpm), zones, null, T);
+    expect(quality).toBe("rusak");
+    return readRecording(summary, T.dropoutRatioMax);
+  };
+  const hole = [...fill(600, 130), ...fill(300, null), ...fill(600, 130)];
+  expect(read(hole)).toEqual({ recordedMin: 20, missingMin: 5, isErratic: false });
+  expect(read(hole, [])).toEqual({ recordedMin: 0, missingMin: null, isErratic: false }); // sebabnya tidak diketahui: jangan disebut lonjakan
+  expect(read([...fill(20, 130), ...fill(5, null)]).missingMin).toBe(1);
+  expect(read(Array.from({ length: 120 }, (_, i) => (i % 2 ? 160 : 130)))).toEqual({ recordedMin: 2, missingMin: 0, isErratic: true });
 });

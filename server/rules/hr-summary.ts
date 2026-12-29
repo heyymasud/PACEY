@@ -122,6 +122,17 @@ function averagePerMinute(moving: Sample[]): (number | null)[] {
   return minutes.map(averageBpm);
 }
 
+/** Seberapa lengkap rekaman detak yang ditandai rusak. */
+export type Recording = { recordedMin: number; /** null = tidak diketahui: tanpa batas zona, detik yang terekam tidak tersimpan. */ missingMin: number | null; /** Rusaknya karena lonjakan tidak wajar, bukan karena detak yang hilang. */ isErratic: boolean };
+
+/** Dihitung dari ringkasan yang tersimpan, jadi berlaku juga untuk ride lama. */
+export function readRecording({ movingS, zoneS }: Pick<HrSummary, "movingS" | "zoneS">, dropoutRatioMax: number): Recording {
+  if (zoneS.length === 0) return { recordedMin: 0, missingMin: null, isErratic: false };
+  const missingS = movingS - zoneS.reduce((total, seconds) => total + seconds, 0);
+  const isErratic = missingS <= dropoutRatioMax * movingS;
+  return { recordedMin: Math.round((movingS - missingS) / 60), missingMin: isErratic ? Math.round(missingS / 60) : Math.max(1, Math.round(missingS / 60)), isErratic };
+}
+
 /** zoneLimits = batas atas tiap zona (bpm, inklusif) dari intervals.icu; targetZone mulai 1, null untuk ride bebas. */
 export function summarizeHr(streams: HrStreams, zoneLimits: readonly number[], targetZone: number | null, thresholds: HrThresholds): { quality: HrQuality; summary: HrSummary; maxBpm: number | null; chart: HrChart } {
   const samples = toSamples(streams, thresholds);

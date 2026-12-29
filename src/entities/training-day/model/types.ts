@@ -70,7 +70,7 @@ export type RideHr = { perMinute: (number | null)[]; limits: number[]; avgBpm: n
 /** label null = ride bebas, atau harinya belum selesai dan waktunya belum terpenuhi. */
 export type Ride = { id: string; label: "sesuai" | "sebagian" | "belum_sesuai" | null; date: string; minutes: number; km: number | null; load: number | null;
   /** null = ride bebas. */
-  kind: SessionKind | null; startTime: string; kmh: number | null; /** Hanya ride terakhir. */ hr: RideHr | null };
+  kind: SessionKind | null; startTime: string; kmh: number | null; /** Hanya ride terakhir. */ hr: RideHr | null; /** Rekaman detaknya rusak: catatan untuk grafiknya. */ hrNote: string | null };
 
 type HrSettings = { maxHr: number; zone2Max: number };
 /** Usulan zona HR dari HR maksimum baru di ride tanggal `date`. */

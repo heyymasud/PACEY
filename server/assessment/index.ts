@@ -11,7 +11,7 @@ import { ACTIVE_STATUSES, OPEN_STATUSES } from "../session/status";
 import { mondayOf } from "../program/week";
 import { rest } from "../rules/session-change";
 import { assessSession, type ComplianceThresholds, type PlanFacts, type RideFacts, type Rpe, RULES_VERSION } from "../rules/compliance";
-import type { HrChart, HrQuality, HrSummary } from "../rules/hr-summary";
+import { type HrChart, type HrQuality, type HrSummary, readRecording, type Recording } from "../rules/hr-summary";
 import { type Block, estimateLoad } from "../rules/program";
 
 const OFFROAD = ["mtb", "gravel"];
@@ -37,10 +37,22 @@ export const toHrSummary = (value: unknown): HrSummary | null => (value === null
 
 type RideHr = { hr_quality: string | null; hr_summary: unknown; ride_kind: string | null };
 
-/** Grafik detak untuk layar; null = belum ada, atau detaknya tidak bisa dipercaya (BR-INS-05, BR-INS-06). Tidak dikirim ke AI. */
+export const readChart = (value: unknown) => (value as { chart?: Partial<HrChart> } | null)?.chart;
+
+/** Detaknya boleh ditampilkan, juga yang rekamannya rusak (BR-INS-06). Dinilai atau tidak adalah urusan compliance.ts. */
+export const isHrShown = (ride: RideHr, wrist: boolean) => (ride.hr_quality === "ok" || ride.hr_quality === "rusak") && !isOffroadWrist(ride.ride_kind, wrist);
+
+/** Kelengkapan rekaman yang rusak; null = rekamannya baik, atau detaknya tidak ditampilkan. */
+export async function viewRecording(ride: RideHr, wrist: boolean): Promise<Recording | null> {
+  const summary = toHrSummary(ride.hr_summary);
+  if (ride.hr_quality !== "rusak" || !summary || !isHrShown(ride, wrist)) return null;
+  return readRecording(summary, await getNumberConfig("hr.dropout_ratio_max"));
+}
+
+/** Grafik detak untuk layar, dengan celah di menit yang tidak terekam; null = belum ada, atau sensornya tidak bisa dipercaya (BR-INS-05). Tidak dikirim ke AI. */
 export function viewHrChart(ride: RideHr, wrist: boolean): HrChart | null {
-  if (ride.hr_quality !== "ok" || isOffroadWrist(ride.ride_kind, wrist)) return null;
-  const chart = (ride.hr_summary as { chart?: HrChart } | null)?.chart;
+  if (!isHrShown(ride, wrist)) return null;
+  const chart = readChart(ride.hr_summary) as HrChart | undefined;
   return chart && chart.perMinute.some((bpm, i) => bpm !== null && chart.perMinute[i + 1] != null) ? chart : null; // tanpa dua menit berurutan tidak ada garis
 }
 

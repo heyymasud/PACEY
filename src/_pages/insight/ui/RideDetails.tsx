@@ -7,8 +7,8 @@ import type { Insight } from "../model/types";
 import { type T, useT } from "@/shared/i18n";
 
 /** intervals.icu bisa punya 7 zona; PACEY menggabungkan Zona 5 ke atas. */
-function limitsText(t: T, { hr, zoneMin }: Insight["ride"]): string {
-  if (!zoneMin) return t("Tidak dapat dinilai untuk ride ini.");
+function limitsText(t: T, { hr, zones }: Insight["ride"]): string {
+  if (!zones) return t("Tidak dapat dinilai untuk ride ini.");
   if (!hr || hr.limits.length < 5) return t("Batasnya mengikuti pengaturanmu.");
   return t("Batas atas Zona 1–4: {join} bpm. Di atasnya Zona 5.", { join: hr.limits.slice(0, 4).join(", ") });
 }

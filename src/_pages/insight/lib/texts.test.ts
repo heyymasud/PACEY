@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { afterRideText, chartPct, duringRideText, factsText, statusText } from "./texts";
+import { afterRideText, bpmText, chartPct, duringRideText, factsText, statusText } from "./texts";
 import { createT } from "@/shared/i18n";
 
 const t = createT("id");
@@ -12,9 +12,13 @@ test("fakta penilaian: HR tidak dinilai → tanpa persen; beberapa ride disebut"
 });
 
 test("persen di judul grafik hanya untuk satu ride santai yang punya grafik", () => {
-  const ride = { minutes: 60, km: null, load: null, zoneMin: null, rpe: null, kmh: null, hr: { perMinute: [120, 121], limits: [], avgBpm: 120, maxBpm: 121 } };
+  const ride = { minutes: 60, km: null, load: null, zones: null, rpe: null, kmh: null, hr: { perMinute: [120, 121], limits: [], avgBpm: 120, maxBpm: 121 } };
   expect(chartPct({ assessment: DAY, dayRides: 1, ride })).toBe(74);
   for (const other of [{ dayRides: 2 }, { assessment: { ...DAY, hard: true } }, { ride: { ...ride, hr: null } }, { assessment: null }]) expect(chartPct({ assessment: DAY, dayRides: 1, ride, ...other })).toBeNull();
+});
+
+test("rentang bpm: zona pertama tanpa batas bawah, zona teratas tanpa batas atas", () => {
+  expect([{ from: null, to: 114 }, { from: 115, to: 133 }, { from: 171, to: null }].map((bpm) => bpmText(t, bpm))).toEqual(["sampai 114 bpm", "115–133 bpm", "mulai 171 bpm"]);
 });
 
 test("BR-FUE-06: kondisi medis tanpa angka", () => {
