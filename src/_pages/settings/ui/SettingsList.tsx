@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CirclePause, CirclePlay, FileText, Goal, Languages, Link2, LogOut, MessageCircle, ShieldCheck, Smile, SunMoon, Trash2, Upload, UserRound, Utensils, Watch } from "lucide-react";
+import { Bike, CalendarDays, CirclePause, CirclePlay, FileText, Goal, Languages, Link2, LogOut, MessageCircle, ShieldCheck, Smile, SunMoon, Trash2, Upload, UserRound, Utensils, Watch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type SaveResult, saveSection, type SectionData, useSettings } from "@/entities/athlete";
@@ -17,16 +17,17 @@ import { showToast } from "@/shared/lib";
 import { Button, Columns, ListGroup, ListRow, ListSkeleton, LoadError, SavedChoice, Sheet, StaleNotice } from "@/shared/ui";
 import { CONNECTION_SUMMARY, deviceSummary, goalsSummary, pauseSummary, scheduleSummary } from "../lib/summaries";
 import { AvatarChoice } from "./AvatarChoice";
+import { BikeList } from "./BikeList";
 import { NameForm } from "./NameForm";
 import { ProfileHeader } from "./ProfileHeader";
 import { TONE_LABELS, ToneChoice } from "./ToneChoice";
 import { UploadRide } from "./UploadRide";
 import { useT } from "@/shared/i18n";
 
-type OpenId = keyof SectionData | "pause" | "resume" | "connection" | "theme" | "upload" | "signOut" | "deleteAccount" | "name" | "avatar";
-export type OpenOnLoad = "upload" | "schedule";
+type OpenId = keyof SectionData | "pause" | "resume" | "connection" | "theme" | "upload" | "signOut" | "deleteAccount" | "name" | "avatar" | "bikes";
+export type OpenOnLoad = "upload" | "schedule" | "bikes";
 
-/** Satu baris = satu tombol; mengubahnya di lembar, hasilnya toast (brief interaksi-mobile § 3). `openOnLoad` = datang dari UPLOAD_PATH atau SCHEDULE_PATH. */
+/** Satu baris = satu tombol; mengubahnya di lembar, hasilnya toast (brief interaksi-mobile § 3). `openOnLoad` = datang dari UPLOAD_PATH, SCHEDULE_PATH, atau BIKES_PATH. */
 export function SettingsList({ openOnLoad }: { openOnLoad: OpenOnLoad | null }) {
   const t = useT();
   const { settings, error, stale, refresh, retry } = useSettings();
@@ -74,6 +75,7 @@ export function SettingsList({ openOnLoad }: { openOnLoad: OpenOnLoad | null }) 
             <ListGroup title={t("Perangkat dan data")}>
               <ListRow icon={Link2} label={t("intervals.icu")} value={t(CONNECTION_SUMMARY[settings.connection.status])} detail={settings.connection.status === "terputus" ? t("Ride baru tidak masuk") : undefined} {...opens("connection")} />
               <ListRow icon={Watch} label={t("Perangkat")} value={deviceSummary(t, settings.device)} {...opens("device")} />
+              <ListRow icon={Bike} label={t("Sepeda")} {...opens("bikes")} />
               <ListRow icon={Upload} label={t("Unggah ride")} {...opens("upload")} />
             </ListGroup>
           </>}
@@ -103,6 +105,7 @@ export function SettingsList({ openOnLoad }: { openOnLoad: OpenOnLoad | null }) 
       <ResumeDialog {...layer("resume")} onResumed={() => finish(t("Program dilanjutkan. Sisa minggu ini sedang disusun."))} />
       <Sheet {...layer("profile")} isForm title={t("Data diri")} subtitle={nextWeek}><ProfileForm initial={settings.profile} {...form("profile", savedNextWeek)} /></Sheet>
       <Sheet {...layer("device")} isForm title={t("Perangkat")}><DeviceForm initial={settings.device} deviceHint={settings.connection.deviceHint} {...form("device", t("Tersimpan."))} /></Sheet>
+      <Sheet {...layer("bikes")} isForm title={t("Sepeda")}><BikeList /></Sheet>
       <Sheet {...layer("connection")} isForm title={t("Koneksi intervals.icu")}><ConnectIntervals connection={settings.connection} onChanged={refresh} /></Sheet>
       <Sheet {...layer("upload")} isForm title={t("Unggah ride")}>
         <UploadRide connection={settings.connection} onDone={close} connect={settings.connection.oauthAvailable ? <ConnectLink>{t("Hubungkan")}</ConnectLink> : <Button {...opens("connection")}>{t("Buka Koneksi")}</Button>} />

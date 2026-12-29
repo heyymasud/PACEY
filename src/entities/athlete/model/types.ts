@@ -4,6 +4,8 @@ export type Wilayah = { code: string; kelurahan: string; kecamatan: string; kabk
 export type HrSensor = "pergelangan" | "chest_strap" | "armband";
 export type Goal = "performa" | "bugar" | "turun_berat" | "event";
 export type Bike = "road" | "mtb" | "gravel" | "harian";
+/** Satu sepeda di daftar pengguna; bobotnya boleh kosong. */
+export type OwnedBike = { id: string; name: string; kind: Bike; weightKg: number | null };
 export type Sex = "pria" | "wanita";
 export type Tone = "santai" | "formal" | "tegas";
 

@@ -324,7 +324,7 @@ test("ulasan yang menunggu diantrekan saat rekonsiliasi, tanpa menunggu ride bar
   await saveActivities(userId, [fakeActivity("tunggu"), fakeActivity("jadi")]);
   await withUser(userId, async (trx) => {
     const rides = await trx.selectFrom("activity").select(["id", "intervals_id"]).execute();
-    await trx.insertInto("insight").values(rides.map(({ id, intervals_id }) => ({ user_id: userId, activity_id: id, sections: "{}", status: intervals_id === "tunggu" ? "pending" : "ai_ok" }))).execute();
+    await trx.insertInto("insight").values(rides.map(({ id, intervals_id }) => ({ user_id: userId, activity_id: id, sections: "{}", status: intervals_id === "tunggu" ? "pending" : "siap" }))).execute();
   });
   stubIntervals({ [`/athlete/${athleteId}/activities`]: [] });
   await runUserJob(boss, JOBS.reconcile, { userId, slot: TODAY });

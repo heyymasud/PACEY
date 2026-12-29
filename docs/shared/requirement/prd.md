@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.17 |
+| Versi dokumen | 1.18 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,7 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.18 | 2026-12-29 | Keputusan pemilik: ulasan ride ditulis tangan dan dipilih mesin aturan, AI hanya di obrolan (FR-INS-01/02, NFR-REL-02); satu nada untuk ulasan (FR-CHT-08); judul bagian ketiga mengikuti hasil (BR-INS-07); alasan hasil dan Detail yang lengkap (§ 8.4); pertanyaan "Yang bikin berat apa?" (FR-INS-04); daftar sepeda dan bobotnya (FR-INS-08 baru) |
 | 1.17 | 2026-12-29 | Permintaan pemilik: rekaman detak yang rusak tetap menampilkan grafik dan waktu per zona, dan tetap diulas coach dengan catatan (FR-INS-07, BR-INS-06). Waktu per zona memuat rentang bpm dan persen dari waktu yang terekam (§ 8.4). Label sesinya tetap dari durasi saja |
 | 1.16 | 2026-12-25 | Keputusan pemilik (R1-C): OQ-17 ditutup; ambang tier 1.300/5.000/12.000/22.000/36.000 XP (BR-GAM-05, T3), isi misi, dan enam lencana disetujui |
 | 1.15 | 2026-12-25 | Keputusan pemilik: R1 dibangun penuh tanpa menunggu hasil uji R0. Ambang tier (BR-GAM-05), pembuka fueling Terlatih (BR-FUE-02), dan pemetaan taper (BR-EVT-03) memakai angka awal sementara (T3) lalu disesuaikan dengan data R0. Gerbang membuka R1 untuk teman (§ 20) tidak berubah |
@@ -284,13 +285,14 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 
 | ID | Deskripsi | Prioritas | Rilis |
 |---|---|---|---|
-| FR-INS-01 | Analisa otomatis tiap aktivitas sepeda baru + push "Ulasan ride-mu siap" | Must | R0 |
-| FR-INS-02 | Kartu insight ringkas + detail, 7 bagian berurutan tetap (§ 8.4) | Must | R0 |
+| FR-INS-01 | Ulasan otomatis tiap aktivitas sepeda baru + push "Ulasan ride-mu siap". Kalimatnya ditulis tangan dan dipilih mesin aturan dari data ride, riwayat, tidur, cuaca, rute, dan jadwal; tanpa AI | Must | R0 |
+| FR-INS-02 | Kartu insight ringkas + detail (§ 8.4). Hasil selalu disertai alasannya; kalimat ulasan tidak berulang dalam delapan ulasan terakhir | Must | R0 |
 | FR-INS-03 | Label kepatuhan untuk sesi program (BR-INS-01…06) | Must | R0 |
-| FR-INS-04 | Rasa ride 1 tap opsional | Must | R0 |
+| FR-INS-04 | Rasa ride 1 tap opsional. Bila terasa berat di sesi santai atau ride bebas, satu pertanyaan 1 tap opsional "Yang bikin berat apa?" (tanjakan, ikut teman, lagi semangat, memang capek); jawabannya dipakai di ulasan ini dan ride berikutnya | Must | R0 |
 | FR-INS-05 | Tombol "Tanya coach soal ride ini" → chat dengan konteks ride | Must | R0 |
 | FR-INS-06 | Insight untuk ride bebas tanpa label kepatuhan | Must | R0 |
 | FR-INS-07 | Penanda keterbatasan data di insight: HR rusak (BR-INS-06; grafik dengan celah dan waktu per zona tetap tampil, dengan satu catatan menurut sebabnya: menit yang tidak terbaca, atau lonjakan tidak wajar), sensor pergelangan di MTB/gravel (BR-INS-05), file tanpa HR (EC-DAT-03) | Must | R0 |
+| FR-INS-08 | Daftar sepeda (nama, jenis, bobot opsional) di Pengaturan; sepeda tiap ride terpilih otomatis menurut jenis ride dan pilihan terakhir, bisa diganti di ulasan. Bobot disebut hanya bila rutenya menanjak | Should | R1 |
 
 ### 7.6 FUE — Fueling
 
@@ -317,7 +319,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-CHT-05 | Halaman "Yang coach ingat tentang kamu": lihat, koreksi, hapus. Koreksi yang berisi gejala darurat ditolak dengan arahan 112/119 (BR-SAF-03) | Must | R0 |
 | FR-CHT-06 | Kuota chat harian + penghitung sisa terlihat (BR-CHT-03) | Must | R1 |
 | FR-CHT-07 | Menolak topik di luar cakupan dengan sopan dan mengarahkan kembali | Must | R0 |
-| FR-CHT-08 | Pilihan nada coach: Santai-suportif (default, R0) / Formal / Tegas (R1) | Must | R0/R1 |
+| FR-CHT-08 | Pilihan nada coach: Santai-suportif (default, R0) / Formal / Tegas (R1), untuk obrolan dan penjelasan program. Ulasan ride memakai satu nada | Must | R0/R1 |
 
 ### 7.8 QLT — Kualitas coach
 
@@ -432,10 +434,11 @@ Durasi tiap sesi dibatasi maksimal menit hari itu (BR-PRG-09). Sesi berat terdir
 
 | # | Bagian | Tampil di | Isi |
 |---|---|---|---|
-| 1 | Penilaian | Ringkas | Label + angka pendukung (durasi vs rencana, % waktu bergerak di zona target) |
+| 1 | Penilaian | Ringkas | Label + satu baris alasan per syarat (waktu, berat ride); batasnya ditulis bila belum tercapai. Tanpa HR: "Waktunya sesuai" |
 | 2 | Yang bagus | Ringkas | Pujian spesifik dari data |
-| 3 | Satu hal yang diperbaiki | Ringkas | Tepat **satu** poin (BR-INS-07) |
-| 4 | Data bahasa awam | Detail | Waktu per zona (rentang bpm, menit, dan persen dari waktu yang detaknya terekam), beban ride, perbandingan dengan ride serupa |
+| 3 | Satu saran | Ringkas | Tepat **satu** poin, judulnya menurut BR-INS-07 |
+| 4 | Data bahasa awam | Ringkas | Grafik detak dengan bagian terlama di atas zona santai, angka ride, waktu per zona (rentang bpm, menit, persen dari waktu yang detaknya terekam, dan rasanya di badan), sepeda |
+| 4b | Penjelasan | Detail | Kenapa hasilnya begini, jalannya ride per seperempat, saran sebelumnya dan hasilnya, dibanding kebiasaan (minimal 3 ride terjadwal), kondisi saat ride, minggu ini |
 | 5 | Fueling & recovery | Detail | FR-FUE-03 |
 | 6 | Dampak ke program | Ringkas | Perubahan sesi berikutnya bila ada |
 | 7 | XP | Ringkas (R1) | XP yang didapat |
@@ -506,7 +509,7 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-INS-04 | Panas: bila heat index saat ride ≥32°C, waktu di atas zona target pada sesi santai **tidak** dihitung pelanggaran jika rasa ride "ringan" atau "pas"; bila rasa ride tidak diisi, berlaku BR-INS-03 biasa. Coach menjelaskan efek panas pada HR. Penjabaran awal (T3) |
 | BR-INS-05 | Ride MTB/gravel dengan sensor pergelangan: label ditentukan dari durasi (≥80% rencana) **dan** rasa ride yang sesuai jenis sesi (santai: ringan/pas; berat: berat/sangat berat). Tanpa rasa ride: maksimal **Sebagian** bila durasi terpenuhi. HR hanya pendukung dan tidak dipakai untuk mengubah zona. Penjabaran awal (T3) |
 | BR-INS-06 | Data HR rusak atau tidak ada: label dari durasi saja (durasi ≥80% → Sesuai; <80% → Belum sesuai). Bila sekaligus ride MTB/gravel dengan sensor pergelangan, yang berlaku BR-INS-05; coach memberi tahu data kurang akurat; bagian rusak tidak dipakai untuk mengubah zona. HR rusak: grafik dan waktu per zona dari bagian yang terekam tetap ditampilkan dan diceritakan coach, tanpa menilai zona, tanpa "% di zona target", dan tanpa menyimpulkan bagian yang hilang |
-| BR-INS-07 | Tepat satu poin perbaikan per insight |
+| BR-INS-07 | Tepat satu saran per insight. Judulnya "Satu hal yang diperbaiki"; bila hasilnya Sesuai atau ride bebas, "Untuk ride berikutnya" |
 | BR-INS-08 | Ride bebas tidak diberi label kepatuhan |
 
 ### 9.3 FUE — Fueling
@@ -608,7 +611,7 @@ Target performa dikonfirmasi final di tahap arsitektur (OQ-12 selesai).
 | NFR-PRF-02 | Performa | Kartu Hari ini tampil ≤3 detik di jaringan 4G pada HP kelas menengah |
 | NFR-PRF-03 | Performa | Jawaban chat mulai tampil ≤5 detik setelah dikirim |
 | NFR-REL-01 | Keandalan | Tidak ada aktivitas yang terlewat: selain webhook, rekonsiliasi harian membandingkan daftar aktivitas 7 hari terakhir |
-| NFR-REL-02 | Keandalan | Bila layanan AI gagal, kartu insight menampilkan label kepatuhan & data dasar dari mesin aturan, dan insight AI dicoba ulang |
+| NFR-REL-02 | Keandalan | Ulasan ride tidak bergantung pada layanan AI: label, alasan, dan kalimatnya dari mesin aturan |
 | NFR-REL-03 | Keandalan | Bila BMKG/Open-Meteo gagal, kartu menampilkan "cuaca tidak tersedia" tanpa memblokir fitur lain |
 | NFR-REL-04 | Keandalan | Backup database harian, disimpan ≥7 hari, termasuk salinan di luar server; uji pemulihan sebelum R1. **R0 berjalan tanpa backup** (keputusan pemilik 2026-12-24; risiko kehilangan data diterima). Tanpa SLA ketersediaan formal di R0–R1 |
 | NFR-SEC-01 | Keamanan | Semua lalu lintas HTTPS; token OAuth/API key disimpan terenkripsi saat diam |
@@ -818,7 +821,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 |---|---|---|
 | intervals.icu API & persetujuan OAuth | Data/teknis | Tanpa data, insight/program adaptif tidak berjalan; tanpa OAuth, R1 tertunda |
 | Integrasi platform perangkat → intervals.icu (Huawei, Garmin, …) | Data | Preseden Garmin (Okt 2026): aliran data bisa diputus → pengguna perangkat itu kehilangan sync otomatis (upload file R1 sebagai cadangan terbatas) |
-| LLM via 9Router (penyedia di belakang gateway) | Teknis | Insight AI, chat, penyusunan program bergantung padanya; fallback NFR-REL-02 |
+| LLM via 9Router (penyedia di belakang gateway) | Teknis | Chat, penyusunan program bergantung padanya; fallback NFR-REL-02 |
 | BMKG, Open-Meteo | Data | Fitur cuaca nonaktif sementara (NFR-REL-03) |
 | Layanan web push (termasuk Apple) | Teknis | Kotak notifikasi app sebagai cadangan |
 | Dokter peninjau kuesioner | Proses | R1 tidak dibuka sebelum kuesioner ditinjau |

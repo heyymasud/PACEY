@@ -12,9 +12,10 @@ import { CoachPanel } from "./CoachPanel";
 import { HeartPanel } from "./HeartPanel";
 import { InsightResult } from "./InsightResult";
 import { ProgramImpact } from "./ProgramImpact";
+import { RideBike } from "./RideBike";
 import { RideDetails } from "./RideDetails";
+import { RideFeel } from "./RideFeel";
 import { RideNumbers } from "./RideNumbers";
-import { RpeChoice } from "./RpeChoice";
 import { ZoneBars } from "./ZoneBars";
 import { useT } from "@/shared/i18n";
 
@@ -35,23 +36,24 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
       <InsightResult insight={insight} />
       <Columns
         start={<>
+          <RideFeel insight={insight} onSaved={onSaved} />
+          <CoachPanel insight={insight} />
+        </>}
+        end={<>
           <HeartPanel insight={insight} />
           <RideNumbers ride={ride} />
           {ride.zones && <ZoneBars zones={ride.zones} target={assessment?.zoneTarget ?? null} />}
-          <RpeChoice insight={insight} onSaved={onSaved} />
-        </>}
-        end={<>
-          <CoachPanel insight={insight} />
+          <RideBike insight={insight} onSaved={onSaved} />
           <ProgramImpact programChange={insight.programChange} nextSession={insight.nextSession} />
-          <RideDetails insight={insight} />
         </>}
       />
+      <RideDetails insight={insight} />
       <ListGroup><ListRow icon={Activity} href={intervalsActivityUrl(insight.intervalsId)} label={t("Buka di intervals.icu")} detail={t("Data lengkap ride ini")} /></ListGroup>
     </>
   );
 }
 
-/** Satu ride: sesuai rencana atau tidak, dan satu hal yang diperbaiki (UF-04). */
+/** Satu ride: hasil dan alasannya, kata coach, lalu datanya (UF-04, brief insight-alasan.md). */
 export function InsightView({ rideId }: { rideId: string }) {
   const t = useT();
   const { data, error, retry } = useLoad(useCallback(() => fetchInsight(rideId), [rideId]));

@@ -57,7 +57,8 @@ const ZONE_FEELS = [
   "Napas berat, cuma sanggup menjawab satu dua kata.",
   "Napas sangat berat, hampir tidak bisa bicara.",
 ];
-const describeFeel = (t: T, zone: number) => t(ZONE_FEELS[zone - 1]) ?? null;
+/** Rasanya di badan saat berada di zona itu. */
+export const describeFeel = (t: T, zone: number) => t(ZONE_FEELS[zone - 1]) ?? null;
 
 type EffortPart = { zone: number; zoneName: string; amount: string; feel: string };
 /** Bagian sesi dari sudut rasa: blok inti dulu, lalu sisanya. Kosong = zonanya tidak diketahui. */

@@ -103,13 +103,13 @@ test("jenis atau tanggal diubah tanpa hitung ulang intervals.icu → dipasangkan
   await withUser(userId, (trx) => trx.updateTable("connection").set({ connected_at: new Date("2026-12-01T00:00:00Z") }).execute());
   await ride("a", 30, { analyzed });
   await ride("b", 30, { hour: "10", analyzed });
-  await withUser(userId, (trx) => trx.updateTable("insight").set({ status: "ai_ok" }).execute());
+  await withUser(userId, (trx) => trx.updateTable("insight").set({ status: "siap" }).execute());
   await ride("b", 30, { hour: "10", analyzed, date: "2026-12-23" });
   expect(await assessment()).toMatchObject({ duration_ratio: "0.500" });
   expect(await withUser(userId, (trx) => trx.selectFrom("insight").select("status").execute())).toEqual([{ status: "pending" }, { status: "pending" }]);
-  await withUser(userId, (trx) => trx.updateTable("insight").set({ status: "ai_ok" }).execute());
+  await withUser(userId, (trx) => trx.updateTable("insight").set({ status: "siap" }).execute());
   await ride("a", 30, { analyzed });
-  expect(await withUser(userId, (trx) => trx.selectFrom("insight").select("status").execute())).toEqual([{ status: "ai_ok" }, { status: "ai_ok" }]);
+  expect(await withUser(userId, (trx) => trx.selectFrom("insight").select("status").execute())).toEqual([{ status: "siap" }, { status: "siap" }]);
   await ride("a", 30, { analyzed, type: "Run" });
   expect(await assessment()).toBeUndefined();
 });

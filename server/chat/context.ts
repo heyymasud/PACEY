@@ -9,7 +9,8 @@ import { readChatEvents } from "../event/view";
 import { loadFuelItemsIn, readSessionFueling } from "../fueling";
 import { buildInsightPrompt } from "../ai/insight-prompt";
 import { readVoice } from "../ai/voice";
-import { readInsightFacts } from "../insight/facts";
+import { readRideBike } from "../bike";
+import { ensureReview, readReviewFacts } from "../insight/review";
 import { readForgetCutoff, readMemories } from "../memory";
 import { mondayOf } from "../program/week";
 import { listForbiddenWords } from "../rules/chat-guard";
@@ -98,6 +99,15 @@ function findAskedSession<T extends { date: string }>(message: string, open: T[]
   return open.find(({ date }) => [indonesianDay(date), englishDay(date)].some((day) => text.includes(day.toLowerCase())) || (date === tomorrow && /\b(?:besok|tomorrow)\b/.test(text))) ?? open[0];
 }
 
+/** Fakta ride dan ulasan yang sedang tampil, supaya jawabannya tidak membantah layar. */
+async function readAskedRide(trx: Transaction<DB>, rideId: string, today: string) {
+  const found = await readReviewFacts(trx, rideId, today);
+  if (!found) return null;
+  const { bike } = await readRideBike(trx, found.ride);
+  const text = await ensureReview(trx, rideId, found.facts);
+  return { tanggal: found.ride.date, ...(JSON.parse(buildInsightPrompt(found.facts, text, { cause: found.facts.cause, bike })) as object) };
+}
+
 export async function loadChatContext(userId: string, { message, messageId, rideId, now }: { message: string; messageId: string; rideId: string | null; now: Date }) {
   const forecast = await loadUserForecast(userId, { timeoutMs: SCREEN_TIMEOUT_MS, now });
   return withUser(userId, async (trx) => {
@@ -114,7 +124,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
       return seen.available ? { jam: seen.rideTime, suhu_c: seen.tempC, terasa_c: seen.heatIndexC, cuaca: seen.desc, aqi: seen.aqi } : null;
     };
     const items = await loadFuelItemsIn(trx);
-    const ride = rideId ? await readInsightFacts(trx, rideId) : null;
+    const ride = rideId ? await readAskedRide(trx, rideId, today) : null;
     const next = findAskedSession(message, open, addDays(today, 1));
     const fueling = next && (await readSessionFueling(trx, { kind: next.kind, durationMin: next.duration_min, startMin: await readRideStart(trx, null), heatIndexC: null }));
     const memories = (await readMemories(trx)).slice(0, MAX_MEMORIES);
@@ -125,7 +135,7 @@ export async function loadChatContext(userId: string, { message, messageId, ride
       sesi: program.rows.map((row) => ({ id: row.id, minggu: nameWeek(row.date), hari: nameDay(row.date), tanggal: row.date, jenis: row.kind, menit: row.duration_min, zona: row.zone_target, status: row.status === "selesai" ? "selesai" : row.date < today ? "lewat" : "belum" })),
       event: await readChatEvents(trx, today),
       ride_terakhir: await readRides(trx),
-      ride_yang_ditanyakan: ride && { tanggal: ride.ride.date, ...(JSON.parse(buildInsightPrompt(ride.facts)) as object) },
+      ride_yang_ditanyakan: ride,
       ingatan: memories.map(({ category, content }) => ({ kategori: category, isi: content })),
       cuaca: { hari_ini: await weatherOn(today), besok: await weatherOn(addDays(today, 1)) },
       makanan_boleh: items.filter(({ allowed }) => allowed).sort((a, b) => Number(b.inStock) - Number(a.inStock)).slice(0, MAX_FOODS).map(({ name }) => name),

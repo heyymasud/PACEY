@@ -1,4 +1,4 @@
-// Kalimat insight dari mesin aturan (PRD § 8.4, FR-INS-07, NFR-REL-02): keterbatasan data, catatan, dan cadangan bila AI gagal. Fungsi murni.
+// Kalimat insight dari mesin aturan (PRD § 8.4, FR-INS-07, NFR-REL-02): keterbatasan data dan catatan wajib. Ulasannya di review.ts. Fungsi murni.
 import { t } from "../i18n";
 import type { Flag, Label, Rpe } from "./compliance";
 import type { Recording } from "./hr-summary";
@@ -14,7 +14,6 @@ export type DayRide = {
   /** null = zona tidak dapat dinilai. */
   aboveZoneMin: number | null;
 };
-export type SimilarRide = { daysAgo: number; minutes: number; km: number | null; load: number | null };
 export type InsightFacts = {
   /** null = ride bebas (BR-INS-08). */
   session: { label: Label; kind: SessionKind; hard: boolean; planMin: number; riddenMin: number; durationOk: boolean; zonePct: number | null; zoneOk: boolean | null; zoneTarget: number | null } | null;
@@ -22,17 +21,12 @@ export type InsightFacts = {
   ride: { minutes: number; km: number | null; load: number | null; /** Hanya dari detak yang terekam. */ zoneMin: number[] | null; /** Terisi = rekamannya rusak: zonanya diceritakan, tidak dinilai (BR-INS-06). */ recording: Recording | null; rpe: Rpe | null };
   /** Semua ride sepeda di hari itu, urut waktu. */
   day: DayRide[];
-  similar: SimilarRide | null;
-  /** Hari itu pengguna memilih "tetap jalankan sesi asli" (EC-SAF-01). Hanya untuk catatan mesin aturan, tidak dikirim ke AI. */
+  /** Hari itu pengguna memilih "tetap jalankan sesi asli" (EC-SAF-01). Hanya untuk catatan mesin aturan. */
   overrodeAlert?: boolean;
 };
-export type InsightText = { assessment: string; good: string; improve: string; comparison: string | null };
 
 /** Jeda sependek ini masih terasa sebagai satu gowes yang sempat berhenti. */
 const SHORT_BREAK_MIN = 60;
-
-/** Angka saran, bukan angka ride: pemeriksa kalimat AI mengizinkannya. */
-export const WARM_UP = "10 menit pertama";
 
 const LIMITATIONS: Partial<Record<Flag, string>> = {
   tanpa_hr: "Tidak ada rekaman detak jantung, jadi zona tidak dapat dinilai. Penilaian memakai durasi saja.",
@@ -87,55 +81,3 @@ export function describeNotes(facts: InsightFacts): string[] {
     flags.includes("beban_lebih") && t("Bebannya jauh di atas rencana hari itu. Ambil sesi berikutnya dengan santai."),
   ].filter((note): note is string => typeof note === "string");
 }
-
-/** Zona dari bagian yang terekam: fakta saja, tanpa menilai dan tanpa menebak bagian yang hilang. */
-function describeRecorded({ ride: { zoneMin, recording } }: InsightFacts): string | null {
-  if (!zoneMin || !recording) return null;
-  const minutes = Math.max(...zoneMin);
-  return t("Dari {recorded} menit di ride ini yang detaknya terekam, paling lama di Zona {zone}: {minutes} menit.", { recorded: recording.recordedMin, zone: zoneMin.indexOf(minutes) + 1, minutes });
-}
-
-function assess(facts: InsightFacts): string {
-  const { session, day } = facts;
-  if (!session) return [t("Ride ini di luar sesi program. Bebannya tetap dihitung."), describeRecorded(facts)].filter(Boolean).join(" ");
-  const { durationOk, planMin, riddenMin, zoneOk, hard } = session;
-  const zoneTarget = session.zoneTarget ?? "";
-  const duration = durationOk ? t("Waktu gowesmu memenuhi rencana hari itu.") : t("Waktu gowesmu kurang {minutes} menit dari rencana.", { minutes: Math.max(1, planMin - riddenMin) });
-  const zone = zoneOk === null ? describeRecorded(facts) : hard
-    ? (zoneOk ? t("Blok beratnya kena di Zona {zoneTarget}.", { zoneTarget }) : t("Blok beratnya belum cukup lama di Zona {zoneTarget}.", { zoneTarget }))
-    : (zoneOk ? t("Detak jantungmu terjaga santai.") : t("Detak jantungmu cukup lama di atas zona santai."));
-  return [day.length > 1 && t("Dihitung dari {length} ride di hari itu.", { length: day.length }), duration, zone].filter(Boolean).join(" ");
-}
-
-function praise({ session }: InsightFacts): string {
-  if (session?.zoneOk && !session.hard) return t("Kamu menahan diri untuk tetap santai. Itu yang membangun daya tahan.");
-  if (session?.zoneOk) return t("Usahamu di blok berat kena sasaran.");
-  if (session?.durationOk) return t("Kamu menjalani porsi waktu yang direncanakan sampai selesai.");
-  return t("Kamu tetap meluangkan waktu untuk gowes, dan kebiasaan itu yang paling penting.");
-}
-
-function advise({ session, flags, ride }: InsightFacts): string {
-  if (session?.zoneOk === false) {
-    return session.hard ? t("Di blok berat berikutnya, naikkan usaha pelan-pelan lalu tahan sampai bloknya habis.") : t("Di sesi santai berikutnya, turunkan gigi lebih awal dan pelankan sampai kamu bisa ngobrol tanpa terengah.");
-  }
-  if (session && !session.durationOk) return t("Di sesi berikutnya, sisihkan waktu untuk {planMin} menit penuh, boleh dibagi dua kalau harimu padat.", { planMin: session.planMin });
-  if (flags.includes("mtb_pergelangan")) return t("Untuk ride MTB atau gravel berikutnya, coba pakai chest strap supaya detak jantungmu terbaca lebih akurat.");
-  if (flags.includes("hr_rusak") || flags.includes("tanpa_hr")) return t("Sebelum berangkat, pastikan sensor detak jantung menempel rapat dan sudah terbaca.");
-  if (flags.includes("lonjakan_ditoleransi")) return t("Di tanjakan, pindah ke gigi ringan sebelum jalannya menanjak.");
-  if (session?.zoneOk) {
-    return session.hard ? t("Di sesi berat berikutnya, jaga usahamu rata dari blok pertama sampai terakhir.") : t("Di sesi santai berikutnya, pakai patokan yang sama: kamu masih bisa ngobrol tanpa terengah.");
-  }
-  if (ride.rpe === "berat" || ride.rpe === "sangat_berat") return t("Kalau kakimu mulai terasa berat, pindah ke gigi ringan lebih awal dan pelankan sebentar.");
-  return t("Mulai {warmUp} lebih pelan, supaya badanmu panas dulu sebelum masuk ritme.", { warmUp: t(WARM_UP) });
-}
-
-function compare({ similar, ride }: InsightFacts): string | null {
-  if (!similar) return null;
-  const diff = ride.minutes - similar.minutes;
-  const time = diff === 0 ? t("sama lamanya") : t(diff > 0 ? "{minutes} menit lebih lama" : "{minutes} menit lebih singkat", { minutes: Math.abs(diff) });
-  const load = ride.load === null || similar.load === null ? "" : t(", bebannya {load} dibanding {before}", { load: ride.load, before: similar.load });
-  return t("Dibanding ride serupa {daysAgo} hari sebelumnya: {time}{load}.", { daysAgo: similar.daysAgo, time, load });
-}
-
-/** Dipakai sampai AI selesai, dan bila AI gagal (NFR-REL-02). Tepat satu perbaikan (BR-INS-07). */
-export const templateInsight = (facts: InsightFacts): InsightText => ({ assessment: assess(facts), good: praise(facts), improve: advise(facts), comparison: compare(facts) });

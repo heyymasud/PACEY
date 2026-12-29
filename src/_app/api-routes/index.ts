@@ -1,6 +1,7 @@
 export { accountDELETE, accountGET, consentPOST } from "./account";
 export { adminInvitesPOST, adminUserPATCH, adminUsersGET } from "./admin";
 export { GET as authGET, POST as authPOST } from "./auth";
+export { bikeDELETE, bikePUT, bikesGET, bikesPOST } from "./bike";
 export { chatMessagesGET, chatPOST } from "./chat";
 export { eventDELETE, eventGET, eventGpxPOST, eventPATCH, eventPUT, eventsGET, eventsPOST } from "./event";
 export { fuelItemsGET, fuelItemsPOST, fuelLevelDELETE, fuelStockPUT, fuelSwapPOST, fuelVisibilityPUT } from "./fuel";
@@ -8,7 +9,7 @@ export { GET as healthGET } from "./health";
 export { checkConnectionPOST, connectApiKeyPOST, disconnectPOST } from "./connection";
 export { oauthCallbackGET, oauthStartGET } from "./intervals-oauth";
 export { inviteAcceptPOST, inviteGET } from "./invite";
-export { insightGET, insightRpePOST } from "./insight";
+export { insightBikePOST, insightCausePOST, insightGET, insightRpePOST } from "./insight";
 export { POST as intervalsWebhookPOST } from "./intervals-webhook";
 export { memoriesGET, memoryDELETE, memoryPATCH } from "./memory";
 export { metricsGET } from "./metrics";

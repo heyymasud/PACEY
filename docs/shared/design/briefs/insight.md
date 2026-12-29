@@ -11,6 +11,8 @@ status: disetujui pemilik 2026-12-23
 
 # Brief: Insight (`/insight/[id]`) — PACEY
 
+> Urutan layar, Kata coach, dan Detail diganti [insight-alasan.md](insight-alasan.md) (2026-12-29).
+
 > **Susunan layar diganti 2026-12-26** oleh [komposisi-premium](komposisi-premium.md): kepala layar, tab, urutan isi, dan jumlah kartu. Aturan isi, keselamatan, dan teks di brief ini tetap berlaku.
 
 > 2026-12-26: formulir, konfirmasi, dan kabar yang di sini disebut "di tempat" digantikan lembar, dialog, dan toast. Lihat [interaksi-mobile](interaksi-mobile.md).

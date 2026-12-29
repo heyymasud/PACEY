@@ -3,6 +3,7 @@ import { POLICY_VERSION } from "@/shared/config";
 import { LANGUAGE_COOKIE, readLanguage } from "@/shared/i18n";
 import { type Access, loadAccess } from "@server/account";
 import { auth } from "@server/auth";
+import { BikeNotFoundError, TooManyBikesError } from "@server/bike";
 import { requireEnv } from "@server/db";
 import { AthleteConflictError, IntervalsAuthError, IntervalsDeferredError, IntervalsDeniedError, IntervalsUnavailableError, NotConnectedError } from "@server/intervals/errors";
 import { UnknownFuelItemError } from "@server/fueling";
@@ -33,6 +34,8 @@ function toErrorResponse(error: unknown): Response {
   if (error instanceof UploadNotAllowedError) return apiError(403, "UPLOAD_NOT_ALLOWED", "Hubungkan ulang intervals.icu untuk memberi izin unggah.");
   if (error instanceof SessionNotFoundError) return apiError(404, "NOT_FOUND", "Tidak ditemukan. Programmu mungkin sudah berubah.");
   if (error instanceof RideNotFoundError) return apiError(404, "NOT_FOUND", "Ride tidak ditemukan.");
+  if (error instanceof BikeNotFoundError) return apiError(404, "NOT_FOUND", "Sepeda ini sudah tidak ada. Muat ulang halaman.");
+  if (error instanceof TooManyBikesError) return apiError(409, "TOO_MANY_BIKES", error.message);
   if (error instanceof SubscriptionTakenError) return apiError(409, "SUBSCRIPTION_TAKEN", "Browser ini terdaftar untuk akun lain. Nyalakan notifikasi lagi.");
   if (error instanceof SessionStateError) return apiError(409, "SESSION_STATE", error.message);
   if (error instanceof RuleViolationError) return apiError(422, "RULE_VIOLATION", error.message, { rules: error.rules });

@@ -71,12 +71,14 @@ export interface ActionCard {
 
 export interface Activity {
   avg_speed_ms: Numeric | null;
+  bike_id: Int8 | null;
   date_local: Timestamp;
   device_name: string | null;
   distance_m: Numeric | null;
   elapsed_time_s: number | null;
   elevation_m: Numeric | null;
   heat_index_c: Numeric | null;
+  heavy_cause: string | null;
   hr_quality: string | null;
   hr_summary: Json | null;
   id: Generated<Int8>;
@@ -156,6 +158,15 @@ export interface Badge {
   badge_key: string;
   earned_on: Timestamp;
   user_id: string;
+}
+
+export interface Bike {
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: string;
+  name: string;
+  user_id: string;
+  weight_kg: Numeric | null;
 }
 
 export interface ChatMessage {
@@ -521,6 +532,7 @@ export interface DB {
   auth_session: AuthSession;
   avatar_state: AvatarState;
   badge: Badge;
+  bike: Bike;
   chat_message: ChatMessage;
   config_value: ConfigValue;
   connection: Connection;

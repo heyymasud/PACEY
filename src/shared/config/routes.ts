@@ -36,6 +36,8 @@ export const ROUTES = {
 export const UPLOAD_PATH = `${ROUTES.settings}?buka=unggah`;
 /** Pengaturan dengan formulir Jadwal terbuka. */
 export const SCHEDULE_PATH = `${ROUTES.settings}?buka=jadwal`;
+/** Pengaturan dengan daftar Sepeda terbuka. */
+export const BIKES_PATH = `${ROUTES.settings}?buka=sepeda`;
 /** Login setelah akun dihapus, supaya layarnya bisa memberi tahu. */
 export const DELETED_LOGIN_PATH = `${ROUTES.login}?akun=dihapus`;
 export const invitePath = (code: string) => `${ROUTES.invite}/${encodeURIComponent(code)}`;

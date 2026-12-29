@@ -51,9 +51,8 @@ function EnglishSummary() {
       </p>
       <p>
         Your data is never sold, used for advertising or shown to other users, and we do not use it to train AI models ourselves. To plan and explain your week we send your goals, program phase and week, the weekday and role of any event that week, long ride day, available minutes per day and weekly
-        training totals, and to review a ride we send its duration, distance, load, minutes per heart rate zone, how it felt, the planned session and result, notes about data quality and heat, other rides that day (part of day, duration) with the
-        breaks between them, and one similar earlier ride (how many days ago, duration, distance, load), to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). For these two tasks we never send your name, email, age, weight,
-        location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, the date, type, distance and climbing of upcoming events (never their names), two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about, sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
+        training totals, to Groq, OpenRouter and Google Gemini (United States; OpenRouter may forward requests to model hosts in other countries). Ride reviews are written by PACEY itself on our server, not by AI. For planning we never send your name, email, age, weight,
+        location, exact dates or times, sleep, heart rate values, food or health answers. When you message the coach, the same providers receive more, including health data: your message and recent conversation, what the coach remembers (such as injuries), age, sex, weight, bikes, allergies and food restrictions, whether you have a medical condition, goals, the date, type, distance and climbing of upcoming events (never their names), two weeks of your program and why it is paused, foods you can eat, your last five rides with dates, the ride you ask about with its review, what you said made it hard, and the type and weight of the bike used (never its name), sleep, resting heart rate, fitness, fatigue, how you feel, today’s fatigue alert, your usual ride time, the current time, the weather and air quality. The “change session” button sends your reason, that session and the allowed replacement. We never send your name, email, date of birth, city or village, or individual health answers, and messages recognised as emergency symptoms are not sent to the AI. You can correct or delete what the coach remembers; earlier conversation is then no longer sent, but we cannot recall what providers already received. If you turn on notifications, the push service of your browser (Google, Apple, Mozilla or Microsoft) delivers them encrypted. We use free tiers, so these providers may store the requests and use them to improve their products or train their models.
       </p>
       <p>
         Chat older than 12 months is summarised by AI into coach memories and then deleted. You can disconnect intervals.icu in Profile, which stops fetching and keeps what is stored, or delete your account there, which closes it at once and erases your data within 30 days. PACEY is not a medical or emergency service
@@ -82,7 +81,7 @@ export async function PrivacyPage() {
         <Items>
           <li>PACEY membaca data latihan dan kesehatanmu dari intervals.icu untuk menyusun saran bersepeda.</li>
           <li>Datamu tidak dijual, tidak dipakai untuk iklan, dan tidak terlihat oleh pengguna lain.</li>
-          <li>Program, ulasan ride, dan obrolan dengan coach dibuat oleh penyedia AI di luar negeri. Obrolan memuat data kesehatanmu.</li>
+          <li>Program dan obrolan dengan coach dibuat oleh penyedia AI di luar negeri. Obrolan memuat data kesehatanmu. Ulasan ride disusun PACEY sendiri, tanpa AI.</li>
           <li>PACEY bukan layanan medis.</li>
           <li>Kamu bisa menghapus akunmu sendiri di Profil, atau meminta salinan datamu, kapan saja.</li>
         </Items>
@@ -97,10 +96,10 @@ export async function PrivacyPage() {
       <Section title="Data yang kami simpan">
         <Items>
           <li><strong>Akun:</strong> nama, email, kata sandi dalam bentuk hash, alamat IP dan jenis browser tiap sesi login, serta versi kebijakan yang kamu setujui dan waktunya.</li>
-          <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride yang kamu pilih, serta penilaian dan ulasannya.</li>
+          <li><strong>Aktivitas:</strong> jenis, waktu mulai, durasi, jarak, elevasi, kecepatan rata-rata, beban latihan, sumber, nama perangkat, rasa ride dan penyebab beratnya yang kamu pilih, sepeda yang dipakai, serta penilaian dan ulasannya.</li>
           <li><strong>Detak jantung:</strong> waktu per zona, rata-rata tiap menit, rata-rata dan tertinggi per ride, serta penanda kualitas rekaman. Rekaman rinci dibaca untuk menghitung ringkasan ini, lalu dibuang.</li>
           <li><strong>Kesehatan harian:</strong> tidur, detak jantung istirahat, berat badan, kebugaran, kelelahan, rasa badan yang kamu pilih saat check-in, dan jenis sakitnya bila kamu menjawabnya.</li>
-          <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, sepeda, dan nama perangkat.</li>
+          <li><strong>Profil:</strong> tahun lahir, jenis kelamin, berat, tinggi, kelurahan, jenis sepeda, nama perangkat, serta nama dan bobot sepeda yang kamu tambahkan.</li>
           <li><strong>Makanan:</strong> alergi, vegetarian atau tidak, dan pantangan yang kamu tulis.</li>
           <li><strong>Cek kesehatan:</strong> jawabanmu atas enam pertanyaan kesehatan, hasilnya, dan tanggal kamu menyatakan sudah diizinkan dokter.</li>
           <li><strong>Rencana latihan:</strong> target, hari dan jam yang bisa dipakai gowes, program mingguan, laporannya, peringatan kelelahan, serta tanggal dan alasan jeda.</li>
@@ -128,15 +127,14 @@ export async function PrivacyPage() {
           <li><strong>Layanan push browsermu</strong> (Google, Apple, Mozilla, atau Microsoft): meneruskan notifikasi ke perangkatmu, hanya bila kamu menyalakannya. Isinya terenkripsi dan tanpa angka kesehatan.</li>
           <li><strong>Penyedia server:</strong> aplikasi dan database berjalan di server sewaan Hostinger di Indonesia.</li>
           <li>
-            <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu, menulis ulasan ride, dan menjawab obrolan dengan coach. Untuk program, yang dikirim: target, fase dan minggu program, hari event minggu itu dan perannya (utama atau latihan), hari ride panjang, menit yang bisa dipakai per hari, dan ringkasan
-            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Untuk ulasan ride: durasi, jarak, menit per zona detak jantung, rasa ride, rencana sesi dan hasilnya, catatan
-            tentang datanya (misalnya rekaman terputus, sensor pergelangan di MTB atau gravel, atau cuaca panas), serta ride lain di hari itu (pagi, siang, sore, atau malam, durasi, dan lama jedanya). Untuk keduanya tidak dikirim: nama, email, umur, berat, lokasi,
+            <strong>AI:</strong> Groq, OpenRouter, dan Google Gemini (Amerika Serikat) menyusun dan menjelaskan programmu, serta menjawab obrolan dengan coach. Untuk program, yang dikirim: target, fase dan minggu program, hari event minggu itu dan perannya (utama atau latihan), hari ride panjang, menit yang bisa dipakai per hari, dan ringkasan
+            mingguan latihan (jumlah ride, menit, beban, dan batas beban). Ulasan ride disusun PACEY sendiri di server, tanpa AI. Untuk program tidak dikirim: nama, email, umur, berat, lokasi,
             tanggal dan jam persis, tidur, angka detak jantung, makanan, atau jawaban cek kesehatan.
           </li>
           <li>
             <strong>Obrolan dengan coach:</strong> penyedia AI yang sama menerima lebih banyak, termasuk data kesehatan, setiap kali kamu mengirim pesan: isi pesanmu dan obrolan terakhir, hal yang coach ingat
             (misalnya cedera), umur, jenis kelamin, berat, sepeda, alergi dan pantangan makanan, ada tidaknya kondisi medis, target, tanggal, jenis, jarak, dan elevasi event mendatang tanpa namanya, program dua minggu dan alasan jedanya, lima ride terakhir dengan tanggalnya, ride yang kamu
-            tanyakan, tidur, detak jantung istirahat, kebugaran, kelelahan, rasa badan, peringatan kelelahan hari ini, nama makanan di stokmu atau yang boleh kamu makan, jam gowes biasamu, jam saat kamu mengirim pesan, serta cuaca dan kualitas udara hari ini dan besok. Tombol “Ganti sesi” mengirim alasan, sesi itu, dan pilihan gantinya. Tidak dikirim: nama, email, tanggal lahir,
+            tanyakan beserta ulasannya, penyebab berat yang kamu pilih, jenis dan bobot sepeda yang dipakai (tanpa namanya), tidur, detak jantung istirahat, kebugaran, kelelahan, rasa badan, peringatan kelelahan hari ini, nama makanan di stokmu atau yang boleh kamu makan, jam gowes biasamu, jam saat kamu mengirim pesan, serta cuaca dan kualitas udara hari ini dan besok. Tombol “Ganti sesi” mengirim alasan, sesi itu, dan pilihan gantinya. Tidak dikirim: nama, email, tanggal lahir,
             kota atau kelurahan, dan jawaban cek kesehatan satu per satu. Pesan yang dikenali sebagai gejala darurat tidak dikirim ke AI.
           </li>
           <li>

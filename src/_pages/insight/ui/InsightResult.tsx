@@ -1,22 +1,37 @@
 "use client";
 
-import { Clock, type LucideIcon } from "lucide-react";
+import { Check, CircleHelp, Clock, type LucideIcon, Minus } from "lucide-react";
 import { ASSESSMENT_LABELS, type Label } from "@/entities/assessment";
 import { type T, useT } from "@/shared/i18n";
-import { chartPct, factsText } from "../lib/texts";
-import type { Insight } from "../model/types";
+import type { Insight, Reason } from "../model/types";
 
 const TITLES: Record<Label, string> = { sesuai: "Sesuai rencana", sebagian: "Sebagian sesuai", belum_sesuai: "Belum sesuai" };
+const REASON_STATES: Record<Reason["state"], { icon: LucideIcon; text: string }> = {
+  cukup: { icon: Check, text: "Terpenuhi" }, kurang: { icon: Minus, text: "Belum terpenuhi" }, kosong: { icon: CircleHelp, text: "Belum dinilai" },
+};
 
-function pickTitle(t: T, assessment: NonNullable<Insight["assessment"]>): { title: string; icon: LucideIcon } {
-  if (assessment.soFar) return { title: t("{riddenMin} dari {planMin} menit sejauh ini", { riddenMin: assessment.riddenMin, planMin: assessment.planMin }), icon: Clock };
-  return { title: t(TITLES[assessment.label]), icon: ASSESSMENT_LABELS[assessment.label].icon };
+function pickTitle(t: T, { label, soFar, timeOnly, riddenMin, planMin }: NonNullable<Insight["assessment"]>): { title: string; icon: LucideIcon } {
+  if (soFar) return { title: t("{riddenMin} dari {planMin} menit sejauh ini", { riddenMin, planMin }), icon: Clock };
+  return { title: timeOnly && label === "sesuai" ? t("Waktunya sesuai") : t(TITLES[label]), icon: ASSESSMENT_LABELS[label].icon };
 }
 
-/** Hasil hari itu dibanding rencana: hal utama di layar ini (FR-INS-02). Ride bebas tidak punya putusan, hanya catatannya. */
-export function InsightResult({ insight }: { insight: Insight }) {
+function ReasonRow({ reason: { label, value, note, state } }: { reason: Reason }) {
   const t = useT();
-  const { assessment, dayRides, notes } = insight;
+  const { icon: Icon, text } = REASON_STATES[state];
+  return (
+    <li className="flex items-start gap-3 border-t border-rule py-3 last:pb-0">
+      <span className="well grid size-8 shrink-0 place-items-center rounded-full"><Icon aria-hidden size={18} strokeWidth={2.6} /><span className="sr-only">{t(text)}</span></span>
+      <span className="min-w-0 flex-1 pt-0.5">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3"><strong className="text-lg">{label}</strong><strong className="text-base">{value}</strong></span>
+        {note && <span className="block text-base text-muted">{note}</span>}
+      </span>
+    </li>
+  );
+}
+
+/** Hasil hari itu dibanding rencana beserta alasannya: hal utama di layar ini (FR-INS-02). Ride bebas tidak punya putusan, hanya catatannya. */
+export function InsightResult({ insight: { assessment, reasons, notes } }: { insight: Insight }) {
+  const t = useT();
   if (!assessment && notes.length === 0) return null;
   const result = assessment && pickTitle(t, assessment);
   return (
@@ -27,8 +42,8 @@ export function InsightResult({ insight }: { insight: Insight }) {
           <h2 className="min-w-0 wrap-anywhere type-value">{result.title}</h2>
         </div>
       )}
-      {assessment && !assessment.soFar && <p className="mt-3 text-base text-muted">{factsText(t, chartPct(insight) === null ? assessment : { ...assessment, zonePct: null }, dayRides)}</p>}
-      {notes.map((note) => <p key={note} className="mt-2 max-w-prose text-base">{note}</p>)}
+      {reasons.length > 0 && <ul className="mt-4 lg:grid lg:grid-cols-2 lg:gap-x-10">{reasons.map((reason) => <ReasonRow key={reason.label} reason={reason} />)}</ul>}
+      {notes.map((note) => <p key={note} className="mt-3 max-w-prose text-base">{note}</p>)}
     </section>
   );
 }

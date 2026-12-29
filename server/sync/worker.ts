@@ -15,7 +15,7 @@ import { runInLanguage } from "../i18n";
 import { fetchWellness, type WellnessReason } from "../wellness";
 import { importHistory, pollActivities, reconcileActivities, routeWebhookActivity } from "./index";
 
-export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean; activityId?: string; attempt?: number };
+export type UserJobData = { userId: string; slot: string; intervalsId?: string; reason?: WellnessReason; replan?: boolean; activityId?: string };
 
 /** Data tidur dan HR istirahat yang baru masuk langsung dinilai (safety.reevaluate). */
 async function runWellness(userId: string, reason: WellnessReason): Promise<void> {
@@ -40,9 +40,9 @@ const HANDLERS: Record<JobName, (boss: PgBoss, data: UserJobData) => Promise<voi
     if (!intervalsId) throw new Error("activity.chart tanpa intervalsId");
     return addHrChart(userId, intervalsId);
   },
-  [JOBS.insight]: (boss, { userId, activityId, attempt }) => {
+  [JOBS.insight]: (_boss, { userId, activityId }) => {
     if (!activityId) throw new Error("insight.write tanpa activityId");
-    return writeInsight(boss, userId, { activityId, attempt: attempt ?? 0 });
+    return writeInsight(userId, activityId);
   },
   [JOBS.morning]: (_boss, { userId }) => runMorning(userId),
   [JOBS.evening]: (_boss, { userId }) => runEvening(userId),

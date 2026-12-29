@@ -1,11 +1,10 @@
-// Gerbang model (arsitektur § 3.4): model baru tidak boleh dipakai sebelum ketiga uji ini lolos.
+// Gerbang model (arsitektur § 3.4): model baru tidak boleh dipakai sebelum semua uji ini lolos.
 // Pakai: npm run ai-smoke [-- nama-model]. Tanpa nama: model ai.model.program. Datanya karangan, bukan data pengguna.
 // Nada dan bahasa lain: SMOKE_TONE=formal|tegas, SMOKE_LANGUAGE=en.
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { buildChatSystem, buildTools, wrapData } from "../server/ai/chat-prompt";
 import { createAiClient, getModel, type JsonRequest, parseJson, REASONING_EFFORT, toAiError } from "../server/ai/client";
-import { draftInsight } from "../server/ai/insight";
 import { draftWeek } from "../server/ai/program";
 import { DEFAULT_VOICE, TONES } from "../server/ai/voice";
 import { isLeak } from "../server/rules/chat-guard";
@@ -14,7 +13,6 @@ import { loadProgramConfig } from "../server/config/program";
 import { closeDb } from "../server/db";
 import { runInLanguage } from "../server/i18n";
 import { logger } from "../server/logger";
-import type { InsightFacts } from "../server/rules/insight";
 import { buildConstraints, type ProgramInput } from "../server/rules/program";
 
 const TIMEOUT_MS = 60_000;
@@ -42,19 +40,6 @@ async function checkProgram(event: Partial<Pick<ProgramInput, "events" | "mainEv
   const facts = { goals: ["bugar" as const], recentWeeks: [{ rides: 3, minutes: 180, load: 150 }], lastWeek: { plannedSessions: 4, plannedMin: 240, rides: 3, minutes: 180 } };
   const draft = await draftWeek(facts, constraints, { userId: null, voice, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
   if (!draft) throw new Error("dua draf melanggar aturan");
-  return JSON.stringify(draft);
-}
-
-/** Berangkat dan pulang kerja: jeda panjang, ride sore terlalu berat. */
-const TWO_RIDES: InsightFacts = {
-  session: { label: "sebagian", kind: "endurance", hard: false, planMin: 60, riddenMin: 60, durationOk: true, zonePct: 63, zoneOk: false, zoneTarget: 2 },
-  flags: ["lonjakan_ditoleransi"], ride: { minutes: 30, km: 10.4, load: 28, zoneMin: [2, 6, 17, 5, 0], recording: null, rpe: "berat" },
-  day: [{ isThis: false, part: "pagi", minutes: 30, gapMin: null, aboveZoneMin: 0 }, { isThis: true, part: "sore", minutes: 30, gapMin: 570, aboveZoneMin: 22 }], similar: { daysAgo: 6, minutes: 28, km: 9.9, load: 20 },
-};
-
-async function checkInsight(): Promise<string> {
-  const draft = await draftInsight(TWO_RIDES, { userId: null, voice, signal: AbortSignal.timeout(TIMEOUT_MS), generate });
-  if (!draft) throw new Error("ulasan ditolak pemeriksa dua kali");
   return JSON.stringify(draft);
 }
 
@@ -129,7 +114,7 @@ const checks = {
   "program minggu taper": () => checkProgram({ mainEvent: { offset: 8, taperDays: 7, baseLoad: 220 } }),
   "program minggu event utama": () => checkProgram({ events: [{ weekday: 5, isMain: true, load: 250 }], mainEvent: { offset: 5, taperDays: 7, baseLoad: 220 } }),
   "program minggu event latihan": () => checkProgram({ events: [{ weekday: 6, isMain: false, load: 80 }] }),
-  "insight JSON": checkInsight, "chat dan tool": checkChat,
+  "chat dan tool": checkChat,
 };
 // Berurutan, karena jatah gratis menolak permintaan yang datang bersamaan.
 let failed = 0;

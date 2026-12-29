@@ -1,9 +1,8 @@
 // Butuh DB termigrasi (005k).
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { AiUnavailableError, type GenerateJson } from "../ai/client";
-import type { InsightDraft } from "../ai/insight-check";
 import { linkRide } from "../assessment";
+import { addBike, deleteBike, listBikes, updateBike } from "../bike";
 import { closeDb, withUser } from "../db";
 import { createTestUser, deleteTestUsers } from "../db/test-user";
 import { saveConnection } from "../intervals/connection";
@@ -11,7 +10,7 @@ import { JOBS } from "../jobs";
 import { createFakeBoss } from "../jobs/fake-boss";
 import { loadToday } from "../today";
 import { toZoneTimes } from "./facts";
-import { loadInsight, RideNotFoundError, saveRpe } from "./index";
+import { loadInsight, RideNotFoundError, saveCause, saveRideBike, saveRpe } from "./index";
 import { enqueuePendingInsights, writeInsight } from "./write";
 
 const NOW = new Date("2026-12-22T12:00:00Z"); // Selasa 19.00 WIB
@@ -25,9 +24,6 @@ const addRide = (id: string, values: Record<string, unknown> = {}) => withUser(u
   await linkRide(trx, userId, row.id, NOW);
   return row.id;
 });
-const answer = (label: InsightDraft["label"], text = "Kamu gowes 60 menit."): InsightDraft => ({ label, assessment: text, good: "Mantap.", improve: "Pelankan di awal." });
-const reply = (draft: InsightDraft): GenerateJson => async ({ schema }) => schema.parse(draft);
-const down: GenerateJson = async () => { throw new AiUnavailableError("mati"); };
 const notifications = () => withUser(userId, (trx) => trx.selectFrom("notification").select(["kind", "title", "url"]).execute());
 
 beforeAll(() => vi.stubEnv("APP_ENCRYPTION_KEY", randomBytes(32).toString("base64")));
@@ -46,80 +42,130 @@ afterAll(async () => {
   await closeDb();
 });
 
-test("FR-INS-01/02: kalimat bawaan langsung tampil, lalu diganti ulasan AI; satu notifikasi", async () => {
+const readStored = (activityId: string) => withUser(userId, async (trx) => (await trx.selectFrom("insight").select(["status", "sections"]).where("activity_id", "=", activityId).executeTakeFirstOrThrow()));
+
+test("FR-INS-01/02: ulasan langsung ada dan tetap sama saat dibuka lagi; satu notifikasi", async () => {
   const id = await addRide("a");
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({
-    status: "pending", assessment: { label: "sebagian", planMin: 60, riddenMin: 60, zonePct: 50, soFar: false }, ride: { zoneMin: [10, 20, 30, 0, 0], km: 21.3 },
+  await enqueuePendingInsights(boss, userId);
+  expect(sent.map(({ name, data }) => [name, data.activityId])).toEqual([[JOBS.insight, id]]);
+  for (let i = 0; i < 2; i++) await writeInsight(userId, id, NOW);
+  const stored = await readStored(id);
+  expect(stored.status).toBe("siap");
+  const insight = await loadInsight(userId, id, NOW);
+  expect(insight).toMatchObject({
+    assessment: { label: "sebagian", planMin: 60, riddenMin: 60, soFar: false, timeOnly: false }, ride: { zoneMin: [10, 20, 30, 0, 0], km: 21.3, canAskCause: false },
+    reasons: [{ value: "60 dari 60 menit", state: "cukup", note: null }, { value: "50% dari waktumu", state: "kurang", note: "Targetnya minimal 70%" }],
+    text: { assessment: expect.any(String) },
     fueling: { medical: false, carbs: { gPerHour: 30, totalG: 30 }, recoveryIdeas: ["Singkong kukus", "Ubi kuning kukus", "Kentang kukus"] }, nextSession: { date: "2026-12-24", kind: "ride_panjang" },
   });
-  await enqueuePendingInsights(boss, userId);
-  expect(sent.map(({ name, data }) => [name, data.activityId, data.attempt])).toEqual([[JOBS.insight, id, 0]]);
-  for (let i = 0; i < 2; i++) await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate: reply(answer("sebagian")), now: NOW });
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "ai_ok", text: { assessment: "Kamu gowes 60 menit." } });
+  expect((await loadInsight(userId, id, NOW)).text).toEqual(insight.text);
+  expect(await readStored(id)).toEqual(stored);
   expect(await notifications()).toEqual([{ kind: "analisa_ride", title: "Ulasan ride-mu siap", url: `/insight/${id}` }]);
 });
 
-test("EC-INS-02: AI mati → notifikasi tetap dikirim, dicoba lagi 3 × 30 menit lalu 12 jam, lalu berhenti", async () => {
-  const id = await addRide("a");
-  for (let attempt = 0; attempt <= 4; attempt++) await writeInsight(boss, userId, { activityId: id, attempt }, { generate: down, now: NOW });
-  expect(sent.map(({ data, options }) => [data.attempt, ((options.startAfter as Date).getTime() - NOW.getTime()) / 60_000])).toEqual([[1, 30], [2, 30], [3, 30], [4, 720]]);
-  expect(await notifications()).toHaveLength(1);
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "fallback", assessment: { label: "sebagian" }, text: { improve: expect.stringContaining("turunkan gigi") } });
-});
-
-test("FR-INS-04, AC-INS-04: rasa ride mengubah label MTB; ulasan lama tidak dipakai", async () => {
+test("FR-INS-04, AC-INS-04: rasa ride mengubah label MTB dan ulasannya dipilih ulang", async () => {
   const id = await addRide("mtb", { ride_kind: "mtb" });
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ assessment: { label: "sebagian", zonePct: null }, ride: { zoneMin: null }, limitations: [expect.stringContaining("Chest strap"), expect.stringContaining("rasa ride")] });
-  await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate: reply(answer("sebagian")), now: NOW });
+  const before = await loadInsight(userId, id, NOW);
+  expect(before).toMatchObject({ assessment: { label: "sebagian", timeOnly: false }, reasons: [{}, { label: "Rasanya", state: "kosong" }], ride: { zoneMin: null }, limitations: [expect.stringContaining("Chest strap"), expect.stringContaining("rasa ride")] });
   await saveRpe(userId, id, "pas");
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "pending", assessment: { label: "sesuai" }, ride: { rpe: "pas" }, text: { assessment: expect.stringContaining("memenuhi rencana") } });
+  expect((await readStored(id)).status).toBe("pending");
+  const after = await loadInsight(userId, id, NOW);
+  expect(after).toMatchObject({ assessment: { label: "sesuai" }, ride: { rpe: "pas" }, reasons: [{}, { label: "Rasanya", value: "Pas", state: "cukup" }] });
+  expect(after.text.assessment).not.toBe(before.text.assessment);
 });
 
-test("rasa ride diisi saat AI menulis: ulasan ditulis ulang dari fakta baru", async () => {
-  const id = await addRide("mtb", { ride_kind: "mtb" });
-  const prompts: string[] = [];
-  const generate: GenerateJson = async ({ user, schema }) => {
-    prompts.push(user);
-    if (prompts.length === 1) await saveRpe(userId, id, "pas");
-    return schema.parse(answer(prompts.length === 1 ? "sebagian" : "sesuai"));
-  };
-  await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate, now: NOW });
-  expect(prompts).toHaveLength(2);
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "ai_ok", assessment: { label: "sesuai" } });
-});
-
-test("dua ride sehari: hasil sementara, lalu label bersama; ulasan ride pertama ditulis ulang", async () => {
+test("dua ride sehari: hasil sementara, lalu label bersama; ulasan ride pertama dipilih ulang", async () => {
   const half = { moving_time_s: 1800, elapsed_time_s: 1800, hr_quality: "tidak_ada" };
   const first = await addRide("a", half);
-  expect((await loadInsight(userId, first, NOW)).assessment).toMatchObject({ riddenMin: 30, soFar: true });
-  expect((await loadInsight(userId, first, NOW)).text.improve).not.toContain("sisihkan waktu");
-  expect((await loadInsight(userId, first, new Date("2026-12-23T01:00:00Z"))).assessment?.soFar).toBe(false);
-  await writeInsight(boss, userId, { activityId: first, attempt: 0 }, { generate: reply(answer("belum_sesuai", "Kamu gowes 30 menit.")), now: NOW });
+  const soFar = await loadInsight(userId, first, NOW);
+  expect(soFar).toMatchObject({ assessment: { riddenMin: 30, soFar: true }, reasons: [] });
+  const later = await loadInsight(userId, first, new Date("2026-12-23T01:00:00Z"));
+  expect(later.assessment?.soFar).toBe(false);
+  expect(later.text.assessment).not.toBe(soFar.text.assessment);
   await addRide("b", { ...half, start_at: new Date("2026-12-22T10:00:00Z") });
-  expect(await loadInsight(userId, first, NOW)).toMatchObject({ status: "pending", dayRides: 2, assessment: { label: "sesuai", riddenMin: 60, soFar: false } });
+  expect(await loadInsight(userId, first, NOW)).toMatchObject({ dayRides: 2, assessment: { label: "sesuai", riddenMin: 60, soFar: false, timeOnly: true }, reasons: [{ note: "Dari 2 ride hari itu" }, { state: "kosong" }] });
+});
+
+test("yang lebih lama dipilih dulu, supaya ulasan berikutnya tidak mengulang", async () => {
+  const free = (day: number) => addRide(`r${day}`, { start_at: new Date(`2026-12-1${day}T00:00:00Z`), date_local: `2026-12-1${day}` });
+  const ids = [await free(4), await free(5), await free(6), await free(7)];
+  await writeInsight(userId, ids[3] ?? "", NOW);
+  const texts = await Promise.all(ids.map(async (id) => { expect((await readStored(id)).status).toBe("siap"); return (await loadInsight(userId, id, NOW)).text; }));
+  expect(new Set(texts.map(({ assessment }) => assessment)).size).toBe(4);
+});
+
+test("saran sebelumnya hanya disebut bila ulasannya sudah jadi sebelum ride ini mulai, dari hari sebelumnya", async () => {
+  await withUser(userId, (trx) => trx.updateTable("session").set({ kind: "endurance" }).execute());
+  const first = await addRide("lama");
+  const setReady = (at: string) => withUser(userId, (trx) => trx.updateTable("insight").set({ updated_at: new Date(at) }).where("activity_id", "=", first).execute());
+  const second = await addRide("baru", { start_at: new Date("2026-12-24T00:00:00Z"), date_local: "2026-12-24" });
+  const sameDay = await addRide("sore", { start_at: new Date("2026-12-22T09:00:00Z") });
+  await loadInsight(userId, first, NOW);
+  const hasFollowUp = async (id: string) => (await loadInsight(userId, id, NOW)).details.some(({ title }) => title === "Saran sebelumnya");
+  await setReady("2026-12-22T02:00:00Z");
+  expect(await hasFollowUp(second)).toBe(true);
+  expect(await hasFollowUp(sameDay)).toBe(false);
+  await setReady("2026-12-25T00:00:00Z"); // misalnya semua ulasan lama dipilih ulang saat rilis
+  expect(await hasFollowUp(second)).toBe(false);
+});
+
+test("tahap 3: sebab hanya untuk ride yang terasa berat, dan terhapus bila rasanya diganti", async () => {
+  const id = await addRide("a");
+  await expect(saveCause(userId, id, "teman")).rejects.toBeInstanceOf(RideNotFoundError);
+  await saveRpe(userId, id, "berat");
+  expect((await loadInsight(userId, id, NOW)).ride).toMatchObject({ canAskCause: true, cause: null });
+  const before = (await loadInsight(userId, id, NOW)).text.assessment;
+  await saveCause(userId, id, "teman");
+  const after = await loadInsight(userId, id, NOW);
+  expect(after.ride.cause).toBe("teman");
+  expect(after.text.assessment).not.toBe(before);
+  await saveRpe(userId, id, "pas");
+  expect((await loadInsight(userId, id, NOW)).ride).toMatchObject({ canAskCause: false, cause: null });
+});
+
+test("tahap 2: sepeda terpilih otomatis, bisa diganti, bobotnya tampil di Detail; terisolasi antar pengguna", async () => {
+  const id = await addRide("a");
+  expect((await loadInsight(userId, id, NOW)).ride.bikeId).toBeNull();
+  await addBike(userId, { name: "Harian", kind: "harian", weightKg: null });
+  const [daily, road] = await addBike(userId, { name: "Road", kind: "road", weightKg: 9.5 });
+  if (!daily || !road) throw new Error("sepeda uji kosong");
+  const insight = await loadInsight(userId, id, NOW);
+  expect(insight.ride.bikeId).toBe(road.id);
+  expect(JSON.stringify(insight.details)).toContain("9,5 kg");
+  await saveRideBike(userId, id, daily.id);
+  expect((await loadInsight(userId, id, NOW)).ride.bikeId).toBe(daily.id);
+  const other = await createTestUser();
+  users.push(other);
+  const [foreign] = await addBike(other, { name: "Lain", kind: "mtb", weightKg: 14 });
+  await expect(saveRideBike(userId, id, foreign?.id ?? "")).rejects.toBeInstanceOf(RideNotFoundError);
+  await expect(updateBike(other, road.id, { name: "Curi", kind: "road", weightKg: 9 })).rejects.toThrow();
+  await deleteBike(other, road.id);
+  expect(await listBikes(userId)).toHaveLength(2);
+  await deleteBike(userId, daily.id);
+  expect((await loadInsight(userId, id, NOW)).ride.bikeId).toBe(road.id);
 });
 
 test("ride lain dihapus, menjadi lari, atau rasa yang sama ditap lagi: ulasan mengikuti faktanya", async () => {
   const half = { moving_time_s: 1800, elapsed_time_s: 1800 };
   const [first, second] = [await addRide("a", half), await addRide("b", { ...half, start_at: new Date("2026-12-22T10:00:00Z") })];
   const statuses = () => withUser(userId, async (trx) => (await trx.selectFrom("insight").select(["activity_id", "status"]).orderBy("activity_id").execute()).map((row) => [row.activity_id, row.status]));
-  const done = () => withUser(userId, (trx) => trx.updateTable("insight").set({ status: "ai_ok" }).execute());
+  const done = () => withUser(userId, (trx) => trx.updateTable("insight").set({ status: "siap", sections: "{}" }).execute());
   await saveRpe(userId, first, "pas");
   await done();
   await saveRpe(userId, first, "pas");
-  expect(await statuses()).toEqual([[first, "ai_ok"], [second, "ai_ok"]]);
+  expect(await statuses()).toEqual([[first, "siap"], [second, "siap"]]);
   await withUser(userId, async (trx) => {
     await trx.updateTable("activity").set({ type: "Run", is_cycling: false }).where("id", "=", second).execute();
     await linkRide(trx, userId, second, NOW);
   });
   expect(await statuses()).toEqual([[first, "pending"]]);
-  await writeInsight(boss, userId, { activityId: second, attempt: 0 }, { generate: down, now: NOW });
+  await writeInsight(userId, second, NOW);
   expect(await notifications()).toEqual([]);
 });
 
 test("BR-INS-08 & riwayat lama: ride bebas tanpa label; sebelum terhubung tidak menunggu coach", async () => {
   const old = await addRide("lama", { start_at: new Date("2026-11-22T00:00:00Z"), date_local: "2026-11-22" });
-  expect(await loadInsight(userId, old, NOW)).toMatchObject({ status: null, assessment: null });
+  expect(await loadInsight(userId, old, NOW)).toMatchObject({ assessment: null, reasons: [] });
   await enqueuePendingInsights(boss, userId);
   expect(sent).toEqual([]);
 });
@@ -152,8 +198,7 @@ test("BR-INS-06, FR-INS-07: rekaman bolong tetap bergrafik dan berzona, labelnya
   const id = await addRide("bolong", HOLE);
   const insight = await loadInsight(userId, id, NOW);
   expect(insight).toMatchObject({
-    assessment: { label: "sesuai", zonePct: null }, limitations: ["15 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat. Sesinya dinilai dari durasi saja."],
-    text: { assessment: expect.stringContaining("Dari 45 menit") },
+    assessment: { label: "sesuai", timeOnly: true }, limitations: ["15 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat. Sesinya dinilai dari durasi saja."],
   });
   expect(insight.ride.hr?.perMinute.slice(19, 36)).toEqual([125, ...Array<null>(15).fill(null), 130]);
   expect(insight.ride.zones).toEqual([
@@ -161,15 +206,13 @@ test("BR-INS-06, FR-INS-07: rekaman bolong tetap bergrafik dan berzona, labelnya
     { minutes: 1, pct: 3, bpm: { from: 153, to: 170 } }, { minutes: 1, pct: 2, bpm: { from: 171, to: null } },
   ]);
   expect((await loadToday(userId, NOW)).rides[0]).toMatchObject({ hrNote: "15 menit detak jantungnya tidak terbaca, jadi angkanya mungkin tidak akurat.", hr: { perMinute: expect.arrayContaining([null]) } });
-  await writeInsight(boss, userId, { activityId: id, attempt: 0 }, { generate: reply(answer("sesuai", "Dari 45 menit yang detaknya terekam, 27 menit di Zona 2.")), now: NOW });
-  expect(await loadInsight(userId, id, NOW)).toMatchObject({ status: "ai_ok", text: { assessment: expect.stringContaining("27 menit di Zona 2") } });
 });
 
 test("BR-INS-05/06: ride bebas yang rusak tanpa penilaian; lonjakan disebut lonjakan; MTB dengan sensor pergelangan tetap tanpa zona; ride lama tanpa grafik tetap berzona", async () => {
   const free = await addRide("bebas", { ...HOLE, start_at: new Date("2026-12-23T00:00:00Z"), date_local: "2026-12-23", hr_summary: JSON.stringify({ ...HR, movingS: 3700 }) });
   expect(await loadInsight(userId, free, NOW)).toMatchObject({ assessment: null, limitations: [expect.stringContaining("melonjak tidak wajar")], ride: { hr: null, zones: [{ pct: 17, bpm: null }, { pct: 33 }, { pct: 50 }, { pct: 0 }, { pct: 0 }] } });
   const short = await addRide("sebentar", { ...HOLE, start_at: new Date("2026-12-23T04:00:00Z"), date_local: "2026-12-23", hr_summary: JSON.stringify({ ...HR, zoneS: [0, 20, 0, 0, 0] }) });
-  expect(await loadInsight(userId, short, NOW)).toMatchObject({ limitations: [expect.stringContaining("60 menit")], text: { assessment: expect.not.stringContaining("Zona") }, ride: { zones: null } });
+  expect(await loadInsight(userId, short, NOW)).toMatchObject({ limitations: [expect.stringContaining("60 menit")], ride: { zones: null } });
   const mtb = await addRide("mtb", { ...HOLE, ride_kind: "mtb" });
   expect(await loadInsight(userId, mtb, NOW)).toMatchObject({ limitations: [expect.stringContaining("Chest strap"), expect.stringContaining("rasa ride")], ride: { hr: null, zones: null, recording: null } });
 });

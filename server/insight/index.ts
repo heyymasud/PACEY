@@ -1,11 +1,12 @@
 // Halaman insight dan rasa ride (arsitektur § 8.3; FR-INS-02, FR-INS-04).
 import type { Transaction } from "kysely";
 import { z } from "zod";
-import type { InsightDraft } from "../ai/insight-check";
 import type { Block } from "../rules/program";
 import { formatTimeOfDay, localClock } from "../time";
 import { readRideStart } from "../weather";
-import { assessDay, isSoFar, markInsightPending } from "../assessment";
+import { assessDay, markInsightPending } from "../assessment";
+import { readRideBike } from "../bike";
+import { getNumberConfig } from "../config";
 import { lockAthlete, withUser } from "../db";
 import { asDate, dateText } from "../db/dates";
 import { readLocalClock } from "../db/local-clock";
@@ -14,8 +15,11 @@ import { readRideFueling } from "../fueling";
 import { readRating } from "../rating";
 import { OPEN_STATUSES } from "../session/status";
 import { RPE_VALUES, type Rpe } from "../rules/compliance";
-import { describeLimits, describeNotes, type InsightText, templateInsight } from "../rules/insight";
-import { readInsightFacts, toKmh } from "./facts";
+import { describeLimits, describeNotes } from "../rules/insight";
+import { HEAVY_CAUSES, type HeavyCause } from "../rules/review";
+import { buildDetails, listReasons } from "../rules/review-detail";
+import { toKmh } from "./facts";
+import { ensureReview, readReviewFacts } from "./review";
 
 export class RideNotFoundError extends Error {}
 
@@ -36,37 +40,35 @@ async function readProgramChange(trx: Transaction<DB>, activityId: string) {
   return row ? { date: row.date, from: { kind: row.from_kind, durationMin: row.from_min }, to: { kind: row.kind, durationMin: row.duration_min } } : null;
 }
 
-/** Tulisan AI hanya dipakai bila dibuat untuk label yang sama dengan label sekarang. */
-function pickText(stored: { status: string; sections: unknown } | undefined, label: string | null, fallback: InsightText): InsightText {
-  if (stored?.status !== "ai_ok") return fallback;
-  const draft = stored.sections as InsightDraft;
-  return draft.label === label ? { assessment: draft.assessment, good: draft.good, improve: draft.improve, comparison: fallback.comparison } : fallback;
-}
+/** "Yang bikin berat apa?" hanya untuk ride yang seharusnya tidak berat. */
+const canAskCause = (rpe: Rpe | null, isHard: boolean) => (rpe === "berat" || rpe === "sangat_berat") && !isHard;
 
 export async function loadInsight(userId: string, activityId: string, now = new Date()) {
   return withUser(userId, async (trx) => {
-    const found = await readInsightFacts(trx, activityId);
+    const { date: today } = await readLocalClock(trx, now);
+    const found = await readReviewFacts(trx, activityId, today);
     if (!found) throw new RideNotFoundError();
     const { ride, facts, timezone, zones, hr } = found;
-    const stored = await trx.selectFrom("insight").select(["status", "sections"]).where("activity_id", "=", activityId).executeTakeFirst();
-    const { date: today } = await readLocalClock(trx, now);
-    const { session } = facts;
-    /** Harinya belum selesai dan waktunya belum terpenuhi: hasil sementara. */
-    const soFar = session !== null && isSoFar({ date: ride.date, today, isDurationOk: session.durationOk });
-    const text = pickText(stored, session?.label ?? null, templateInsight(facts));
+    const { session, soFar, pattern } = facts;
+    const durationOkPct = Math.round((await getNumberConfig("ins.duration_ok_ratio")) * 100);
+    const { bikes, bike } = await readRideBike(trx, ride);
     return {
       id: ride.id, intervalsId: ride.intervals_id, date: ride.date,
       startTime: formatTimeOfDay(localClock(ride.start_at, timezone).minutes),
-      /** null = ride sebelum akun terhubung: tidak menunggu ulasan coach. */
-      status: (stored?.status ?? null) as "pending" | "ai_ok" | "fallback" | null,
       assessment: session && {
-        label: session.label, kind: session.kind, planMin: session.planMin, riddenMin: session.riddenMin, zonePct: session.zonePct, hard: session.hard, zoneTarget: session.zoneTarget, soFar,
+        label: session.label, kind: session.kind, planMin: session.planMin, riddenMin: session.riddenMin, hard: session.hard, zoneTarget: session.zoneTarget, soFar,
+        /** Yang dinilai cuma waktunya (BR-INS-06). */
+        timeOnly: session.zoneOk === null && !facts.flags.includes("mtb_pergelangan"),
       },
-      // Selama harinya belum selesai, sarannya tidak boleh soal waktu yang kurang.
-      text: soFar ? { ...text, improve: templateInsight({ ...facts, session: { ...session, durationOk: true } }).improve } : text,
+      text: await ensureReview(trx, activityId, facts),
+      reasons: listReasons(facts, durationOkPct),
+      details: buildDetails(facts, durationOkPct),
+      /** Bagian terpanjang di atas zona santai, untuk grafik sesi santai. */
+      marker: session && !session.hard && !soFar ? pattern?.longest ?? null : null,
       limitations: describeLimits(facts),
       notes: describeNotes(facts),
-      ride: { ...facts.ride, kmh: ride.avg_speed_ms === null ? null : toKmh(ride.avg_speed_ms), zones, hr },
+      ride: { ...facts.ride, kmh: ride.avg_speed_ms === null ? null : toKmh(ride.avg_speed_ms), zones, hr, cause: facts.cause, canAskCause: canAskCause(facts.ride.rpe, session?.hard ?? false), bikeId: bike?.id ?? null },
+      bikes,
       dayRides: facts.day.length,
       fueling: await readRideFueling(trx, facts.ride.minutes),
       programChange: await readProgramChange(trx, activityId),
@@ -76,15 +78,37 @@ export async function loadInsight(userId: string, activityId: string, now = new 
   });
 }
 
-/** Rasa ride 1 tap; label sesinya dihitung ulang dan ulasannya ditulis ulang. */
+/** Rasa ride 1 tap; label sesinya dihitung ulang dan ulasannya dipilih ulang. */
 export async function saveRpe(userId: string, activityId: string, rpe: Rpe): Promise<void> {
   await withUser(userId, async (trx) => {
     await lockAthlete(trx);
     const ride = await trx.selectFrom("activity").select(["session_id", "rpe"]).where("id", "=", activityId).where("is_cycling", "=", true).executeTakeFirst();
     if (!ride) throw new RideNotFoundError();
     if (ride.rpe === rpe) return; // tap ulang: ulasan yang sudah jadi tidak dibuang
-    await trx.updateTable("activity").set({ rpe }).where("id", "=", activityId).execute();
+    await trx.updateTable("activity").set({ rpe, ...(rpe === "ringan" || rpe === "pas" ? { heavy_cause: null } : {}) }).where("id", "=", activityId).execute();
     if (ride.session_id) await assessDay(trx, userId, ride.session_id);
     await markInsightPending(trx, activityId);
+  });
+}
+
+export const causeSchema = z.object({ cause: z.enum(HEAVY_CAUSES) });
+
+/** Jawaban "Yang bikin berat apa?"; ulasannya dipilih ulang saat dibaca. */
+export async function saveCause(userId: string, activityId: string, cause: HeavyCause): Promise<void> {
+  await withUser(userId, async (trx) => {
+    const { numUpdatedRows } = await trx.updateTable("activity").set({ heavy_cause: cause }).where("id", "=", activityId).where("is_cycling", "=", true).where("rpe", "in", ["berat", "sangat_berat"]).executeTakeFirst();
+    if (Number(numUpdatedRows) === 0) throw new RideNotFoundError();
+  });
+}
+
+export const rideBikeSchema = z.object({ bikeId: z.string().regex(/^\d{1,18}$/) });
+
+/** Sepeda milik pengguna lain tidak terlihat (RLS), jadi sama dengan tidak ada. */
+export async function saveRideBike(userId: string, activityId: string, bikeId: string): Promise<void> {
+  await withUser(userId, async (trx) => {
+    const bike = await trx.selectFrom("bike").select("id").where("id", "=", bikeId).executeTakeFirst();
+    if (!bike) throw new RideNotFoundError();
+    const { numUpdatedRows } = await trx.updateTable("activity").set({ bike_id: bikeId }).where("id", "=", activityId).where("is_cycling", "=", true).executeTakeFirst();
+    if (Number(numUpdatedRows) === 0) throw new RideNotFoundError();
   });
 }

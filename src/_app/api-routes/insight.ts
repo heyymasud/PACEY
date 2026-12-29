@@ -1,5 +1,5 @@
 import { reevaluateSafety } from "@server/daily";
-import { loadInsight, rpeSchema, saveRpe } from "@server/insight";
+import { causeSchema, loadInsight, rideBikeSchema, rpeSchema, saveCause, saveRideBike, saveRpe } from "@server/insight";
 import { enqueuePendingInsights } from "@server/insight/write";
 import { getWebBoss } from "@server/jobs/web";
 import { syncProgress } from "@server/progress";
@@ -18,4 +18,18 @@ export const insightRpePOST = withSession(async (userId, request) => {
   runAfterResponse("XP gagal dihitung", () => syncProgress(userId));
   runAfterResponse("ulasan ride gagal diantrekan", async () => enqueuePendingInsights(await getWebBoss(), userId));
   return Response.json(await loadInsight(userId, activityId));
+});
+
+/** Jawaban "Yang bikin berat apa?" (FR-INS-04). */
+export const insightCausePOST = withSession(async (userId, request) => {
+  const { cause } = causeSchema.parse(await request.json());
+  await saveCause(userId, pathId(request), cause);
+  return Response.json(await loadInsight(userId, pathId(request)));
+});
+
+/** Mengganti sepeda ride ini. */
+export const insightBikePOST = withSession(async (userId, request) => {
+  const { bikeId } = rideBikeSchema.parse(await request.json());
+  await saveRideBike(userId, pathId(request), bikeId);
+  return Response.json(await loadInsight(userId, pathId(request)));
 });

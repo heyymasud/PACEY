@@ -1,4 +1,4 @@
-// Fakta satu ride dari DB → input kalimat insight dan prompt AI (arsitektur § 3.4). Dihitung ulang tiap dibaca, jadi label selalu yang terkini.
+// Fakta satu ride dari DB → dasar catatan, ulasan, dan obrolan soal ride itu (arsitektur § 3.4). Dihitung ulang tiap dibaca, jadi label selalu yang terkini.
 import type { Transaction } from "kysely";
 import { isHrShown, isOffroadWrist, isWristSensor, readChart, toHrSummary, viewHrChart, viewRecording } from "../assessment";
 import { getNumberConfig } from "../config";
@@ -6,16 +6,14 @@ import type { DB } from "../db/types";
 import { asDate, dateText } from "../db/dates";
 import { type Flag, type Label, rideLimits, type Rpe } from "../rules/compliance";
 import type { HrQuality } from "../rules/hr-summary";
-import type { DayPart, DayRide, InsightFacts, SimilarRide } from "../rules/insight";
+import type { DayPart, DayRide, InsightFacts } from "../rules/insight";
 import type { SessionKind } from "../rules/program";
 import { localClock } from "../time";
 
-const SIMILAR_DURATION = 0.25;
 const TOP_ZONE = 5;
-const DAY_MS = 86_400_000;
 const PARTS: { until: number; part: DayPart }[] = [{ until: 10 * 60, part: "pagi" }, { until: 15 * 60, part: "siang" }, { until: 18 * 60, part: "sore" }];
 
-const toMinutes = (seconds: number) => Math.round(seconds / 60);
+export const toMinutes = (seconds: number) => Math.round(seconds / 60);
 const toKm = (meters: string | null) => (meters === null ? null : Math.round(Number(meters) / 100) / 10);
 export const toKmh = (metersPerSecond: string) => Math.round(Number(metersPerSecond) * 36) / 10;
 const toLoad = (load: string | null) => (load === null ? null : Math.round(Number(load)));
@@ -36,7 +34,7 @@ export function toZoneTimes(zoneS: number[], limits: number[]): ZoneTime[] | nul
 }
 
 const selectRide = (trx: Transaction<DB>) => trx.selectFrom("activity").where("is_cycling", "=", true)
-  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "elapsed_time_s", "distance_m", "avg_speed_ms", "load", "ride_kind", "hr_quality", "hr_summary", "rpe"]);
+  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "elapsed_time_s", "distance_m", "avg_speed_ms", "load", "ride_kind", "hr_quality", "hr_summary", "rpe", "elevation_m", "heat_index_c", "bike_id", "heavy_cause"]);
 type RideRow = Awaited<ReturnType<ReturnType<typeof selectRide>["executeTakeFirstOrThrow"]>>;
 
 function toDayRides(rows: RideRow[], current: RideRow, { zoneTarget, timezone, wrist }: { zoneTarget: number | null; timezone: string; wrist: boolean }): DayRide[] {
@@ -51,14 +49,6 @@ function toDayRides(rows: RideRow[], current: RideRow, { zoneTarget, timezone, w
       aboveZoneMin: zoneTarget === null || zoneS.length === 0 ? null : toMinutes(sum(zoneS.slice(zoneTarget))),
     };
   });
-}
-
-/** Ride terdekat sebelum hari itu: jenis sepeda sama dan durasinya ±25%. */
-async function readSimilar(trx: Transaction<DB>, ride: RideRow): Promise<SimilarRide | null> {
-  const row = await selectRide(trx).where("ride_kind", "=", ride.ride_kind).where("date_local", "<", asDate(ride.date))
-    .where("moving_time_s", ">=", Math.round(ride.moving_time_s * (1 - SIMILAR_DURATION))).where("moving_time_s", "<=", Math.round(ride.moving_time_s * (1 + SIMILAR_DURATION)))
-    .orderBy("start_at", "desc").limit(1).executeTakeFirst();
-  return row ? { daysAgo: Math.round((Date.parse(ride.date) - Date.parse(row.date)) / DAY_MS), minutes: toMinutes(row.moving_time_s), km: toKm(row.distance_m), load: toLoad(row.load) } : null;
 }
 
 async function readSession(trx: Transaction<DB>, sessionId: string, riddenMin: number) {
@@ -97,7 +87,6 @@ export async function readInsightFacts(trx: Transaction<DB>, activityId: string)
     flags: assessed?.flags ?? rideLimits({ hrQuality, offroadWrist }),
     ride: { minutes: toMinutes(ride.moving_time_s), km: toKm(ride.distance_m), load: toLoad(ride.load), zoneMin: zones && zones.map(({ minutes }) => minutes), recording, rpe: ride.rpe as Rpe | null },
     day: toDayRides(counted, ride, { zoneTarget: assessed?.session.zoneTarget ?? null, timezone, wrist }),
-    similar: await readSimilar(trx, ride),
     overrodeAlert: (await trx.selectFrom("safety_alert").select("id").where("date", "=", asDate(ride.date)).where("overridden", "=", true).limit(1).executeTakeFirst()) !== undefined,
   };
   return { ride, facts, timezone, zones, hr: hr && recording?.isErratic ? { ...hr, maxBpm: null } : hr }; // detak tertinggi dari rekaman yang melonjak bisa jadi salah baca
