@@ -7,7 +7,8 @@ import { lockAthlete, withUser } from "../db";
 import type { DB, FuelItem as FuelRow } from "../db/types";
 import { readFuelLevel, resetFuelLevel } from "../session/fueling-card";
 import { readMedical } from "./medical";
-import { checkedTags, type FluidTable, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, type FuelPlan, hasUsable, judgeFood, needTerms, OWN_ITEM_TAGS, pickDefaults, planFueling, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling";
+import { type FluidTable, type FuelPlan, hasUsable, pickDefaults, planFueling } from "../rules/fueling";
+import { checkedTags, type FoodNeeds, freeTextTerms, FUEL_KINDS, type FuelItem, judgeFood, needTerms, OWN_ITEM_TAGS, suggestMeals, suggestPreRide, visibilityTags } from "../rules/fueling-food";
 
 const SPEED_RIDES = 5;
 const MAX_CARB_G = 200;

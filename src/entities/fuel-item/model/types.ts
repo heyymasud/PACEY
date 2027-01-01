@@ -38,6 +38,8 @@ export type SessionFueling = {
       isMaximum: boolean;
       totalG: number;
       plannedG: number;
+      /** Diteguk sepanjang jalan, tidak ada di `stops` (BR-FUE-08). */
+      drink: (Portion & { minutesPerPortion: number; sipsPerPortion: number }) | null;
       stops: (Portion & { minute: number; km: number | null })[];
       carry: (Portion & { alternatives: { id: string; name: string }[] })[];
       usesDefaults: boolean;

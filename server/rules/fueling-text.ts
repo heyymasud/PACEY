@@ -13,5 +13,6 @@ export function describeFueling(next: { session: string; day: string; plan: Fuel
   if (!carbs) return t("{intro}, cukup {sips}.", { intro, sips });
   const amount = t(carbs.isMaximum ? "paling banyak {grams} gram karbo per jam" : "sekitar {grams} gram karbo per jam", { grams: carbs.gPerHour });
   const items = carbs.carry.map(({ name, portions, portionDesc }) => t("{name} {portions} porsi (1 porsi = {portionDesc})", { name, portions: portion(portions), portionDesc })).join(", ");
-  return t("{intro}, {amount} dan {sips}.", { intro, amount, sips }) + (items ? ` ${t("Bawa: {items}.", { items })}` : "");
+  const drinking = carbs.drink ? ` ${t("{name}: {portionDesc} dibagi {sips} kali minum, tiap {minutes} menit. Air putih: 2–3 teguk tiap 30 menit, tambah kalau haus.", { name: carbs.drink.name, portionDesc: carbs.drink.portionDesc, sips: carbs.drink.sipsPerPortion, minutes: carbs.drink.minutesPerPortion / carbs.drink.sipsPerPortion })}` : "";
+  return `${carbs.drink ? t("{intro}, {amount}.", { intro, amount }) : t("{intro}, {amount} dan {sips}.", { intro, amount, sips })}${drinking} ${t("Bawa: {items}.", { items: [t("air putih"), items].filter(Boolean).join(", ") })}`;
 }

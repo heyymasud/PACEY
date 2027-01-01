@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight, Banana } from "lucide-react";
 import { useState } from "react";
-import { formatPortions, type SessionFueling, swapFuelItem } from "@/entities/fuel-item";
+import { formatAmount, type SessionFueling, swapFuelItem } from "@/entities/fuel-item";
 import { showToast, useSubmit } from "@/shared/lib";
 import { ChoiceField, FormActions, ICON_LINE_CLASS, ListRow, Sheet } from "@/shared/ui";
 import { useT } from "@/shared/i18n";
@@ -40,7 +40,7 @@ export function CarryRow({ item, onSwapped }: { item: CarryItem; onSwapped: () =
   const close = () => setIsOpen(false);
   return (
     <li className={ICON_LINE_CLASS}>
-      <ListRow icon={canSwap ? ArrowLeftRight : Banana} label={`${item.name}, ${formatPortions(t, item.portions)}`} detail={t("1 porsi = {portionDesc}", { portionDesc: item.portionDesc })} onClick={canSwap ? () => setIsOpen(true) : undefined} />
+      <ListRow icon={canSwap ? ArrowLeftRight : Banana} label={item.name} detail={formatAmount(t, item)} onClick={canSwap ? () => setIsOpen(true) : undefined} />
       <Sheet open={isOpen} onClose={close} isForm title={t("Ganti {name} dengan", { name: item.name })} subtitle={t("Karbonya setara. Stokmu ikut diperbarui.")}><SwapForm item={item} onSwapped={onSwapped} onDone={close} /></Sheet>
     </li>
   );

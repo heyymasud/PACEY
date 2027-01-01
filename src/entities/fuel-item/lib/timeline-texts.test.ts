@@ -1,17 +1,26 @@
 import { expect, test } from "vitest";
 import { createT } from "@/shared/i18n";
-import { drinkText, preRideText, routeStops } from "./timeline-texts";
+import { drinkNote, drinkSip, preRideText, routeStops, waterSip } from "./timeline-texts";
 
 const t = createT("id");
 
 const drink = { sipEveryMin: [15, 20] as [number, number], mlPerHour: [400, 800] as [number, number], hot: false };
 
-test("kalimat minum: biasa, panas, dan kondisi medis tanpa ml", () => {
-  expect(drinkText(t, { carbs: null, medical: false, drink })).toBe("Minum beberapa teguk tiap 15–20 menit, kira-kira 400–800 ml per jam. Ikuti rasa haus, jangan dipaksa.");
-  expect(drinkText(t, { carbs: null, medical: false, drink: { ...drink, hot: true } })).toContain("dekati batas atas, dan pakai minuman elektrolit");
-  const medical = drinkText(t, { carbs: null, medical: true, drink: { ...drink, mlPerHour: null, hot: true } });
+test("catatan minum: biasa, panas, dan kondisi medis tanpa ml", () => {
+  expect(drinkNote(t, { carbs: null, medical: false, drink })).toBe("Tambah kalau haus, jangan dipaksa. Total minum kira-kira 400–800 ml per jam.");
+  expect(drinkNote(t, { carbs: null, medical: false, drink: { ...drink, hot: true } })).toContain("dekati batas atas, dan pakai minuman elektrolit");
+  const medical = drinkNote(t, { carbs: null, medical: true, drink: { ...drink, mlPerHour: null, hot: true } });
   expect(medical).toContain("ikuti dokter");
   expect(medical).not.toMatch(/ml|lebih sering/);
+});
+
+test("jadwal minum menyebut menit dan takaran untuk minuman berkarbo dan air putih", () => {
+  const pocari = { itemId: "1", name: "Pocari", portionDesc: "1 botol", portions: 2.5, minutesPerPortion: 60, sipsPerPortion: 4 };
+  expect(drinkSip(t, pocari)).toEqual({ every: "Tiap 15 menit", what: "Pocari, ¼ botol" });
+  expect(drinkSip(t, { ...pocari, minutesPerPortion: 240, sipsPerPortion: 8 })).toEqual({ every: "Tiap 30 menit", what: "Pocari, ⅛ botol" });
+  const carbs = { gPerHour: 60, isMaximum: true, totalG: 60, plannedG: 60, drink: pocari, stops: [], carry: [], usesDefaults: false, trained: null };
+  expect(waterSip(t, { carbs, medical: false, drink })).toEqual({ every: "Tiap 30 menit", what: "Air putih, 2–3 teguk" });
+  expect(waterSip(t, { carbs: null, medical: false, drink })).toEqual({ every: "Tiap 15–20 menit", what: "Air putih, beberapa teguk" });
 });
 
 test("makan sebelum ride; tanpa contoh bila tidak ada yang cocok", () => {

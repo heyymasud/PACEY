@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { FuelTimeline, formatPortions } from "@/entities/fuel-item";
+import { formatAmount, FuelTimeline } from "@/entities/fuel-item";
 import { effortParts, formatHrRange, ZONE_NAMES } from "@/entities/training-day";
 import { WeatherLine, WeatherVerdict } from "@/entities/weather";
 import { ROUTES } from "@/shared/config";
@@ -31,13 +31,13 @@ function PacePanel({ pacing, hrEstimated, safeFinish }: Pick<RacePlan, "pacing" 
   );
 }
 
-const GEAR = ["Helm", "Botol minum terisi", "Ban dalam cadangan, pompa, dan alat congkel ban", "Jam atau sensor detak yang sudah dicas", "Nomor peserta dan kartu identitas", "HP dan uang tunai"];
+const GEAR = ["Helm", "Botol berisi air putih", "Ban dalam cadangan, pompa, dan alat congkel ban", "Jam atau sensor detak yang sudah dicas", "Nomor peserta dan kartu identitas", "HP dan uang tunai"];
 
 /** Centangnya hanya di layar ini, tidak disimpan. */
 function GearPanel({ fueling }: Pick<RacePlan, "fueling">) {
   const t = useT();
   const [packed, setPacked] = useState<string[]>([]);
-  const food = fueling.plan.carbs?.carry.map(({ name, portions }) => `${name}, ${formatPortions(t, portions)}`) ?? [];
+  const food = fueling.plan.carbs?.carry.map((item) => `${item.name}, ${formatAmount(t, item)}`) ?? [];
   return (
     <Panel title={t("Barang bawaan")}>
       <ChoiceField legend={t("Barang bawaan")} hideLegend multiple help={t("Centangnya tidak disimpan setelah halaman ini ditutup.")} options={[...GEAR, ...food].map((item) => ({ value: item, label: item }))} value={packed} onChange={setPacked} />

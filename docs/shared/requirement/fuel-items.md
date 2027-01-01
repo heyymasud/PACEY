@@ -74,7 +74,7 @@ Tidak dimasukkan: Hydro Coco (lebih dari separuh karbonya serat), Soyjoy (karbo 
 
 ## 3. Cairan dan elektrolit (OQ-06)
 
-**Keputusan pemilik (2026-12-23): gabungan A dan B.** Teks kartu: "Minum beberapa teguk tiap 15–20 menit, kira-kira 400–800 ml per jam. Ikuti rasa haus, jangan dipaksa." Heat index ≥32°C ditambah: "Panas: minum lebih sering, dekati batas atas, dan pakai minuman elektrolit." Rentangnya diberi keterangan "perkiraan dari panduan ACSM untuk pelari". Kondisi medis: tanpa angka ml. Nilainya di `fue.fluid_table`.
+**Keputusan pemilik (2026-12-23): gabungan A dan B.** Teks kartu: "Minum beberapa teguk tiap 15–20 menit, kira-kira 400–800 ml per jam. Ikuti rasa haus, jangan dipaksa." Heat index ≥32°C ditambah: "Panas: minum lebih sering, dekati batas atas, dan pakai minuman elektrolit." Rentangnya diberi keterangan "perkiraan dari panduan ACSM untuk pelari". Kondisi medis: tanpa angka ml. Nilainya di `fue.fluid_table`. Sejak 2027-01-02 kalimat kartu diganti jadwal per minum (BR-FUE-08/09); kisarannya tetap.
 
 Pilihan yang dipertimbangkan:
 

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { checkedTags, type FoodNeeds, freeTextTerms, type FuelInput, type FuelItem, isAllowed, judgeFood, needTerms, planFueling, suggestPreRide, visibilityTags } from "./fueling";
+import { type FuelInput, planFueling } from "./fueling";
+import { checkedTags, type FoodNeeds, freeTextTerms, type FuelItem, isAllowed, judgeFood, needTerms, suggestPreRide, visibilityTags } from "./fueling-food";
 
 const item = (id: string, name: string, carbG: number, tags: string[], kind: FuelItem["kind"] = "makanan"): FuelItem => ({ id, name, kind, carbG, portionDesc: "1 porsi", tags });
 const pisang = item("1", "Pisang ambon", 12, ["saat_ride", "sebelum_ride", "bahan_tunggal", "buah"]);
@@ -143,6 +144,48 @@ test("ganti item: minuman dan gel saling menggantikan bila karbonya setara, maka
   const stock = [item("g", "Gel", 30, during, "gel_bar")];
   const curated = [item("m", "Isotonik", 30, during, "minuman"), item("k", "Dodol", 30, during), item("b", "Bar", 15, during, "gel_bar")];
   expect(plan({ durationMin: 90, stock, curated }).carbs?.carry[0]?.alternatives.map(({ name }) => name)).toEqual(["Isotonik"]);
+});
+
+test("BR-FUE-08: minuman diteguk sepanjang jalan, tidak masuk jadwal makan, dan karbonya ikut batas per jam", () => {
+  const isotonik = item("m", "Isotonik", 30, ["saat_ride"], "minuman");
+  const gel = item("g", "Gel", 30, ["saat_ride"], "gel_bar");
+  const long = plan({ durationMin: 165, stock: [pisang, gel, isotonik] }).carbs;
+  expect(long?.drink).toMatchObject({ itemId: "m", portions: 2.5, minutesPerPortion: 60, sipsPerPortion: 4 });
+  expect(long?.stops).toMatchObject([{ minute: 30, itemId: "1", portions: 1 }, { minute: 60, itemId: "g", portions: 0.5 }, { minute: 90, itemId: "1" }, { minute: 120, itemId: "g" }, { minute: 150, itemId: "1" }]);
+  expect(long?.carry).toMatchObject([{ itemId: "1", portions: 3 }, { itemId: "g", portions: 1 }, { itemId: "m", portions: 2.5 }]);
+  // Minuman saja sudah cukup untuk ±30 g/jam; yang lebih manis dihabiskan lebih lama.
+  expect(plan({ durationMin: 90, stock: [isotonik, pisang] }).carbs).toMatchObject({ plannedG: 45, stops: [], carry: [{ itemId: "m", portions: 1.5 }] });
+  expect(plan({ durationMin: 90, stock: [{ ...isotonik, carbG: 40 }] }).carbs?.drink).toMatchObject({ minutesPerPortion: 80, portions: 1 });
+  // Hanya satu jenis minuman; yang lain jadi pengganti.
+  expect(plan({ durationMin: 90, stock: [isotonik, { ...isotonik, id: "m2", name: "Lain" }] }).carbs).toMatchObject({ carry: [{ itemId: "m", alternatives: [{ id: "m2" }] }] });
+
+  // Kemasan besar tetap masuk rencana, dibagi per seperempat.
+  expect(plan({ durationMin: 60, stock: [{ ...isotonik, carbG: 120 }] }).carbs).toMatchObject({ plannedG: 30, carry: [{ itemId: "m", portions: 0.25 }] });
+  // Tidak terpotong batas jumlah item, dan makanan yang lebih besar dari sisa jatah dibagi dua.
+  expect(plan({ durationMin: 165, stock: [pisang, gula, dodol, isotonik] }).carbs?.drink?.itemId).toBe("m");
+  expect(plan({ durationMin: 180, stock: [{ ...isotonik, carbG: 40 }, item("b", "Bar", 25, ["saat_ride"], "gel_bar")] }).carbs?.stops[0]).toMatchObject({ itemId: "b", portions: 0.5 });
+  // Gel tidak ditawari minuman kedua, yang akan menghapus salah satunya dari rencana.
+  const swaps = plan({ durationMin: 180, stock: [isotonik, gel], curated: [item("n", "Isotonik lain", 30, ["saat_ride"], "minuman")] }).carbs?.carry ?? [];
+  expect(swaps.find(({ itemId }) => itemId === "g")?.alternatives).toEqual([]);
+  expect(swaps.find(({ itemId }) => itemId === "m")?.alternatives.map(({ id }) => id)).toEqual(["n"]);
+
+  for (const level of ["standar", "terlatih"] as const) for (const drinkG of [6, 13, 16, 24, 30, 40, 75, 200]) for (const foods of [[], [pisang], [pisang, gel], [gel, { ...madu, tags: [...madu.tags, "fruktosa"] }]]) {
+    const stock = [...foods, { ...isotonik, carbG: drinkG }];
+    for (let durationMin = 60; durationMin <= 300; durationMin += 5) {
+      const { carbs } = plan({ level, durationMin, stock });
+      const label = `${level} ${drinkG} ${foods.length} ${durationMin}`;
+      if (!carbs) throw new Error(label);
+      expect(carbs.stops.some(({ itemId }) => itemId === "m"), label).toBe(false);
+      if (carbs.drink) expect((carbs.drink.minutesPerPortion / carbs.drink.sipsPerPortion) % 5, label).toBe(0);
+      if (carbs.drink) expect(carbs.drink.portions * carbs.drink.minutesPerPortion, label).toBeLessThanOrEqual(durationMin);
+      if (!carbs.isMaximum) { expect(carbs.plannedG, label).toBeLessThanOrEqual(carbs.totalG + 13); continue; }
+      const drinkPerHour = carbs.drink ? (drinkG * 60) / carbs.drink.minutesPerPortion : 0;
+      for (const { minute: end } of carbs.stops) {
+        const eaten = carbs.stops.filter(({ minute }) => minute > end - 60 && minute <= end).reduce((sum, { itemId, portions }) => sum + portions * (stock.find(({ id }) => id === itemId)?.carbG ?? 0), 0);
+        expect(eaten + drinkPerHour, `${label} menit ${end}`).toBeLessThanOrEqual(carbs.gPerHour + 0.001);
+      }
+    }
+  }
 });
 
 const HALAL: FoodNeeds = { vegetarian: false, avoid: ["halal"] };

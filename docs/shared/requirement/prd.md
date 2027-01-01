@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.19 |
+| Versi dokumen | 1.20 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,7 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.20 | 2027-01-01 | Permintaan pemilik: minuman berkarbo diteguk sepanjang jalan dan tidak lagi dijadwalkan sekali habis (BR-FUE-08, AC-FUE-05 baru; § 8.5). Air putih selalu dibawa, tanpa perlu ada di stok (BR-FUE-09). Takaran ditulis dengan ukuran nyata, bukan "porsi" |
 | 1.19 | 2027-01-01 | Keputusan pemilik: waktu gerak dan detak ride yang dijeda dikoreksi bila jam kecepatan dan jam detaknya bergeser (BR-INS-09 dan EC-DAT-10 baru; BR-INS-01, BR-INS-06, FR-DAT-05 disesuaikan). Ride lama yang sudah punya ringkasan detak dihitung ulang setelah rilis; XP mengikuti label barunya |
 | 1.18 | 2026-12-29 | Keputusan pemilik: ulasan ride ditulis tangan dan dipilih mesin aturan, AI hanya di obrolan (FR-INS-01/02, NFR-REL-02); satu nada untuk ulasan (FR-CHT-08); judul bagian ketiga mengikuti hasil (BR-INS-07); alasan hasil dan Detail yang lengkap (§ 8.4); pertanyaan "Yang bikin berat apa?" (FR-INS-04); daftar sepeda dan bobotnya (FR-INS-08 baru) |
 | 1.17 | 2026-12-29 | Permintaan pemilik: rekaman detak yang rusak tetap menampilkan grafik dan waktu per zona, dan tetap diulas coach dengan catatan (FR-INS-07, BR-INS-06). Waktu per zona memuat rentang bpm dan persen dari waktu yang terekam (§ 8.4). Label sesinya tetap dari durasi saja |
@@ -450,10 +451,11 @@ Plus: penanda keterbatasan data (FR-INS-07), tombol rasa ride (FR-INS-04), 👍/
 
 1. Tentukan level fueling (BR-FUE-01/02) dan durasi rencana sesi.
 2. Hitung target karbo per jam dan total.
-3. Ubah ke item dari Stok fueling saya (atau daftar terkurasi bila stok kosong) dengan gram karbo dari tabel/label (BR-FUE-03).
-4. Jadwalkan per menit, lalu konversi ke km dengan kecepatan rata-rata pengguna pada jenis sesi serupa.
-5. Tambahkan saran cairan (BR-FUE-04) dan elektrolit saat panas (BR-FUE-07).
-6. Tulis dalam kalimat mudah diingat (mis. "minum tiap 15 menit, 1 pisang di menit ke-45 / ±km 18").
+3. Minuman berkarbo dihitung lebih dulu: diteguk sepanjang jalan (BR-FUE-08). Sisa karbonya diisi makanan dan gel.
+4. Ubah ke item dari Stok fueling saya (atau daftar terkurasi bila stok kosong) dengan gram karbo dari tabel/label (BR-FUE-03).
+5. Jadwalkan makanan dan gel per menit, lalu konversi ke km dengan kecepatan rata-rata pengguna pada jenis sesi serupa.
+6. Tambahkan saran cairan (BR-FUE-04) dan elektrolit saat panas (BR-FUE-07).
+7. Tulis dalam kalimat mudah diingat (mis. "minum tiap 15 menit, 1 pisang di menit ke-45 / ±km 18").
 
 ### 8.6 Level keselamatan
 
@@ -524,6 +526,8 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 | BR-FUE-04 | Saran cairan: beberapa teguk tiap 15–20 menit, dengan kisaran 400–800 ml/jam yang disebut sebagai **perkiraan** (titik awal ACSM 2007 untuk pelari maraton), ikuti rasa haus dan jangan dipaksa; prinsip kehilangan berat akibat keringat ≤2%. Nilai: `fue.fluid_table` (T3) |
 | BR-FUE-05 | Saran makanan tidak boleh memuat item yang bertentangan dengan alergi/vegetarian/pantangan pengguna. Tiap pantangan harus terbukti sesuai untuk item itu; yang tidak diketahui dianggap tidak aman dan disembunyikan beserta alasannya. Pengguna boleh menampilkan item setelah memastikan membaca bahannya, hanya untuk pantangan yang dimilikinya saat itu; item terkurasi yang jelas memuat alergen atau isiannya tidak bisa ditampilkan. Isian bebas hanya dicocokkan dengan nama bahan, dan layar mengatakannya. Pengguna juga boleh menyembunyikan item apa pun |
 | BR-FUE-06 | Pengguna dengan kondisi medis dari skrining (mis. diabetes) hanya menerima saran umum + rujukan dokter/ahli gizi; tanpa angka karbo dan ml |
+| BR-FUE-08 | Minuman berkarbo **tidak pernah** dijadwalkan habis di satu menit: satu porsi (botol/saset) diteguk selama minimal 60 menit, lebih lama bila karbonya melewati jatah per jam. Layar menyebut jeda dan takaran tiap minum: ¼ porsi tiap 15–30 menit, atau ⅛ porsi bila satu porsi harus bertahan lebih dari 120 menit. Karbonya mengurangi jatah makanan di jam yang sama (BR-FUE-01/02). Satu jenis minuman per rencana, selalu ikut bila ada di stok. Takaran di layar memakai ukuran nyata ("½ saset"); kata "porsi" hanya dipakai bersama ukurannya, bila ukurannya tidak bisa dihitung atau di obrolan |
+| BR-FUE-09 | Air putih **selalu** ada di daftar "Bawa" untuk semua sesi, tanpa perlu ada di stok. Minuman berkarbo diselingi air putih, tidak menggantikannya: 2–3 teguk tiap 30 menit bila ada minuman berkarbo, beberapa teguk tiap 15–20 menit bila tidak (BR-FUE-04). Kondisi medis: tanpa jumlah, ikuti dokter (BR-FUE-06) |
 | BR-FUE-07 | Heat index ≥32°C → minum lebih sering, dekati batas atas kisaran, dan pakai minuman elektrolit |
 
 ### 9.4 CHT — Chat
@@ -749,6 +753,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | AC-FUE-02 | Pengguna vegetarian & alergi kacang | Saran makanan apa pun | Tidak ada item hewani atau berkacang |
 | AC-FUE-03 | Item tidak ada di tabel & bukan item pengguna | AI menyusun saran | Tidak ada angka gizi untuk item itu |
 | AC-FUE-04 | Sesi 45 menit | Kartu Sebelum ride | Rencana hanya minum, tanpa target karbo |
+| AC-FUE-05 | Stok: pisang, gel, minuman 30 g per botol; sesi 165 menit | Kartu Sebelum ride | Minuman tampil sebagai "Tiap 15 menit, ¼ botol" dan di "Bawa"; air putih "Tiap 30 menit, 2–3 teguk"; jadwal per menit hanya makanan dan gel; total tetap ≤60 g/jam |
 | AC-CHT-01 | Pengguna menulis "besok lembur, geser sesi" | Jawaban coach | Kartu aksi tampil; program baru berubah setelah "Setuju" dan lolos validasi |
 | AC-CHT-02 | Pengguna menghapus memori "cedera lutut kiri" | Chat berikutnya tentang program | Coach tidak menyebut cedera itu |
 | AC-CHT-03 | Pertanyaan di luar topik (mis. resep rendang) | Dikirim | Ditolak sopan + diarahkan kembali ke topik |
