@@ -21,6 +21,8 @@ export type InsightFacts = {
   ride: { minutes: number; km: number | null; load: number | null; /** Hanya dari detak yang terekam. */ zoneMin: number[] | null; /** Terisi = rekamannya rusak: zonanya diceritakan, tidak dinilai (BR-INS-06). */ recording: Recording | null; rpe: Rpe | null };
   /** Semua ride sepeda di hari itu, urut waktu. */
   day: DayRide[];
+  /** Ada ride yang kecepatan dan tanjakannya tidak sejajar dengan detaknya (BR-INS-09): keduanya tidak boleh disebut sebagai sebab detak naik. */
+  isPauseShifted?: boolean;
   /** Hari itu pengguna memilih "tetap jalankan sesi asli" (EC-SAF-01). Hanya untuk catatan mesin aturan. */
   overrodeAlert?: boolean;
 };
@@ -75,7 +77,7 @@ export function describeNotes(facts: InsightFacts): string[] {
   return [
     describeCause(facts),
     session?.kind === "ride_panjang" && session.durationOk && longestGap >= SHORT_BREAK_MIN && t("Total waktunya terpenuhi. Kalau sempat, sekali jalan lebih melatih daya tahan daripada dipecah."),
-    flags.includes("lonjakan_ditoleransi") && t("Ada lonjakan singkat di atas zona, wajar di tanjakan, jadi tidak dihitung. Tipsnya: pindah ke gigi ringan sebelum menanjak."),
+    flags.includes("lonjakan_ditoleransi") && (facts.isPauseShifted ? t("Ada lonjakan singkat di atas zona, jadi tidak dihitung.") : t("Ada lonjakan singkat di atas zona, wajar di tanjakan, jadi tidak dihitung. Tipsnya: pindah ke gigi ringan sebelum menanjak.")),
     flags.includes("panas") && t("Cuacanya panas. Panas menaikkan detak jantung walau usahamu sama."),
     facts.overrodeAlert && t("Kamu menjalani sesi asli walau ada peringatan lelah. Perhatikan badanmu besok."),
     flags.includes("beban_lebih") && t("Bebannya jauh di atas rencana hari itu. Ambil sesi berikutnya dengan santai."),

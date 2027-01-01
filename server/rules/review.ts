@@ -21,7 +21,7 @@ export type Tag =
   | "rata" | "lonjakan" | "santai_awal" | "awal_cepat" | "akhir_santai" | "turun_lagi" | "ada_persen" | "zona_ok" | "zona_lewat"
   | "rasa_ringan" | "rasa_pas" | "rasa_enak" | "rasa_berat" | "rasa_kosong" | "zona_ok_rasa" | "rasa_meleset"
   | "lanjut_santai" | "lanjut_panjang" | "lanjut_berat" | `dulu_${Advice}`
-  | `sebab_${HeavyCause}` | `lalu_${HeavyCause}` | "sebab_sama" | "sepeda_berat";
+  | `sebab_${HeavyCause}` | `lalu_${HeavyCause}` | "sebab_sama" | "sepeda_berat" | "detak_sejajar";
 
 /** Angka T3 di config_value `ins.review`. */
 export type ReviewConfig = {
@@ -128,7 +128,8 @@ function findSituation({ session, flags, soFar }: ReviewFacts): Situation {
 }
 
 export type FollowStatus = "berhasil" | "belum" | "menunggu" | "tidak_terlihat";
-export const isHilly = ({ climbM, ride: { km }, config }: ReviewFacts) => climbM !== null && km !== null && km > 0 && climbM / km >= config.hilly_m_per_km;
+/** Tanjakan hanya jadi bahan cerita bila posisinya sejajar dengan detaknya (BR-INS-09). */
+export const isHilly = ({ climbM, ride: { km }, config, isPauseShifted }: ReviewFacts) => !isPauseShifted && climbM !== null && km !== null && km > 0 && climbM / km >= config.hilly_m_per_km;
 export const isLate = ({ endMin, config }: ReviewFacts) => endMin >= config.late_hour * 60 || endMin < LATE_NIGHT_END;
 
 /** Angka milik satu ride tidak dicampur dengan menit gabungan sehari. */
@@ -211,7 +212,7 @@ function listRideTags(facts: ReviewFacts, slots: Slots): (Tag | false | null | u
     session?.zoneOk === true && !session.hard && "zona_ok", session?.zoneOk === false && !session.hard && "zona_lewat",
     rpe === null ? "rasa_kosong" : isHeavy ? "rasa_berat" : "rasa_enak", rpe === "ringan" && "rasa_ringan", rpe === "pas" && "rasa_pas",
     facts.cause && (`sebab_${facts.cause}` as const), facts.lastCause && (`lalu_${facts.lastCause.cause}` as const), facts.cause !== null && facts.cause === facts.lastCause?.cause && "sebab_sama",
-    facts.bikeKg !== null && facts.bikeKg >= config.heavy_bike_kg && "sepeda_berat",
+    facts.bikeKg !== null && facts.bikeKg >= config.heavy_bike_kg && "sepeda_berat", !facts.isPauseShifted && "detak_sejajar",
     session?.label === "sesuai" && "zona_ok_rasa", rpe !== null && session?.label !== "sesuai" && "rasa_meleset",
   ];
 }
@@ -236,7 +237,7 @@ const slotsIn = (text: string) => [...text.matchAll(/\{(\w+)/g)].map(([, name]) 
 /** Hal yang jarang terjadi atau paling terasa bagi pengguna: didahulukan. */
 const NOTABLE: Tag[] = ["malam", "panas", "menanjak", "kurang_tidur", "terlama", "naik_panjang"];
 /** Pagar kalimat, bukan tanda kecocokan. */
-const GUARDS: Tag[] = ["umum", "santai", "enteng"];
+const GUARDS: Tag[] = ["umum", "santai", "enteng", "detak_sejajar"];
 const scoreLine = ({ when }: ReviewLine) => when.reduce((sum, tag) => sum + (GUARDS.includes(tag) ? 0 : NOTABLE.includes(tag) || /^(?:dulu|sebab|lalu)_/.test(tag) ? 2 : 1), 0);
 
 /** Paling cocok dulu; yang seri digilir menurut ride-nya. */

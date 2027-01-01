@@ -165,6 +165,49 @@ test("grafik detak ride lama dicicil: label dan zona yang sudah ada tidak beruba
   expect(jobsNamed(JOBS.chart)).toHaveLength(3);
 });
 
+/** Dikayuh 40 menit dengan jeda 1 jam setelah menit ke-20: kecepatan rapat, detak di jam sebenarnya. */
+const SHIFTED_TIME = [...Array.from({ length: 2400 }, (_, i) => i), ...Array.from({ length: 1200 }, (_, i) => 4800 + i)];
+const shiftedStreams = [
+  { type: "time", data: SHIFTED_TIME },
+  { type: "heartrate", data: SHIFTED_TIME.map((s) => (s < 1200 || s >= 4800 ? 130 : null)) },
+  { type: "velocity_smooth", data: SHIFTED_TIME.map((s) => (s < 2400 ? 5 : null)) },
+];
+const shiftedRide = (id: string, overrides = {}) => fakeActivity(id, { start_date_local: `${addDays(TODAY, -2)}T06:00:00`, moving_time: 3600, distance: 12_000, average_speed: 5, ...overrides });
+
+test("EC-DAT-10: waktu gerak ride yang dijeda dikoreksi; sinkron ulang tidak menimpanya dan tidak memprosesnya lagi", async () => {
+  const ride = shiftedRide("jeda");
+  const list = `/athlete/${athleteId}/activities`;
+  const calls = stubIntervals({ [list]: [ride], "/activity/jeda": ride, "/activity/jeda/streams.json": shiftedStreams });
+  await processActivity(userId, "jeda");
+  const corrected = { moving_time_s: 2400, source_moving_time_s: 3600, hr_quality: "ok" };
+  expect(await readActivity("jeda")).toMatchObject(corrected);
+  for (let i = 0; i < 2; i++) await reconcileActivities(boss, userId, NOW);
+  await processActivity(userId, "jeda");
+  expect(jobsNamed(JOBS.process)).toHaveLength(0);
+  expect(calls.filter((c) => c.url.pathname.endsWith("streams.json"))).toHaveLength(1);
+  expect(await readActivity("jeda")).toMatchObject(corrected);
+
+  // Angka aslinya berubah di intervals.icu: diproses lagi, dan koreksi lama tidak tersisa.
+  const fixed = shiftedRide("jeda", { moving_time: 2400 });
+  stubIntervals({ [list]: [fixed], "/activity/jeda": fixed, "/activity/jeda/streams.json": shiftedStreams });
+  await reconcileActivities(boss, userId, NOW);
+  expect(jobsNamed(JOBS.process).map((j) => j.data.intervalsId)).toEqual(["jeda"]);
+  expect(await readActivity("jeda")).toMatchObject({ moving_time_s: 2400, source_moving_time_s: null, processed_at: null });
+  await processActivity(userId, "jeda");
+  expect(await readActivity("jeda")).toMatchObject({ moving_time_s: 2400, source_moving_time_s: null });
+});
+
+test("EC-DAT-10: ride yang sudah dihitung tidak dikoreksi saat grafiknya dilengkapi; ride impor yang belum pernah dihitung dikoreksi", async () => {
+  const rides = [shiftedRide("lama"), shiftedRide("impor")];
+  await saveActivities(userId, rides);
+  const old = { movingS: 3600, zoneS: [0, 2400, 0, 0, 0], aboveTarget: [], inTarget: [] };
+  await withUser(userId, (trx) => trx.updateTable("activity").set({ hr_quality: "rusak", hr_summary: JSON.stringify(old), processed_at: NOW }).where("intervals_id", "=", "lama").execute());
+  stubIntervals({ "/activity/lama": rides[0], "/activity/lama/streams.json": shiftedStreams, "/activity/impor": rides[1], "/activity/impor/streams.json": shiftedStreams });
+  for (const id of ["lama", "impor"]) await addHrChart(userId, id);
+  expect(await readActivity("lama")).toMatchObject({ moving_time_s: 3600, source_moving_time_s: null, hr_quality: "rusak", hr_summary: old });
+  expect(await readActivity("impor")).toMatchObject({ moving_time_s: 2400, source_moving_time_s: 3600, hr_quality: "ok" });
+});
+
 test("webhook: dipetakan ke pengguna, menutup polling cadangan, singletonKey sama dengan polling, menunggu analisis selesai", async () => {
   await withUser(userId, (trx) => trx.updateTable("connection").set({ poll_fallback: true }).execute());
   await routeWebhookActivity(boss, { athleteId, intervalsId: "a1", deleted: false }, NOW);

@@ -13,6 +13,7 @@ const two = (gapMin: number, above: [number, number] = [0, 0]): InsightFacts["da
 
 test("AC-INS-02/04/05 & EC-INS-01: catatan wajib datang dari mesin aturan", () => {
   expect(describeNotes({ ...FACTS, flags: ["lonjakan_ditoleransi"] }).join()).toContain("tanjakan");
+  expect(describeNotes({ ...FACTS, flags: ["lonjakan_ditoleransi"], isPauseShifted: true })).toEqual(["Ada lonjakan singkat di atas zona, jadi tidak dihitung."]); // BR-INS-09
   expect(describeNotes({ ...FACTS, flags: ["panas"] }).join()).toContain("Panas menaikkan detak jantung");
   expect(describeNotes({ ...FACTS, flags: ["beban_lebih"] }).join()).toContain("di atas rencana");
   const unjudged = { zonePct: null, zoneOk: null };

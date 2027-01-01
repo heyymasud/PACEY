@@ -34,7 +34,7 @@ export function toZoneTimes(zoneS: number[], limits: number[]): ZoneTime[] | nul
 }
 
 const selectRide = (trx: Transaction<DB>) => trx.selectFrom("activity").where("is_cycling", "=", true)
-  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "elapsed_time_s", "distance_m", "avg_speed_ms", "load", "ride_kind", "hr_quality", "hr_summary", "rpe", "elevation_m", "heat_index_c", "bike_id", "heavy_cause"]);
+  .select(["id", "intervals_id", "session_id", "start_at", dateText("date_local").as("date"), "moving_time_s", "source_moving_time_s", "elapsed_time_s", "distance_m", "avg_speed_ms", "load", "ride_kind", "hr_quality", "hr_summary", "rpe", "elevation_m", "heat_index_c", "bike_id", "heavy_cause"]);
 type RideRow = Awaited<ReturnType<ReturnType<typeof selectRide>["executeTakeFirstOrThrow"]>>;
 
 function toDayRides(rows: RideRow[], current: RideRow, { zoneTarget, timezone, wrist }: { zoneTarget: number | null; timezone: string; wrist: boolean }): DayRide[] {
@@ -87,6 +87,7 @@ export async function readInsightFacts(trx: Transaction<DB>, activityId: string)
     flags: assessed?.flags ?? rideLimits({ hrQuality, offroadWrist }),
     ride: { minutes: toMinutes(ride.moving_time_s), km: toKm(ride.distance_m), load: toLoad(ride.load), zoneMin: zones && zones.map(({ minutes }) => minutes), recording, rpe: ride.rpe as Rpe | null },
     day: toDayRides(counted, ride, { zoneTarget: assessed?.session.zoneTarget ?? null, timezone, wrist }),
+    isPauseShifted: counted.some((row) => row.source_moving_time_s !== null),
     overrodeAlert: (await trx.selectFrom("safety_alert").select("id").where("date", "=", asDate(ride.date)).where("overridden", "=", true).limit(1).executeTakeFirst()) !== undefined,
   };
   return { ride, facts, timezone, zones, hr: hr && recording?.isErratic ? { ...hr, maxBpm: null } : hr }; // detak tertinggi dari rekaman yang melonjak bisa jadi salah baca

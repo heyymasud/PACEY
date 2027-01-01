@@ -8,7 +8,7 @@ type: guideline
 
 | | |
 |---|---|
-| Versi dokumen | 1.25 |
+| Versi dokumen | 1.26 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Referensi PRD | [PRD](../requirement/prd.md) |
@@ -18,6 +18,7 @@ type: guideline
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.26 | 2027-01-01 | Ride dijeda dengan jam yang bergeser: `server/rules/pause-shift.ts` (§ 3.3a), `activity.source_moving_time_s` dan config `hr.shift_*` di migrasi 012 (§ 6, § 7) |
 | 1.25 | 2026-12-29 | Ulasan ride dipilih mesin aturan, tanpa AI: `server/rules/review*.ts`, `server/insight/review.ts`, `insight.status` `siap`, `insight.write` tanpa percobaan ulang (§ 2.2, § 3.4, § 5); migrasi 011: `bike`, `activity.bike_id`, `activity.heavy_cause`, config `ins.review` (§ 6); API sepeda dan sebab (§ 8.3) |
 | 1.24 | 2026-12-29 | Rekaman detak `rusak` ditampilkan dan diceritakan, tidak dinilai: `readRecording` (§ 3.3a), `rekaman_detak` di prompt, `ride.recording` dan `ride.zones` di API insight, `hrNote` di ride terakhir (§ 8.3), `activity.chart` mencakup ride `rusak` (§ 5) |
 | 1.23 | 2026-12-26 | Webhook ride baru memakai `ACTIVITY_UPLOADED`, diproses setelah 90 detik; `ACTIVITY_ANALYZED` hanya untuk ride yang dihitung ulang (§ 2.2, § 4.1) |
@@ -273,6 +274,7 @@ server/                   BACKEND, di luar FSD; tidak boleh mengimpor src/
   rules/                  MESIN ATURAN — TypeScript murni, tanpa I/O, diuji Vitest
     compliance.ts         BR-INS-01…06 (label, lonjakan, panas, MTB, HR rusak)
     hr-summary.ts         ringkasan stream: detik per zona, lonjakan, kualitas
+    pause-shift.ts        koreksi ride dijeda yang jam kecepatan dan detaknya bergeser
     program.ts            pintu mesin program: program-constraints (buildConstraints), program-validate (validateWeek), program-fallback (fallbackWeek), BR-PRG-*
     adjust.ts             penyesuaian harian BR-PRG-05/06, BR-SAF-*, BR-WEA-*
     safety.ts             sinyal & level BR-SAF-01/02 (detektor bendera merah: red-flag.ts)
@@ -303,7 +305,7 @@ PRODUCT.md, DESIGN.md     artefak desain impeccable (§ 3.6)
 | `_pages/settings` | Ubah profil, jadwal, target, perangkat, bahasa, nada; unggah ride | FR-ONB-12, FR-ONB-02, FR-CHT-08, FR-DAT-07, BR-PRG-13 |
 | `shared/i18n`, `shared/i18n-rsc`, `features/choose-language`, `server/i18n` | Dua bahasa. Kunci kamus = teks Indonesia (`t("…")`), jadi teks yang belum diterjemahkan tampil dalam bahasa Indonesia; uji menggagalkan kunci yang hilang atau tidak terpakai. Bahasa disimpan di `athlete.language`; cookie `pacey_lang` dipakai sebelum login dan disamakan `proxy.ts`. Di server bahasa dibawa `runInLanguage` (AsyncLocalStorage) per permintaan dan per job. Mesin kata chat berbahasa Indonesia; pesan Inggris dipetakan dulu oleh `server/rules/english-wish.ts` | FR-ONB-02 |
 | `server/intervals` + `_app/api-routes` (oauth, webhooks, sync) + `_pages/today` | OAuth, API key R0, webhook, polling, Sinkronkan sekarang, impor riwayat, tulis zona, upload (R1), putus koneksi (R1) | FR-DAT-01, FR-DAT-10, FR-DAT-02, FR-DAT-03, FR-DAT-04, FR-DAT-06, FR-DAT-07 (R1), FR-DAT-08 (R1), BR-DAT-01, BR-DAT-02, BR-DAT-04, C1, C2 |
-| `server/rules/hr-summary.ts` | Deteksi HR rusak, ringkasan zona | FR-DAT-05, BR-INS-06 |
+| `server/rules/hr-summary.ts`, `pause-shift.ts` | Deteksi HR rusak, ringkasan zona, koreksi ride dijeda | FR-DAT-05, BR-INS-06, BR-INS-09 |
 | `_pages/today` + `entities/training-day` + `server/today`, `server/wellness/checkin.ts` | Kartu Hari ini, tren, daftar ride, check-in, link intervals.icu | FR-DSB-01, FR-DSB-02, FR-DSB-03, FR-DSB-04, FR-DSB-05, BR-DAT-03 |
 | `server/rules/program.ts`, `adjust.ts` + `server/program` + `server/ai/program.ts` + job `weekly.plan`, `daily.morning` | Program hybrid, fase, kalibrasi, geser/ganti, penyesuaian harian, mode jeda, ride bebas | FR-PRG-01, FR-PRG-02, FR-PRG-03, FR-PRG-04, FR-PRG-05, FR-PRG-06, FR-PRG-07, FR-PRG-08, FR-PRG-09, FR-PRG-10, FR-PRG-11, BR-PRG-01…17 |
 | `server/rules/compliance.ts` + job `activity.process` + `server/rules/review.ts`, `review-lines.ts`, `review-detail.ts`, `server/insight/review.ts`, `server/bike` | Penilaian, kartu insight 7 bagian, rasa ride, ride bebas, penanda keterbatasan | FR-INS-01, FR-INS-02, FR-INS-03, FR-INS-04, FR-INS-05, FR-INS-06, FR-INS-07, FR-INS-08, FR-DAT-09, BR-INS-01…08 |
@@ -328,6 +330,13 @@ Semua fungsi murni: input objek, output objek, tanpa akses DB/jaringan. Nilai am
 - selain itu `ok`.
 
 Sebab `rusak` tidak disimpan. `readRecording` menghitungnya dari ringkasan, jadi berlaku juga untuk ride lama: detik tanpa detak = `movingS` − jumlah `zoneS`; bila porsinya > `hr.dropout_ratio_max`, sebabnya detak yang hilang, selain itu lonjakan (detak tertingginya disembunyikan). Tanpa batas zona, sebabnya tidak diketahui dan catatannya umum. Ride `rusak` tetap menampilkan grafik dan waktu per zona. Zonanya hanya dikirim ke AI sebagai cerita (`zona_dinilai` false, `rekaman_detak` berisi menit terekam dan tidak terbaca); pemeriksa kalimat menolak penilaian zona, kesimpulan untuk seluruh ride, dan tebakan tentang bagian yang hilang.
+
+**Ride dijeda dengan jam bergeser (`pause-shift.ts`, BR-INS-09, EC-DAT-10).** `summarizeRide` dipanggil sebelum `summarizeHr`. Pada ride ini kecepatan dirapatkan dari awal rekaman, detak tetap di jam sebenarnya, jadi bagian setelah jeda muncul dua kali. Terdeteksi bila semua benar: ada celah > `hr.max_sample_gap_s`; detik "hanya kecepatan" dan "hanya detak" masing-masing ≥ `hr.shift_min_ratio` (awal 5%) waktu gerak dan selisihnya ≤ `hr.shift_diff_max_ratio` (awal 30%) dari yang lebih lama; `moving_time` meleset > `hr.shift_time_error_max` (awal 5%) dari `distance` ÷ `average_speed`, sedangkan detik berkecepatan tidak. Salah satu angka itu tidak ada = tidak dikoreksi.
+- Waktu gerak = detik dengan kecepatan ≥ `hr.moving_speed_min_ms`. Detaknya diringkas dari titik yang punya detak saja, di jamnya sendiri, tanpa kecepatan; detik berhenti yang detaknya terekam ikut masuk zona karena tidak bisa dikenali. `hr_summary.movingS` = yang lebih lama dari waktu gerak dan lama detak, supaya rasio zona tidak lewat 100%.
+- `hr_quality` dinilai dari detak yang seharusnya ada: kurang > `hr.dropout_ratio_max` dari waktu gerak, atau melonjak = `rusak`.
+- Tanpa detak tidak ada kembarannya. Yang dihitung titik tanpa kecepatan **setelah** kecepatan terakhir; GPS yang putus lalu kembali tidak dikoreksi. GPS yang mati dari jeda sampai selesai tidak bisa dibedakan dan ikut terpotong.
+- `activity.moving_time_s` berisi hasil koreksi, jadi semua pembacanya ikut benar. `source_moving_time_s` berisi angka asli (null = tidak dikoreksi). `saveActivities` membandingkan angka asli, jadi sinkron ulang tidak menimpa koreksi dan tidak memproses ride lagi. `activity.chart` hanya mengoreksi ride yang belum pernah diringkas.
+- `source_moving_time_s` terisi → `isPauseShifted` di fakta ulasan: kalimat yang menyebut tanjakan sebagai sebab detak naik tidak dipilih. `load` tetap dari intervals.icu (BR-DAT-04).
 
 **b. Label kepatuhan (`compliance.ts`, BR-INS-01…06).** Dihitung dari **semua ride sepeda di tanggal sesi** (BR-PRG-15): detik bergerak dan detik per zona dijumlahkan, blok inti dicari lintas ride, rasa ride yang dipakai adalah yang terberat. Ride dengan HR tak tepercaya diabaikan dari rasio zona selama porsinya ≤ `hr.dropout_ratio_max` waktu hari itu; lebih dari itu berlaku aturan durasi. Beban ≥ `ins.overload_ratio` (awal 1,3) kali rencana → penanda `beban_lebih` yang hanya mengingatkan (EC-INS-01); bila beban tidak ada atau HR-nya rusak, dipakai rasio durasi. `durasi_ok` = detik bergerak ≥ 80% rencana (batas inklusif). Urutan keputusan (aturan pertama yang cocok berlaku):
 1. Ride `mtb`/`gravel` **dan** sensor `pergelangan` → BR-INS-05, **apa pun kualitas HR-nya**: `sesuai` bila `durasi_ok` dan rasa ride sesuai jenis sesi (santai: ringan/pas; berat: berat/sangat berat); `sebagian` bila tepat satu dari keduanya terpenuhi, atau `durasi_ok` tanpa rasa ride; selain itu `belum_sesuai`. `zone_ratio` disimpan null.
@@ -559,7 +568,7 @@ Tabel `user`, `auth_session`, `account`, `verification` dibuat dan dikelola **be
 | `program_week` | `id`, `user_id`, `week_start` (Senin), `phase` (kalibrasi/fondasi/bangun/puncak/taper), `cycle_no`, `week_in_cycle` (1–4; null saat kalibrasi; 4 = minggu pemulihan), `explanation`, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | FR-PRG-01, FR-PRG-03, BR-PRG-04, BR-PRG-11 |
 | `session` | `id`, `program_week_id`, `user_id`, `date`, `kind`, `category` (santai/berat/istirahat), `duration_min`, `zone_target`, `blocks` jsonb, `status` (§ 6.3), `original_date`, `replaces_session_id`, `explanation`, `changed_by` (sistem/pengguna/ai), `ride_time` (jam khusus dari usulan cuaca), `cause` (terlewat/keselamatan/`ride:<id>`), `updated_at` | FR-PRG-02, FR-PRG-06, FR-SAF-07, FR-DAT-09 |
 | `weekly_report` | `id`, `user_id`, `week_start`, `content` jsonb, `source` (ai/fallback), `created_at`; unique(`user_id`,`week_start`) | UF-05, BR-NTF-01 |
-| `activity` | `id`, `user_id`, `intervals_id` (unique per user), `source`, `device_name`, `start_at`, `date_local`, `type`, `is_cycling`, `ride_kind` (road/mtb/gravel/lainnya), `moving_time_s`, `elapsed_time_s`, `session_id` (null = ride bebas), `distance_m`, `elevation_m`, `load`, `avg_speed_ms`, `hr_summary` jsonb, `hr_quality` (ok/rusak/tidak_ada), `heat_index_c`, `rpe`, `heavy_cause` (tanjakan/teman/semangat/capek), `bike_id` (null = dipilih otomatis), `processed_at` | NFR-MNT-01, FR-DAT-05, FR-INS-04, EC-DAT-04 |
+| `activity` | `id`, `user_id`, `intervals_id` (unique per user), `source`, `device_name`, `start_at`, `date_local`, `type`, `is_cycling`, `ride_kind` (road/mtb/gravel/lainnya), `moving_time_s`, `source_moving_time_s` (angka asli bila `moving_time_s` dikoreksi, BR-INS-09), `elapsed_time_s`, `session_id` (null = ride bebas), `distance_m`, `elevation_m`, `load`, `avg_speed_ms`, `hr_summary` jsonb, `hr_quality` (ok/rusak/tidak_ada), `heat_index_c`, `rpe`, `heavy_cause` (tanjakan/teman/semangat/capek), `bike_id` (null = dipilih otomatis), `processed_at` | NFR-MNT-01, FR-DAT-05, FR-INS-04, EC-DAT-04 |
 | `session_assessment` | `id`, `user_id`, `session_id` unique, `label`, `duration_ratio`, `zone_ratio`, `flags` text[], `computed` jsonb, `rules_version`, `created_at` | **FR-DAT-09** (disimpan sejak R0 untuk XP mundur FR-GAM-06) |
 | `insight` | `id`, `user_id`, `activity_id` unique, `sections` jsonb (`choice` = sudut, jenis saran, dan id kalimat; `basis` = keadaan saat dipilih; teksnya dirangkai saat dibaca), `status` (pending/siap; ai_ok/fallback hanya untuk rollback), `model`, `created_at`, `updated_at` | FR-INS-02, NFR-REL-02 |
 | `bike` | `id`, `user_id`, `name`, `kind` (road/mtb/gravel/harian), `weight_kg` (boleh kosong), `created_at` | FR-INS-08 |
@@ -1248,6 +1257,10 @@ Tabel `xp_ledger`, `avatar_state`, `mission`, `badge` (RLS + force + `own_rows`)
 ### 009_r1d.sql
 
 Tabel `event` (RLS + force + `own_rows`; satu event utama aktif per pengguna lewat indeks unik `event_one_main`), angka `evt.*` dan `gam.badge.event_ratio` (T3, disetujui pemilik 2026-12-25; dasar tiap angka di `description`). `goal.main_event_id` dihapus: event utama ditentukan `event.is_main`. SQL lengkapnya di `db/migrations/009_r1d.sql`.
+
+### 012_pause_shift.sql
+
+Kolom `activity.source_moving_time_s` dan angka `hr.shift_min_ratio`, `hr.shift_diff_max_ratio`, `hr.shift_time_error_max` (T3). Migrasi tidak mengisi atau menghitung ulang ride lama; itu langkah terpisah setelah rilis (UX-23).
 
 ### 010_rewrite_broken_hr.sql
 

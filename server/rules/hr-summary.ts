@@ -34,10 +34,10 @@ export type HrChart = {
   maxBpm: number | null;
 };
 
-type Sample = { startS: number; durationS: number; moving: boolean; bpm: number | null; beforeStop: boolean };
+export type Sample = { startS: number; durationS: number; speed: number | null; moving: boolean; bpm: number | null; beforeStop: boolean };
 
 /** Rekaman "smart recording" tidak per detik: tiap titik mewakili waktu sampai titik berikutnya, kecuali jeda panjang (perekaman berhenti). */
-function toSamples({ time, heartrate, velocity }: HrStreams, thresholds: HrThresholds): Sample[] {
+export function toSamples({ time, heartrate, velocity }: HrStreams, thresholds: HrThresholds): Sample[] {
   return time.flatMap((startS, i) => {
     if (startS === null) return [];
     const gap = (time[i + 1] ?? startS + 1) - startS;
@@ -47,6 +47,7 @@ function toSamples({ time, heartrate, velocity }: HrStreams, thresholds: HrThres
       startS,
       durationS: beforeStop ? 1 : gap,
       beforeStop,
+      speed,
       moving: speed === null || speed >= thresholds.movingSpeedMinMs, // kecepatan tidak diketahui (GPS hilang, tanpa stream): perekaman jalan, jadi dianggap bergerak
       bpm: heartrate[i] || null,
     }];
@@ -61,7 +62,7 @@ function countJumps(samples: Sample[], jumpBpmPerS: number): number {
   }).length;
 }
 
-function sumSeconds(samples: Sample[]): number {
+export function sumSeconds(samples: Sample[]): number {
   return samples.reduce((total, s) => total + s.durationS, 0);
 }
 

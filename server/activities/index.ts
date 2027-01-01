@@ -12,7 +12,8 @@ import { proposeFuelLevel } from "../session/fueling-card";
 import { proposeZoneCard } from "../session/zone-card";
 import { nearestHeatIndex } from "../rules/weather";
 import { loadUserForecast } from "../weather";
-import { type HrThresholds, summarizeHr } from "../rules/hr-summary";
+import type { HrThresholds } from "../rules/hr-summary";
+import { type ShiftThresholds, summarizeRide } from "../rules/pause-shift";
 import type { HrPeak } from "../rules/zones";
 
 /** Tipe sepeda intervals.icu (V-03) → ride_kind. Tipe lain = bukan sepeda (EC-DAT-02). */
@@ -27,6 +28,8 @@ const RIDE_KINDS: Record<string, "road" | "mtb" | "gravel" | "lainnya"> = {
   EBikeRide: "lainnya",
 };
 
+const toMovingS = (activity: IntervalsActivity) => Math.round(activity.moving_time ?? 0);
+
 function toRow(userId: string, activity: IntervalsActivity) {
   const rideKind = RIDE_KINDS[activity.type] ?? null;
   return {
@@ -39,7 +42,7 @@ function toRow(userId: string, activity: IntervalsActivity) {
     type: activity.type,
     is_cycling: rideKind !== null,
     ride_kind: rideKind,
-    moving_time_s: Math.round(activity.moving_time ?? 0),
+    moving_time_s: toMovingS(activity),
     elapsed_time_s: activity.elapsed_time == null ? null : Math.round(activity.elapsed_time),
     distance_m: activity.distance ?? null,
     elevation_m: activity.total_elevation_gain ?? null,
@@ -49,7 +52,14 @@ function toRow(userId: string, activity: IntervalsActivity) {
   };
 }
 
-const UNLESS_MOVED = sql<Date | null>`case when (activity.type, activity.date_local, activity.moving_time_s) is distinct from (excluded.type, excluded.date_local, excluded.moving_time_s) then null else activity.processed_at end`;
+/** Waktu gerak dibandingkan dengan angka asli intervals.icu, bukan hasil koreksinya (EC-DAT-10). */
+const IS_MOVED = sql`(activity.type, activity.date_local, coalesce(activity.source_moving_time_s, activity.moving_time_s)) is distinct from (excluded.type, excluded.date_local, excluded.moving_time_s)`;
+/** Ride yang berubah ditandai belum diproses dan koreksinya dibuang; yang tetap tidak disentuh. */
+const UNLESS_MOVED = {
+  processed_at: sql<Date | null>`case when ${IS_MOVED} then null else activity.processed_at end`,
+  moving_time_s: sql<number>`case when ${IS_MOVED} then excluded.moving_time_s else activity.moving_time_s end`,
+  source_moving_time_s: sql<number | null>`case when ${IS_MOVED} then null else activity.source_moving_time_s end`,
+};
 
 /** Simpan atau perbarui data dari intervals.icu; rasa ride tidak disentuh, ringkasan HR hanya dikosongkan bila bukan sepeda. Jenis, tanggal, atau waktu gerak yang berubah menandai ride belum diproses; id-nya dikembalikan supaya dipasangkan ulang ke sesinya. Dedup per id (EC-DAT-04). */
 export async function saveActivities(userId: string, activities: IntervalsActivity[]): Promise<string[]> {
@@ -59,7 +69,7 @@ export async function saveActivities(userId: string, activities: IntervalsActivi
     const moved: string[] = [];
     for (const activity of activities) {
       const { user_id, intervals_id, ...data } = toRow(userId, activity);
-      const saved = await trx.insertInto("activity").values({ user_id, intervals_id, ...data }).onConflict((oc) => oc.columns(["user_id", "intervals_id"]).doUpdateSet({ ...data, processed_at: UNLESS_MOVED })).returning("processed_at").executeTakeFirstOrThrow();
+      const saved = await trx.insertInto("activity").values({ user_id, intervals_id, ...data }).onConflict((oc) => oc.columns(["user_id", "intervals_id"]).doUpdateSet({ ...data, ...UNLESS_MOVED })).returning("processed_at").executeTakeFirstOrThrow();
       if (saved.processed_at === null && wasProcessed.has(intervals_id)) moved.push(intervals_id);
     }
     return moved;
@@ -119,6 +129,11 @@ async function loadHrThresholds(): Promise<HrThresholds> {
   return { movingSpeedMinMs, dropoutRatioMax, jumpBpmPerS, jumpCountMax, maxSampleGapS };
 }
 
+async function loadShiftThresholds(): Promise<ShiftThresholds> {
+  const [minRatio, diffMaxRatio, timeErrorMax] = await Promise.all([getNumberConfig("hr.shift_min_ratio"), getNumberConfig("hr.shift_diff_max_ratio"), getNumberConfig("hr.shift_time_error_max")]);
+  return { minRatio, diffMaxRatio, timeErrorMax };
+}
+
 /** Ride dihapus di intervals.icu: sesi harinya dinilai ulang dari ride yang tersisa. */
 async function removeActivity(userId: string, intervalsId: string): Promise<void> {
   await withUser(userId, async (trx) => {
@@ -141,8 +156,12 @@ async function readHrContext(userId: string, activity: IntervalsActivity, now: D
 /** Ambil stream lalu ringkas; stream mentahnya tidak disimpan. */
 async function readHr(client: IntervalsClient, userId: string, activity: IntervalsActivity, now: Date) {
   const streams = await client.getStreams(activity.id);
-  const { limits, targetZone } = await readHrContext(userId, activity, now);
-  return summarizeHr({ time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth }, limits, targetZone, await loadHrThresholds());
+  const movingS = toMovingS(activity);
+  const { correctedMovingS, ...hr } = summarizeRide(
+    { time: streams.time, heartrate: streams.heartrate, velocity: streams.velocity_smooth }, { movingS, distanceM: activity.distance ?? null, avgSpeedMs: activity.average_speed ?? null },
+    await readHrContext(userId, activity, now), await loadHrThresholds(), await loadShiftThresholds(),
+  );
+  return { ...hr, movingTime: correctedMovingS === null ? { moving_time_s: movingS, source_moving_time_s: null } : { moving_time_s: correctedMovingS, source_moving_time_s: movingS } };
 }
 
 /** Job activity.chart: lengkapi grafik detak ride lama. Label, zona, dan jadwal yang sudah dihitung tidak disentuh, dan tidak memakai jatah prioritas. Batas zonanya yang berlaku sekarang, jadi bisa berbeda dari menit per zona yang dihitung dulu. */
@@ -150,9 +169,11 @@ export async function addHrChart(userId: string, intervalsId: string, now = new 
   await withConnection(userId, {}, async ({ client }) => {
     const activity = await client.getActivity(intervalsId);
     if (!activity || activity === "terhapus" || !RIDE_KINDS[activity.type]) return; // yang terhapus diurus rekonsiliasi
-    const { quality, summary, chart } = await readHr(client, userId, activity, now);
+    const { quality, summary, chart, movingTime } = await readHr(client, userId, activity, now);
     await withUser(userId, (trx) => trx.updateTable("activity").set({
       hr_quality: sql`case when hr_summary is null then ${quality} else hr_quality end`,
+      moving_time_s: sql`case when hr_summary is null then ${movingTime.moving_time_s}::int else moving_time_s end`,
+      source_moving_time_s: sql`case when hr_summary is null then ${movingTime.source_moving_time_s}::int else source_moving_time_s end`,
       hr_summary: sql`coalesce(hr_summary, ${JSON.stringify(summary)}::jsonb) || ${JSON.stringify({ chart })}::jsonb`,
     }).where("intervals_id", "=", intervalsId).where("is_cycling", "=", true)
       .where(sql<boolean>`(hr_summary is null or not hr_summary ? 'chart')`).execute()); // activity.process bisa selesai lebih dulu dengan data yang lebih baru
@@ -178,8 +199,8 @@ export async function processActivity(userId: string, intervalsId: string, now =
     let hr = {};
     let peak: Pick<HrPeak, "maxBpm" | "quality"> | null = null;
     if (RIDE_KINDS[activity.type]) {
-      const { quality, summary, maxBpm, chart } = await readHr(client, userId, activity, now);
-      hr = { hr_quality: quality, hr_summary: JSON.stringify({ ...summary, chart }) };
+      const { quality, summary, maxBpm, chart, movingTime } = await readHr(client, userId, activity, now);
+      hr = { ...movingTime, hr_quality: quality, hr_summary: JSON.stringify({ ...summary, chart }) };
       peak = { maxBpm, quality };
     }
     const forecast = RIDE_KINDS[activity.type] ? await loadUserForecast(userId, { now }) : null;

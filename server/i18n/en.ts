@@ -154,6 +154,7 @@ export const EN: Record<string, string> = {
   "Isi rasa ride supaya penilaiannya lengkap.": "Add how the ride felt to complete the assessment.",
   "Yang paling lama di atas zona santai: ride {part}, {aboveZoneMin} menit.": "Longest above the easy zone: the {part} ride, {aboveZoneMin} minutes.",
   "Total waktunya terpenuhi. Kalau sempat, sekali jalan lebih melatih daya tahan daripada dipecah.": "You reached the total time. When you can, one continuous ride builds endurance better than splitting it.",
+  "Ada lonjakan singkat di atas zona, jadi tidak dihitung.": "There were short spikes above the zone, so they don't count.",
   "Ada lonjakan singkat di atas zona, wajar di tanjakan, jadi tidak dihitung. Tipsnya: pindah ke gigi ringan sebelum menanjak.": "There were short spikes above the zone, which is normal on climbs, so they don't count. Tip: shift to an easier gear before the climb.",
   "Cuacanya panas. Panas menaikkan detak jantung walau usahamu sama.": "It was hot. Heat raises your heart rate even at the same effort.",
   "Kamu menjalani sesi asli walau ada peringatan lelah. Perhatikan badanmu besok.": "You did the original session despite a fatigue warning. Watch how your body feels tomorrow.",

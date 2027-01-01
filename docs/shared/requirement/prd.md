@@ -8,7 +8,7 @@ type: requirement
 
 | | |
 |---|---|
-| Versi dokumen | 1.18 |
+| Versi dokumen | 1.19 |
 | Tanggal | 2026-12-21 |
 | Status | Disetujui pemilik (2026-12-21) |
 | Arsitektur | [Dokumen arsitektur](../guideline/architecture.md) |
@@ -18,6 +18,7 @@ type: requirement
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.19 | 2027-01-01 | Keputusan pemilik: waktu gerak dan detak ride yang dijeda dikoreksi bila jam kecepatan dan jam detaknya bergeser (BR-INS-09 dan EC-DAT-10 baru; BR-INS-01, BR-INS-06, FR-DAT-05 disesuaikan). Ride lama yang sudah punya ringkasan detak dihitung ulang setelah rilis; XP mengikuti label barunya |
 | 1.18 | 2026-12-29 | Keputusan pemilik: ulasan ride ditulis tangan dan dipilih mesin aturan, AI hanya di obrolan (FR-INS-01/02, NFR-REL-02); satu nada untuk ulasan (FR-CHT-08); judul bagian ketiga mengikuti hasil (BR-INS-07); alasan hasil dan Detail yang lengkap (§ 8.4); pertanyaan "Yang bikin berat apa?" (FR-INS-04); daftar sepeda dan bobotnya (FR-INS-08 baru) |
 | 1.17 | 2026-12-29 | Permintaan pemilik: rekaman detak yang rusak tetap menampilkan grafik dan waktu per zona, dan tetap diulas coach dengan catatan (FR-INS-07, BR-INS-06). Waktu per zona memuat rentang bpm dan persen dari waktu yang terekam (§ 8.4). Label sesinya tetap dari durasi saja |
 | 1.16 | 2026-12-25 | Keputusan pemilik (R1-C): OQ-17 ditutup; ambang tier 1.300/5.000/12.000/22.000/36.000 XP (BR-GAM-05, T3), isi misi, dan enam lencana disetujui |
@@ -248,7 +249,7 @@ Prinsip: **AI tidak pernah langsung mengubah program tanpa lolos mesin aturan** 
 | FR-DAT-02 | Mengambil wellness (tidur, resting HR, berat, CTL/ATL) 2× sebelum jam gowes (−60 menit; ulang +2 jam bila belum masuk) + saat app dibuka (maks 1×/30 menit) | Must | R0 |
 | FR-DAT-03 | Mengimpor riwayat awal saat koneksi pertama (sejauh tersedia di intervals.icu) | Must | R0 |
 | FR-DAT-04 | Membaca CTL, ATL, TSB, beban ride, dan zona dari intervals.icu; menghitung Kesegaran % (BR-DAT-03) | Must | R0 |
-| FR-DAT-05 | Mendeteksi data HR rusak (lonjakan tidak wajar / banyak terputus) per aktivitas | Must | R0 |
+| FR-DAT-05 | Mendeteksi data HR rusak (lonjakan tidak wajar / banyak terputus) per aktivitas. Ride dijeda yang detaknya lengkap tetapi jamnya bergeser tidak dihitung rusak (BR-INS-09) | Must | R0 |
 | FR-DAT-06 | Coach mengusulkan perubahan zona HR beserta alasan; berlaku hanya setelah pengguna setuju, lalu **ditulis ke pengaturan zona intervals.icu** (OQ-01 selesai) | Must | R0 |
 | FR-DAT-07 | Upload file FIT/GPX yang diteruskan ke intervals.icu; file yang sama (hash identik) tidak diunggah dua kali | Must | R1 |
 | FR-DAT-08 | Putuskan koneksi intervals.icu | Must | R1 |
@@ -503,14 +504,15 @@ Kategori: cedera/keluhan, preferensi latihan, batasan jadwal, event, sepeda & pe
 
 | ID | Aturan |
 |---|---|
-| BR-INS-01 | Penilaian hanya memakai **waktu bergerak** |
+| BR-INS-01 | Penilaian hanya memakai **waktu bergerak**: angka intervals.icu, atau hasil koreksi BR-INS-09 |
 | BR-INS-02 | **Sesuai** = durasi ≥80% rencana **dan** ≥70% waktu bergerak di zona target (sesi santai: di zona target atau di bawahnya). **Sebagian** = tepat satu syarat terpenuhi. **Belum sesuai** = tidak ada syarat terpenuhi. Untuk sesi berat, syarat 70% dihitung pada **waktu blok inti** (di zona target atau di atasnya); pemanasan & pendinginan **tidak memengaruhi label** (coach boleh mengomentarinya). Angka awal (T3) |
 | BR-INS-03 | Toleransi lonjakan: lonjakan di atas zona target yang berlangsung **<2 menit** tidak dihitung pelanggaran, **selama total lonjakan tersebut ≤15% waktu bergerak**; bila melebihi, semua lonjakan dihitung. Coach tetap menyebutnya + tips. Angka awal (T3) |
 | BR-INS-04 | Panas: bila heat index saat ride ≥32°C, waktu di atas zona target pada sesi santai **tidak** dihitung pelanggaran jika rasa ride "ringan" atau "pas"; bila rasa ride tidak diisi, berlaku BR-INS-03 biasa. Coach menjelaskan efek panas pada HR. Penjabaran awal (T3) |
 | BR-INS-05 | Ride MTB/gravel dengan sensor pergelangan: label ditentukan dari durasi (≥80% rencana) **dan** rasa ride yang sesuai jenis sesi (santai: ringan/pas; berat: berat/sangat berat). Tanpa rasa ride: maksimal **Sebagian** bila durasi terpenuhi. HR hanya pendukung dan tidak dipakai untuk mengubah zona. Penjabaran awal (T3) |
-| BR-INS-06 | Data HR rusak atau tidak ada: label dari durasi saja (durasi ≥80% → Sesuai; <80% → Belum sesuai). Bila sekaligus ride MTB/gravel dengan sensor pergelangan, yang berlaku BR-INS-05; coach memberi tahu data kurang akurat; bagian rusak tidak dipakai untuk mengubah zona. HR rusak: grafik dan waktu per zona dari bagian yang terekam tetap ditampilkan dan diceritakan coach, tanpa menilai zona, tanpa "% di zona target", dan tanpa menyimpulkan bagian yang hilang |
+| BR-INS-06 | Data HR rusak atau tidak ada: label dari durasi saja (durasi ≥80% → Sesuai; <80% → Belum sesuai). Bila sekaligus ride MTB/gravel dengan sensor pergelangan, yang berlaku BR-INS-05; coach memberi tahu data kurang akurat; bagian rusak tidak dipakai untuk mengubah zona. HR rusak: grafik dan waktu per zona dari bagian yang terekam tetap ditampilkan dan diceritakan coach, tanpa menilai zona, tanpa "% di zona target", dan tanpa menyimpulkan bagian yang hilang. Kelengkapan detak dinilai setelah koreksi BR-INS-09 |
 | BR-INS-07 | Tepat satu saran per insight. Judulnya "Satu hal yang diperbaiki"; bila hasilnya Sesuai atau ride bebas, "Untuk ride berikutnya" |
 | BR-INS-08 | Ride bebas tidak diberi label kepatuhan |
+| BR-INS-09 | Ride dijeda dengan dua jam berbeda: kecepatan tercatat rapat seolah tanpa jeda, detak tetap di jam sebenarnya, sehingga waktu gerak intervals.icu kelebihan. Dikoreksi hanya bila **semua** terpenuhi: ada jeda; bagian "hanya kecepatan" dan "hanya detak" sama-sama ≥5% waktu gerak dan selisihnya ≤30%; waktu gerak intervals.icu tidak cocok dengan jarak ÷ kecepatan rata-rata (selisih >5%), sedangkan waktu berkecepatan cocok. Setelah dikoreksi: waktu gerak = waktu berkecepatan; zona dari semua detak, masing-masing sekali; detak yang masih kurang tetap dinilai BR-INS-06. Tanpa detak sama sekali, "hanya detak" diganti titik kosong setelah kecepatan terakhir. Merek jam tidak diperiksa. Ulasan tidak menyebut tanjakan atau kecepatan sebagai sebab detak naik di ride itu. Angka awal (T3) |
 
 ### 9.3 FUE — Fueling
 
@@ -787,6 +789,7 @@ Sumber lengkap & URL: discovery § 4.3, 4.5, 4.8, 4.9, 4.10, 6.
 | EC-PRG-02 | PRG | Maks menit hari ride panjang < durasi ride panjang yang dibutuhkan | Ride panjang dibatasi maks menit; coach menjelaskan dampaknya |
 | EC-PRG-03 | PRG | Dua aktivitas di hari sesi (mis. berangkat 30 + pulang 30 menit, rencana 60) | Dijumlahkan menjadi satu label (BR-PRG-15); penyebab label turun disebut di Insight. Ride panjang yang dipecah dengan jeda ≥1 jam tetap terpenuhi, dengan catatan bahwa sekali jalan lebih melatih daya tahan |
 | EC-PRG-04 | PRG | Pengguna mengubah target utama di tengah siklus | Berlaku minggu depan; siklus berjalan diselesaikan |
+| EC-DAT-10 | DAT | Ride dijeda; waktu geraknya di intervals.icu kelebihan karena jam kecepatan dan detak bergeser | Dikoreksi menurut BR-INS-09. Angka asli disimpan terpisah: sinkron ulang tidak menimpa koreksi dan tidak memproses ride lagi, kecuali angka aslinya berubah. Ride tanpa detak yang GPS-nya mati dari jeda sampai selesai tampak sama, jadi bagian itu ikut tidak dihitung; GPS yang putus lalu kembali tetap dihitung |
 | EC-INS-01 | INS | Durasi aktivitas jauh melebihi rencana (mis. 200%) | Durasi tidak menurunkan label; insight mengingatkan bila beban melebihi rencana |
 | EC-INS-02 | INS | Layanan AI gagal | NFR-REL-02 |
 | EC-FUE-01 | FUE | Stok fueling kosong | Pakai daftar terkurasi default |

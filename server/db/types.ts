@@ -91,6 +91,7 @@ export interface Activity {
   rpe: string | null;
   session_id: Int8 | null;
   source: string | null;
+  source_moving_time_s: number | null;
   start_at: Timestamp;
   type: string;
   user_id: string;

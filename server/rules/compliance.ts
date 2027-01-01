@@ -9,7 +9,7 @@ export type Flag = "hr_rusak" | "tanpa_hr" | "tanpa_zona" | "mtb_pergelangan" | 
 
 export type PlanFacts = { durationMin: number; category: "santai" | "berat"; zoneTarget: number; blocks: { minutes: number }[]; load: number };
 export type RideFacts = {
-  /** Waktu bergerak dari intervals.icu (BR-INS-01). */
+  /** Waktu bergerak dari intervals.icu, sudah dikoreksi bila kelebihan (BR-INS-01, BR-INS-09). */
   movingS: number;
   /** null = ride tersimpan sebelum HR-nya sempat diringkas. */
   hrQuality: HrQuality | null;

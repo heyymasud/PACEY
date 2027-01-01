@@ -3,6 +3,7 @@ import { runInLanguage } from "../i18n";
 import type { Flag, Label, Rpe } from "./compliance";
 import type { SessionKind } from "./program";
 import { chooseReview, followUp, HEAVY_CAUSES, type HeavyCause, type PastRide, readPattern, renderReview, type ReviewChoice, type ReviewFacts } from "./review";
+import { buildDetails } from "./review-detail";
 import { REVIEW_LINES } from "./review-lines";
 
 const CONFIG = { marker_min: 3, slow_start_min: 10, hilly_m_per_km: 10, short_sleep_h: 6, late_hour: 22, repeat_window: 8, heavy_bike_kg: 13, cause_max_age_days: 21, history_min_rides: 3 };
@@ -190,4 +191,15 @@ test("saran yang belum bisa dibaca sebelum ride ini tidak disebut", () => {
   expect(read(facts).choice.angle).toBe("saran");
   expect(followUp({ ...facts, heard: null })).toBeNull();
   for (let seed = 0; seed < 40; seed++) expect(read({ ...facts, heard: null }, seed).text.assessment).not.toMatch(/[Ss]aranku|aku minta/);
+});
+
+test("BR-INS-09: jam kecepatan dan detak bergeser → tanjakan tidak disebut sebagai sebab detak naik, di semua giliran kalimat", () => {
+  const climbing = makeFacts({ bpm: FAST_MIDDLE, climbM: 320, rpe: "berat", cause: "tanjakan", bikeKg: 15 });
+  const openings = (facts: ReviewFacts) => Array.from({ length: 40 }, (_, seed) => read(facts, seed).choice.lines[0]);
+  const climbLines = new Set(REVIEW_LINES.filter(({ when }) => when.includes("menanjak") || when.includes("detak_sejajar")).map(({ id }) => id));
+  expect(openings(climbing).some((id) => climbLines.has(id))).toBe(true);
+  const shifted = { ...climbing, isPauseShifted: true };
+  expect(openings(shifted).some((id) => climbLines.has(id))).toBe(false);
+  expect(openings({ ...shifted, cause: null }).some((id) => climbLines.has(id))).toBe(false);
+  expect(buildDetails(shifted, 80).flatMap(({ rows }) => rows.map(({ note }) => note)).join(" ")).not.toContain("tanjakan");
 });
