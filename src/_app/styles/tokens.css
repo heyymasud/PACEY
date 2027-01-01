@@ -281,6 +281,8 @@
   overflow: visible;
   pointer-events: none;
   &:popover-open { display: flex; justify-content: center; }
+  /* Sebaris di dalam lembar (Toaster). */
+  dialog > &:not(:popover-open) { display: flex; flex-shrink: 0; justify-content: center; position: static; padding: 0 16px 12px; }
 }
 @utility toast-in { max-width: 30rem; @media (prefers-reduced-motion: no-preference) { animation: toast-in .28s cubic-bezier(.22, 1, .36, 1) backwards; } }
 @utility well {

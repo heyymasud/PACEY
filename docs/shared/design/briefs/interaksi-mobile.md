@@ -35,7 +35,7 @@ Tetap di halaman: peringatan keselamatan, bendera merah, program terkunci, konek
 
 ## Tambahan dari audit
 
-- Toast tampil di lapisan paling atas, jadi tetap terbaca bila lembar terbuka. Aksi di dalam lembar menampilkan galatnya di lembar itu.
+- Toast tampil di lapisan paling atas. Bila lembar terbuka, toast sebaris di bawah judul lembar dan tidak menutupi isinya; kabar berhasil check-in "Sakit" menunggu lembar lanjutannya tertutup. Aksi di dalam lembar menampilkan galatnya di lembar itu.
 - Pilihan tunggal tanpa akibat lain (bahasa, nada coach, tampilan, avatar) langsung tersimpan saat ditekan; tidak perlu tombol simpan.
 - "Tersimpan tapi layar gagal dimuat ulang" tetap di halaman (`StaleNotice`), karena angkanya masih yang lama.
 - Pemilih file bawaan browser diganti satu tombol berbahasa Indonesia.

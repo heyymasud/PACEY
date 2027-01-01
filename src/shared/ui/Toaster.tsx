@@ -27,14 +27,15 @@ function ToastCard({ toast }: { toast: Toast }) {
     return () => clearTimeout(timer);
   }, [id, text, isFailure, isHeld]);
   const { icon: Icon, disc } = TONES[tone];
+  // Ikon, X, dan jaraknya dalam px: dengan huruf browser 200%, lebarnya untuk teks, bukan satu huruf per baris.
   return (
-    <div onPointerEnter={() => setIsHeld(true)} onPointerLeave={() => setIsHeld(false)} onFocus={() => setIsHeld(true)} onBlur={() => setIsHeld(false)} className="toast-in bar pointer-events-auto flex w-max max-w-full items-center gap-3 rounded-card py-2 pr-2 pl-2.5 text-ink">
-      <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full ${disc}`}><Icon size={19} strokeWidth={2.8} /></span>
+    <div onPointerEnter={() => setIsHeld(true)} onPointerLeave={() => setIsHeld(false)} onFocus={() => setIsHeld(true)} onBlur={() => setIsHeld(false)} className="toast-in bar pointer-events-auto flex w-max max-w-full items-center gap-[12px] rounded-card py-[8px] pr-[8px] pl-[10px] text-ink">
+      <span aria-hidden className={`grid size-[36px] shrink-0 place-items-center rounded-full ${disc}`}><Icon size={19} strokeWidth={2.8} /></span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <p aria-hidden className="min-w-0 flex-[1_1_8rem] py-1 text-base leading-snug font-semibold wrap-anywhere">{text}</p>
         {action && <button type="button" onClick={() => { dismissToast(id); action.onAction(); }} className="min-h-11 shrink-0 rounded-full px-3 text-base font-bold text-mark hover:bg-ink/5">{action.label}</button>}
       </div>
-      <button type="button" aria-label={t("Tutup pemberitahuan")} onClick={() => dismissToast(id)} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink"><X aria-hidden size={18} strokeWidth={2.4} /></button>
+      <button type="button" aria-label={t("Tutup pemberitahuan")} onClick={() => dismissToast(id)} className="grid size-[44px] shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink"><X aria-hidden size={18} strokeWidth={2.4} /></button>
     </div>
   );
 }
@@ -54,7 +55,10 @@ export function Toaster() {
     const dialog = [...document.querySelectorAll("dialog:modal")].at(-1);
     const placeIn = (parent: Element) => { parent.append(host); host.showPopover?.(); };
     const leave = () => placeIn(document.body);
-    placeIn(dialog ?? document.body);
+    // Di lembar: sebaris di bawah judulnya, bukan melayang, supaya tidak menutupi pilihan di dasar layar.
+    const sheetContent = dialog?.querySelector(":scope > [data-scroll]");
+    if (sheetContent) sheetContent.before(host);
+    else placeIn(dialog ?? document.body);
     dialog?.addEventListener("close", leave);
     // Pindah halaman mencabut dialog tanpa `close`.
     const watcher = new MutationObserver(() => { if (!host.isConnected) leave(); });

@@ -61,7 +61,7 @@ P1 = terlihat jelas dan melanggar aturan; P2 = beda bentuk untuk hal yang sama; 
 
 ## Di luar soal kartu
 
-- Hari ini, setelah memilih "Sakit": toast "Tercatat" menutupi sebagian pilihan di lembar "Sakitnya seperti apa?" selama beberapa detik (375 px). Perlu tugas sendiri.
+- Hari ini, setelah memilih "Sakit": toast "Tercatat" menutupi sebagian pilihan di lembar "Sakitnya seperti apa?" selama beberapa detik (375 px). Diperbaiki di UX-21.
 
 ## Belum diperiksa
 
