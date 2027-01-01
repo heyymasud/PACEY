@@ -17,7 +17,7 @@ export function MemoriesView() {
     if (await refresh()) document.querySelector("h1")?.focus(); // barisnya berubah atau hilang
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
       {data.memories.length === 0
         ? <Panel><EmptyState icon={NotebookPen} title={t("Belum ada yang diingat")} action={<ButtonLink href={ROUTES.chat}>{t("Ngobrol dengan coach")}</ButtonLink>}>{t("Coach menyimpan hal penting dari obrolan, misalnya cedera atau hari yang tidak bisa.")}</EmptyState></Panel>

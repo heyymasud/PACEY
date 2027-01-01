@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { formatLongDate, formatRideWindow, formatShortDate, SESSION_LABELS, SessionDial, SessionEffort } from "@/entities/training-day";
-import { WeatherPanel, WeatherVerdict } from "@/entities/weather";
+import { WeatherLine, WeatherVerdict } from "@/entities/weather";
 import { cardWarning, WeatherDecision } from "@/features/decide-card";
 import { ROUTES, sessionPath } from "@/shared/config";
 import { showToast, useLoad } from "@/shared/lib";
@@ -38,7 +38,7 @@ function SessionContent({ detail, card, onCardClosed, onChanged, onSwapped }: Se
   const isTipUrgent = forecast?.available && !level && forecast.tip !== null;
   const warning = cardWarning(t, weatherCard, forecast, session.date);
   const verdict = forecast && !warning && <WeatherVerdict weather={forecast} />;
-  const weatherPanel = forecast && <WeatherPanel weather={forecast} />;
+  const weatherPanel = forecast && <WeatherLine weather={forecast} />;
   return (
     <>
       {weatherCard && <WeatherDecision card={weatherCard} warning={warning} onDecided={onChanged} />}

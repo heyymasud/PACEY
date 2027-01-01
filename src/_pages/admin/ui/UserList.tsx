@@ -28,7 +28,7 @@ export function UserList() {
   if (!users) return error ? <LoadError message={error.message} onRetry={retry} /> : <ListSkeleton rows={4} />;
   const close = () => setOpen(null);
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
       <ListGroup title={t("Pengguna")}>
         {users.map((user) => (

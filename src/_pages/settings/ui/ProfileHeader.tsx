@@ -7,16 +7,7 @@ import { Avatar, TIER_NAMES } from "@/entities/progress";
 import { useToday } from "@/entities/training-day";
 import { ROUTES } from "@/shared/config";
 import { useT } from "@/shared/i18n";
-import { Button } from "@/shared/ui";
-
-function Stat({ label, value, unit }: { label: string; value: string | null; unit?: string }) {
-  return (
-    <div className="flex flex-col items-center px-2 text-center">
-      <dt className="order-2 text-sm text-muted">{label}</dt>
-      <dd className="text-2xl font-bold tracking-tight">{value ?? "–"}{value && unit && <span className="ml-0.5 text-sm font-semibold tracking-normal text-muted">{unit}</span>}</dd>
-    </div>
-  );
-}
+import { Button, DataField, Panel, STATS_CLASS } from "@/shared/ui";
 
 /** Siapa yang masuk, tier-nya, dan tiga angka tubuh. */
 export function ProfileHeader({ profile, onEditName }: { profile: Profile | null; onEditName: () => void }) {
@@ -42,11 +33,11 @@ export function ProfileHeader({ profile, onEditName }: { profile: Profile | null
           </div>
         )}
       </div>
-      <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-y-3 surface py-4 [&>div+div]:border-l [&>div+div]:border-rule">
-        <Stat label={t("Berat")} value={profile && profile.weightKg.toLocaleString(t.locale)} unit={t("kg")} />
-        <Stat label={t("Tinggi")} value={profile && profile.heightCm.toLocaleString(t.locale)} unit={t("cm")} />
-        <Stat label={t("Kebugaran")} value={fitness === undefined ? null : Math.round(fitness).toLocaleString(t.locale)} />
-      </dl>
+      <div className="mt-4"><Panel><div className={STATS_CLASS}>
+        <DataField label={t("Berat")} value={profile && profile.weightKg.toLocaleString(t.locale)} unit={t("kg")} />
+        <DataField label={t("Tinggi")} value={profile && profile.heightCm.toLocaleString(t.locale)} unit={t("cm")} />
+        <DataField label={t("Kebugaran")} value={fitness === undefined ? null : Math.round(fitness).toLocaleString(t.locale)} />
+      </div></Panel></div>
     </section>
   );
 }

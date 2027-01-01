@@ -4,7 +4,7 @@ import { ArrowLeftRight, Banana } from "lucide-react";
 import { useState } from "react";
 import { formatPortions, type SessionFueling, swapFuelItem } from "@/entities/fuel-item";
 import { showToast, useSubmit } from "@/shared/lib";
-import { ChoiceField, FormActions, ListRow, Sheet } from "@/shared/ui";
+import { ChoiceField, FormActions, ICON_LINE_CLASS, ListRow, Sheet } from "@/shared/ui";
 import { useT } from "@/shared/i18n";
 
 /** Tujuan fokus setelah barisnya diganti item lain. */
@@ -39,7 +39,7 @@ export function CarryRow({ item, onSwapped }: { item: CarryItem; onSwapped: () =
   const canSwap = item.alternatives.length > 0;
   const close = () => setIsOpen(false);
   return (
-    <li>
+    <li className={ICON_LINE_CLASS}>
       <ListRow icon={canSwap ? ArrowLeftRight : Banana} label={`${item.name}, ${formatPortions(t, item.portions)}`} detail={t("1 porsi = {portionDesc}", { portionDesc: item.portionDesc })} onClick={canSwap ? () => setIsOpen(true) : undefined} />
       <Sheet open={isOpen} onClose={close} isForm title={t("Ganti {name} dengan", { name: item.name })} subtitle={t("Karbonya setara. Stokmu ikut diperbarui.")}><SwapForm item={item} onSwapped={onSwapped} onDone={close} /></Sheet>
     </li>

@@ -7,7 +7,7 @@ import { countdown, describeCourse, formatEventDate } from "@/entities/event";
 import { eventPath, ROUTES } from "@/shared/config";
 import { useT } from "@/shared/i18n";
 import { showToast, useLoad } from "@/shared/lib";
-import { ActionSheet, ButtonLink, Columns, ConfirmDialog, ListSkeleton, LoadFailure, MoreButton, PageHeader, Panel, Sheet, StaleNotice, StatusBanner } from "@/shared/ui";
+import { ActionSheet, ButtonLink, Columns, ConfirmDialog, LoadFailure, MoreButton, PageHeader, Panel, Sheet, StaleNotice, StatusBanner } from "@/shared/ui";
 import { cancelEvent, fetchEvent } from "../api/event-api";
 import { formatDuration } from "../lib/event-texts";
 import type { FormStart } from "../lib/form-values";
@@ -60,6 +60,16 @@ function EventContent({ detail, onAdjust, onChanged }: ContentProps) {
   );
 }
 
+function Skeleton() {
+  const t = useT();
+  return (
+    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-8">
+      <div className="h-32 surface" />
+      <Columns start={<div className="h-48 surface" />} end={<div className="h-64 surface" />} />
+    </div>
+  );
+}
+
 /** Satu event dari mendaftar sampai selesai (FR-EVT-01…08, UF-12). */
 export function EventView({ id, isReplanned }: { id: string; isReplanned: boolean }) {
   const t = useT();
@@ -106,7 +116,7 @@ export function EventView({ id, isReplanned }: { id: string; isReplanned: boolea
           </section>
         )}
         {data && stale > 0 && <StaleNotice failures={stale} onRefresh={refresh} />}
-        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Event itu tidak ada")} missingText={t("Mungkin sudah dibatalkan.")} /> : <ListSkeleton rows={3} groups={2} />)}
+        {!data && (error ? <LoadFailure error={error} onRetry={retry} missingTitle={t("Event itu tidak ada")} missingText={t("Mungkin sudah dibatalkan.")} /> : <Skeleton />)}
         {data && <EventContent detail={data} onAdjust={openForm} onChanged={showChange} />}
       </div>
       {data && event && (

@@ -31,7 +31,7 @@ export function ComponentGalleryPage() {
           <DataField label="Kebugaran" value="42" info={{ term: "CTL", text: "Rata-rata beban latihanmu sekitar 42 hari terakhir. Makin tinggi, makin terbiasa tubuhmu dengan latihan." }} />
           <DataField label="Kesegaran" value="-12" unit="%" info={{ term: "Form %", text: "Selisih kebugaran dan kelelahan. Minus berarti tubuhmu masih menyerap latihan." }} />
           <DataField label="Detak istirahat" value="54" unit="bpm" />
-          <DataField label="Tidur" value={null} emptyText="Data tidur belum masuk" />
+          <DataField label="Tidur" value={null} />
         </div>
       </Example>
 

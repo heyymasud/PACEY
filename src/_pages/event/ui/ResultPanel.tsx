@@ -12,11 +12,13 @@ export function ResultPanel({ result, estimateMin, isMain }: { result: EventResu
   if (!result) return <Panel title={t("Belum ada ride di tanggal itu")}><p className="max-w-prose text-base">{t("Hasilnya muncul di sini setelah ride-mu masuk dari intervals.icu.")}</p></Panel>;
   const { title, compare, pacing } = describeResult(t, result, estimateMin);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="type-value wrap-anywhere">{title}</h2>
-      <p className="max-w-prose text-base">{compare} {pacing}</p>
-      {isMain && <p className="max-w-prose text-base">{t("Minggu setelah event adalah minggu pemulihan: ride-nya ringan supaya badanmu pulih.")}</p>}
+    <>
+      <Panel title={t("Hasilnya")}>
+      <p className="type-value wrap-anywhere">{title}</p>
+      <p className="mt-1 max-w-prose text-base">{compare} {pacing}</p>
+      {isMain && <p className="mt-3 max-w-prose text-base">{t("Minggu setelah event adalah minggu pemulihan: ride-nya ringan supaya badanmu pulih.")}</p>}
+      </Panel>
       <ButtonLink href={insightPath(result.rideId)} variant="utama">{t("Lihat ulasan ride")}</ButtonLink>
-    </section>
+    </>
   );
 }

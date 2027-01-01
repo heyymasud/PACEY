@@ -22,7 +22,7 @@ Task: S4-04 (FR-FUE-05, FR-FUE-08). Mode: **Operate**. Visual: DESIGN.md, tanpa 
 3. **Daftar item**: baris centang selebar layar: nama, porsi, gram karbo ("Pisang ambon · 1 buah sedang · 12 g karbo"). Tiga kelompok berjudul: **Minuman**, **Gel & bar**, **Makanan** (keputusan pemilik 2026-12-23); yang dicentang di atas dalam kelompoknya. Kelompok bisa dibuka/tutup dan awalnya tertutup; judulnya menyebut isi stoknya ("1 dari 5 dicentang: Pocari Sweat 500 ml") atau jumlah itemnya. Mencari membuka semua kelompok yang cocok ("3 cocok") dan menyembunyikan yang lain; menghapus pencarian mengembalikan keadaan buka/tutup semula. Satu tap langsung tersimpan, tanpa tombol Simpan; toast "Tersimpan." tampil 2,5 detik di atas bilah navigasi.
 4. **Tambah item sendiri** (terbuka di tempat): nama, porsi, gram karbo per porsi dari label, dan kelompoknya (Minuman, Gel & bar, atau Makanan; wajib dipilih, tanpa pilihan bawaan). Tombol **Tambah ke stok** (oranye).
    - Bila pengguna punya alergi, vegetarian, atau pantangan: kotak centang "Sesuai alergi dan pantanganku: {vegetarian, kacang}". Tidak dicentang → item tersimpan tetapi tidak pernah masuk rencana, dan ini ditulis di barisnya.
-5. Kaki: sumber angka (TKPI Kemenkes, label produk).
+5. Sumber angka (TKPI Kemenkes, label produk), tepat di bawah daftar makanan (sejak 2027-01-01).
 
 Item yang bertentangan dengan pantangan, belum terbukti sesuai, atau disembunyikan pengguna masuk kelompok **Disembunyikan** di bawah, dengan alasannya ("Belum terbukti halal", "Mengandung susu", "Kamu sembunyikan"). Disetujui pemilik 2026-12-23:
 - Ikon mata di tiap baris menyembunyikan item dan mengeluarkannya dari stok.

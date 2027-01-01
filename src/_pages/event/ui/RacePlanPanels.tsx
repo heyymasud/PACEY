@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { FuelTimeline, formatPortions } from "@/entities/fuel-item";
 import { effortParts, formatHrRange, ZONE_NAMES } from "@/entities/training-day";
-import { WeatherPanel, WeatherVerdict } from "@/entities/weather";
+import { WeatherLine, WeatherVerdict } from "@/entities/weather";
 import { ROUTES } from "@/shared/config";
 import { useT } from "@/shared/i18n";
 import { ButtonLink, ChoiceField, Columns, Panel } from "@/shared/ui";
@@ -61,7 +61,7 @@ export function RacePlanPanels({ plan: { pacing, hrEstimated, fueling, carbLoad,
       </>}
       end={<>
         {(carbLoad || medical) && <Panel title={t("Sehari sebelumnya")}><p className="max-w-prose text-base">{carbLoad ? describeCarbLoad(t, carbLoad) : t("Kamu mencatat kondisi medis di skrining, jadi PACEY tidak memberi angka makan dan minum. Tanyakan kebutuhanmu ke dokter atau ahli gizi.")}</p></Panel>}
-        <WeatherPanel weather={weather} />
+        <WeatherLine weather={weather} />
         <GearPanel fueling={fueling} />
         {children}
       </>}

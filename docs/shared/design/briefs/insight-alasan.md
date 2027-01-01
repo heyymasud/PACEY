@@ -20,7 +20,7 @@ Rancangan: [ulasan-sepuluh.html](../mockups/ulasan-sepuluh.html), sepuluh ulasan
 1. **Hasil dan alasannya.** Satu baris per syarat; batasnya ditulis hanya bila belum tercapai. Catatan keselamatan tetap di sini, tanpa perlu dibuka.
 2. **Rasanya bagaimana?** Setelah diisi menjadi satu baris: "Rasanya: Berat · Ubah".
 3. **Kata coach**, dengan keterangan "Disusun otomatis dari data ride-mu". Tiga bagian. "Tanya coach" menjadi tombol biasa supaya tidak mengalahkan sarannya.
-4. **Detak jantung**, 5. **Angka ride**, 6. **Waktu di tiap zona** beserta rasanya di badan, 7. **Sesi berikutnya**, dengan perubahan program bila ada.
+4. **Angka ride**: jarak, waktu, kecepatan, lalu beban dengan artinya di sampingnya. 5. **Detak jantung**, satu kartu: grafik dan keterbatasannya, detak rata-rata dan tertinggi, 6. **Waktu di tiap zona** beserta rasanya di badan (susunan 4–6 disetujui pemilik 2027-01-01; zona menjelaskan warna grafiknya, jadi sekartu). 7. **Sesi berikutnya**, dengan perubahan program bila ada.
 8. **Detail**, tertutup dan boleh panjang (permintaan pemilik 2026-12-29):
    - Kenapa hasilnya begini: batas tiap syarat dan selisihnya
    - Jalannya ride-mu: empat bagian ride, detak rata-rata, dan menit di atas zona santai
@@ -47,7 +47,7 @@ Berbeda dari audit atas permintaan pemilik: angka ride dan zona tetap di luar De
 - Panas boleh dikaitkan dengan detak; tanjakan ditulis sebagai fakta rute dan "bisa".
 
 ## Sepeda dan pertanyaan sekali tap
-- Satu baris sepeda di bawah Waktu di tiap zona: terpilih otomatis, diketuk untuk mengganti. Belum punya sepeda: tautan ke Pengaturan.
+- Satu baris sepeda di bawah kartu Detak jantung: terpilih otomatis, diketuk untuk mengganti. Belum punya sepeda: tautan ke Pengaturan.
 - "Yang bikin berat apa?" muncul di bawah rasa ride hanya bila terasa berat di sesi santai atau ride bebas; boleh dilewati. Setelah dijawab: "Rasanya: Berat · Tanjakan".
 
 ## Tanda di grafik

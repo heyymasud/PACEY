@@ -10,6 +10,7 @@ status: disetujui pemilik 2026-12-22 (susunan sesi dulu; program pertama disusun
 > 2026-12-24 (perombakan UI/UX tahap 3, mockup Grafit disetujui pemilik): § 2 diganti susunan baru di bawah ini. Istilah lama dibaca lewat tabel di DESIGN.md.
 > 2026-12-24 (audit independen, temuan 1, 4, 5; perbaikannya diminta pemilik): tombol utama harus terlihat tanpa menggulir. Cuaca aman pindah ke bawah tombol, larangan dan usulannya menjadi satu kartu, dan saran cuaca hilang setelah sesi mestinya selesai.
 > 2026-12-24 (memendekkan layar, disetujui pemilik): butir 3–8 di bawah ini diganti [brief ringkas](hari-ini-ringkas.md).
+> 2027-01-01 (disetujui pemilik): kondisi tubuh menjadi satu kartu tepat di bawah tombol "Badanmu hari ini?", tiga baris label dan nilai, catatan "Tanda lelah belum bisa dicek" di kakinya. Cuaca menjadi satu kartu, sumbernya di kaki kartu; bila kelurahan kosong atau prakiraan tidak ada, kalimatnya tampil di kartu yang sama.
 
 ## Susunan sejak 2026-12-24 (atas → bawah)
 1. **Judul** dan tanggal, lalu peringatan atau usulan bila ada (paling banyak dua peringatan; aturannya tetap).

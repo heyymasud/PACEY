@@ -2,7 +2,7 @@
 
 import { ChartSpline } from "lucide-react";
 import { formatShortDate, type TrendPoint } from "@/entities/training-day";
-import { Disclosure, EmptyState, InfoTip, Panel } from "@/shared/ui";
+import { Disclosure, EmptyState, InfoTip, Panel, VALUE_CLASS, UNIT_CLASS } from "@/shared/ui";
 import { CHART, type TrendValue, trendLine } from "../lib/trend-line";
 import { useT } from "@/shared/i18n";
 
@@ -34,7 +34,7 @@ function Trend({ label, term, text, unit = "", meanings, points }: TrendProps) {
   return (
     <>
       <InfoTip label={label} term={term} heading="h3">{text}</InfoTip>
-      <p className="mt-1 type-value">{to}{unit} <span className="text-base text-muted">{direction === "tetap" ? t("tetap") : direction === "naik" ? t("naik dari {from}", { from: `${from}${unit}` }) : t("turun dari {from}", { from: `${from}${unit}` })}</span></p>
+      <p className={`mt-0.5 ${VALUE_CLASS}`}>{to}{unit} <span className={UNIT_CLASS}>{direction === "tetap" ? t("tetap") : direction === "naik" ? t("naik dari {from}", { from: `${from}${unit}` }) : t("turun dari {from}", { from: `${from}${unit}` })}</span></p>
       <p className="mt-1 text-base">{meanings[direction]}</p>
       <Chart points={points} />
       <div className="mt-2 flex justify-between text-sm text-muted"><span>{formatShortDate(t, first.date)}</span><span>{formatShortDate(t, last.date)}</span></div>

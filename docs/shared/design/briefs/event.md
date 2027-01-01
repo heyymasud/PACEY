@@ -44,7 +44,7 @@ Isinya berubah menurut waktu; bagian teratas selalu yang paling dibutuhkan saat 
 1. **Seberapa cepat**: tiga bagian rute dengan km, zona, dan rentang detak. Bagian awal selalu paling pelan. Mode "finish dengan aman": semuanya Zona 2.
 2. **Makan dan minum di jalan**: garis waktu per km yang sama dengan kartu Sebelum ride, water station ikut di garis yang sama.
 3. **Sehari sebelumnya** dan **Pagi hari H**: carb loading menurut level, lalu makan pagi. Kondisi medis: tanpa angka, rujukan ke dokter.
-4. **Cuaca**: prakiraan BMKG untuk jam mulai biasa; di luar jangkauan: "Prakiraan belum tersedia".
+4. **Cuaca** (susunannya sama dengan Hari ini): prakiraan BMKG untuk jam mulai biasa; di luar jangkauan: "Prakiraan belum tersedia".
 5. **Barang bawaan**: daftar centang; centangnya hanya di layar itu, tidak disimpan.
 Peringatan tubuh hari itu (kuning, oranye, merah) selalu di atas semuanya. Program terkunci: rencana tidak ditampilkan, hanya alasannya.
 

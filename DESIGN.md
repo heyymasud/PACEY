@@ -137,8 +137,8 @@ Satu peran = satu ukuran. Ukuran langsung (`text-[…]`) tidak dipakai di kompon
 | Judul pembuka (Persetujuan, onboarding) | `type-display` | 36, 800 |
 | Hal utama layar: nama sesi, hitung mundur event | `type-hero` | 32, 800 |
 | Judul layar di kepala | `type-title` (`TITLE_CLASS`) | 26, 800 |
-| Angka utama kartu | `type-value` | 26, 700 |
-| Angka berkelompok (`DataField`) | `text-2xl` | 24, 700 |
+| Kalimat hasil di kartu (hasil event, naik tier) | `type-value` | 26, 700 |
+| Angka di dalam kartu (`DataField`, `VALUE_CLASS`) | `text-2xl` | 24, 700 |
 | Judul bagian, di luar kartunya | `type-heading` | 20, 700 |
 | Nama baris, isian, tombol utama | `text-lg` | 17, 600–700 |
 | Isi | `text-base` | 16, 400–600 |
@@ -153,7 +153,7 @@ Satu peran = satu ukuran. Ukuran langsung (`text-[…]`) tidak dipakai di kompon
 
 ## Layout
 
-**The Satu Hal Utama Rule.** Tiap layar punya satu jawaban yang paling besar (`hero`), sisanya lebih tenang. Isi yang sudah punya judul dan garis tidak perlu kartu. Aturan lengkap: [komposisi-premium](docs/shared/design/briefs/komposisi-premium.md).
+**The Satu Hal Utama Rule.** Tiap layar punya satu jawaban yang paling besar (`hero`), sisanya lebih tenang. Angka yang membawa catatan, sumber, atau penjelasan masuk kartu topiknya; yang berdiri sendiri (strip minggu, tombol pilihan) tetap tanpa kartu. Satu topik = satu kartu, bukan satu kartu per angka. Aturan lengkap: [komposisi-premium](docs/shared/design/briefs/komposisi-premium.md).
 
 **Kepala layar** (`PageHeader`) sama di semua layar: kiri foto profil (empat tab) atau tombol kembali (layar dalam), lalu judul, lalu paling banyak dua tombol ikon di kanan. Lonceng notifikasi selalu di kanan atas tab, kecuali Coach yang memberi tempatnya ke tombol Darurat.
 
@@ -194,7 +194,9 @@ Kartu 28px (`rounded-card`), isian dan pilihan 22px (`rounded-control`), bilah m
 - **SelectField / DateField (`PickerField`):** kotak isian yang membuka lembar: daftar dengan tanda centang, atau kalender sebulan. `<select>` dan `<input type="date">` bawaan browser tidak dipakai karena tampilannya berbeda di tiap perangkat.
 - **TextField:** label selalu terlihat; fokus = outline tinta 3px mengelilingi isian; galat terhubung `aria-describedby`.
 - **StatusBanner:** lingkaran ikon + judul, penjelasan, aksi. Nada: info, perhatian, terkunci, istirahat, bahaya, galat.
-- **DataField:** berkelompok di dalam satu `well`; data kosong berupa kalimat, bukan 0.
+- **Panel / PanelPart / PanelLink:** judul di luar, isi dalam satu `surface`. `PanelPart` membagi kartu dengan garis selebar kartu: catatan, sumber, atau angka lain dari topik yang sama. `PanelLink` = baris penuh berpanah ke layar lain; emas hanya untuk tautan utama layarnya ("Lihat ulasan coach").
+- **Garis di dalam kartu:** selebar kartu = bagian berbeda; menjorok dari teksnya (`ICON_LINE_CLASS`, `TEXT_LINE_CLASS`) = baris sejenis.
+- **DataField:** berkelompok di dalam kartunya; data kosong berupa kalimat, bukan 0. `isRow` = label di kiri, nilai di kanan, untuk nilai yang bisa berupa kalimat (kondisi tubuh).
 - **Badge:** ikon + teks. **InfoTip:** nama awam + "?" yang membuka lembar berisi istilah teknis dan penjelasannya.
 - **HrChart:** detak per menit sebagai garis tinta di atas bidang berwarna zona yang memudar ke bawah; hanya SVG. Versi rinci punya garis batas zona target dan menit. Menit per zona selalu tertulis di layar yang sama atau di tautannya.
 - **SessionBars:** sesi dalam gambar kecil di baris usulan; lebar = menit, batang tinggi = blok inti. Nama dan durasinya selalu tertulis di dekatnya.

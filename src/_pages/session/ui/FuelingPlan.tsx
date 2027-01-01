@@ -2,7 +2,7 @@
 
 import { formatGrams, FuelTimeline, type SessionFueling } from "@/entities/fuel-item";
 import { sessionStockPath } from "@/shared/config";
-import { ButtonLink, Panel } from "@/shared/ui";
+import { ButtonLink, Panel, VALUE_CLASS, UNIT_CLASS } from "@/shared/ui";
 import { CARRY_HEADING_ID, CarryRow } from "./CarryRow";
 import { useT } from "@/shared/i18n";
 
@@ -12,7 +12,7 @@ function CarbTarget({ gPerHour, isMaximum, totalG, plannedG, stops, trained }: C
   const t = useT();
   return (
     <>
-      <p className="type-value">{t("{nilai}{gPerHour} g", { nilai: isMaximum ? `${t("Maks")} ` : "±", gPerHour })}{" "}<span className="text-base text-muted">{t("karbo per jam")}</span></p>
+      <p className={VALUE_CLASS}>{t("{nilai}{gPerHour} g", { nilai: isMaximum ? `${t("Maks")} ` : "±", gPerHour })}{" "}<span className={UNIT_CLASS}>{t("karbo per jam")}</span></p>
       <p className="text-base text-muted">{stops.length > 0 ? t("Rencana ini berisi sekitar {grams} karbo.", { grams: formatGrams(t, plannedG) }) : t("Total sekitar {grams} karbo.", { grams: formatGrams(t, totalG) })}</p>
       {trained === "berlaku" && <p className="mt-2 max-w-prose text-base"><strong>{t("Level Terlatih.")}</strong>{" "}{t("Ini batas atas, bukan target. Kurangi kalau perutmu tidak nyaman.")}</p>}
       {trained === "tanpa_fruktosa" && <p className="mt-2 max-w-prose text-base">{t("Level Terlatih, tetapi batasnya tetap 60 g per jam: makanan yang kamu pilih belum jelas mengandung fruktosa. Tambahkan pisang, gula aren, atau madu.")}</p>}
@@ -28,7 +28,7 @@ function CarryPanel({ carbs: { carry, usesDefaults }, sessionId, onSwapped }: { 
       <div className="surface px-5 py-4">
       {carry.length === 0 && <p className="max-w-prose text-base">{t("Belum ada item yang cocok dengan alergi atau pantanganmu. Tambahkan makananmu sendiri di stok fueling.")}</p>}
       {carry.length > 0 && usesDefaults && <p className="mb-2 text-base">{t("Ini contoh dari daftar bawaan. Isi stokmu supaya sesuai dengan yang ada di rumah.")}</p>}
-      {carry.length > 0 && <ul className="-mx-5 -mt-2 divide-y divide-rule border-b border-rule">{carry.map((item) => <CarryRow key={item.itemId} item={item} onSwapped={onSwapped} />)}</ul>}
+      {carry.length > 0 && <ul className="-mx-5 -mt-2 border-b border-rule">{carry.map((item) => <CarryRow key={item.itemId} item={item} onSwapped={onSwapped} />)}</ul>}
       <div className="mt-3 mb-1"><ButtonLink href={sessionStockPath(sessionId)}>{t("Atur stok fueling")}</ButtonLink></div>
       </div>
     </section>

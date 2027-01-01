@@ -2,7 +2,7 @@
 
 import { ArrowRight, Info } from "lucide-react";
 import { type T, useT } from "@/shared/i18n";
-import { Badge, InfoTip } from "@/shared/ui";
+import { Badge, InfoTip, VALUE_CLASS, UNIT_CLASS } from "@/shared/ui";
 import type { Proof, ProofKind, ProofSet } from "../model/types";
 
 const NAMES: Record<ProofKind, string> = { kebugaran: "Kebugaran", hr_istirahat: "Detak istirahat", berat: "Berat badan", kecepatan: "Kecepatan di detak yang sama" };
@@ -28,8 +28,8 @@ function ProofItem({ proof: { kind, from, to, trend, bpm } }: { proof: Proof }) 
   return (
     <li className="border-rule py-3 not-first:border-t first:pt-0">
       <InfoTip heading="h3" label={t(NAMES[kind])} term={t(INFO[kind].term)}>{t(INFO[kind].text)}</InfoTip>
-      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-2xl font-bold tracking-tight">
-        {number(from)}<ArrowRight aria-hidden size={22} className="shrink-0" /><span className="sr-only">{t("menjadi")}</span><span>{number(to)}{unit && <span className="text-sm font-semibold tracking-normal text-muted">{" "}{t(unit)}</span>}</span>
+      <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 ${VALUE_CLASS}`}>
+        {number(from)}<ArrowRight aria-hidden size={22} className="shrink-0" /><span className="sr-only">{t("menjadi")}</span><span>{number(to)}{unit && <span className={UNIT_CLASS}>{" "}{t(unit)}</span>}</span>
         {kind === "kecepatan" && <span className="tracking-normal"><Badge icon={Info}>{t("Perkiraan")}</Badge></span>}
       </p>
       <p className="mt-1 max-w-prose text-base">{t(MEANINGS[kind][trend])}{bpm !== null && ` ${t("Dibandingkan di sekitar {bpm} bpm.", { bpm })}`}</p>

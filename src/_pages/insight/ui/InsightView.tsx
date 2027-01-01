@@ -16,7 +16,6 @@ import { RideBike } from "./RideBike";
 import { RideDetails } from "./RideDetails";
 import { RideFeel } from "./RideFeel";
 import { RideNumbers } from "./RideNumbers";
-import { ZoneBars } from "./ZoneBars";
 import { useT } from "@/shared/i18n";
 
 function Skeleton() {
@@ -30,7 +29,7 @@ function Skeleton() {
 
 function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (updated: Insight) => void }) {
   const t = useT();
-  const { ride, assessment } = insight;
+  const { ride } = insight;
   return (
     <>
       <InsightResult insight={insight} />
@@ -40,9 +39,8 @@ function InsightContent({ insight, onSaved }: { insight: Insight; onSaved: (upda
           <CoachPanel insight={insight} />
         </>}
         end={<>
-          <HeartPanel insight={insight} />
           <RideNumbers ride={ride} />
-          {ride.zones && <ZoneBars zones={ride.zones} target={assessment?.zoneTarget ?? null} />}
+          <HeartPanel insight={insight} />
           <RideBike insight={insight} onSaved={onSaved} />
           <ProgramImpact programChange={insight.programChange} nextSession={insight.nextSession} />
         </>}

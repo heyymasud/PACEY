@@ -44,7 +44,7 @@ function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: S
     await onChanged();
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <TextField label={t("Cari")} type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
       {freeText.length > 0 && <StatusBanner tone="perhatian" title={t("Cek sendiri bahannya")}>{t("Kami tidak bisa memastikan: {freeText}. Sembunyikan yang tidak cocok untukmu.", { freeText: freeText.join(", ") })}</StatusBanner>}
       {stock.length === 0 && <p className="text-base text-muted">{t("Belum ada yang dicentang. Rencana memakai contoh dari daftar.")}</p>}
@@ -60,6 +60,7 @@ function StockList({ data: { items, freeText }, opened, onOpened, onChanged }: S
       </div>
       <p role="status" className="sr-only">{searching && t("{nilai} item cocok", { nilai: matches || t("Tidak ada") })}</p>
       {matches === 0 && <p className="text-base text-muted">{t("Tidak ada “{keyword}”. Tambahkan sendiri dari labelnya di bawah.", { keyword })}</p>}
+      <p className="text-sm text-muted">{t("Sumber angka:")}{" "}<a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={INLINE_LINK_CLASS}>{t("TKPI Kementerian Kesehatan")}</a>{" "}{t("dan label produk.")}</p>
     </div>
   );
 }
@@ -73,7 +74,7 @@ export function StockView() {
   if (error) return <LoadError message={error.message} onRetry={retry} />;
   if (!data) return <ListSkeleton rows={5} />;
   return (
-    <div data-wide className="flex flex-col gap-6">
+    <div data-wide className="flex flex-col gap-8">
       {data.medical && <StatusBanner tone="perhatian" title={t("Rencana karbo dimatikan")}>{t("Kamu mencatat kondisi medis di skrining. Ikuti saran dokter atau ahli gizi untuk makan saat ride.")}</StatusBanner>}
       <Columns
         // Item baru = daftar baru: urutan dan centang dibaca ulang dari server.
@@ -81,7 +82,6 @@ export function StockView() {
         end={<>
           <AddItem needs={data.needs} onAdded={() => reload().catch(retry)} />
           {data.level === "terlatih" && !data.medical && <LevelRow onReset={() => reload().catch(retry)} />}
-          <p className="text-sm text-muted">{t("Sumber angka:")}{" "}<a href={EXTERNAL_URLS.tkpi} target="_blank" rel="noreferrer" className={INLINE_LINK_CLASS}>{t("TKPI Kementerian Kesehatan")}</a>{" "}{t("dan label produk.")}</p>
         </>}
       />
     </div>

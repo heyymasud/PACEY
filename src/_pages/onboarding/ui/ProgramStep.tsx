@@ -54,7 +54,7 @@ export function ProgramStep({ schedule, clearance, onNext }: ProgramStepProps) {
             <SessionEffort session={first} hrEstimated={today.hrEstimated} hasFeel />
           </section>
         )}
-        <Panel title={t("Kenapa programmu begini")}><WeekPlan week={today.week} today={today.date} /></Panel>
+        <WeekPlan title={t("Kenapa programmu begini")} week={today.week} today={today.date} />
         <section className="surface flex flex-wrap items-center gap-4 px-5 py-4">
           <Avatar tier={today.progress.tier} gender={today.progress.gender} className="size-20" />
           <p className="min-w-[min(100%,10rem)] flex-1 text-base">{t("Mulai dari sini. Avatarmu naik tier seiring kamu konsisten.")}</p>

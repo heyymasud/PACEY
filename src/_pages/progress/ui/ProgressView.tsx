@@ -1,14 +1,12 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { useEffect } from "react";
 import { Avatar, fetchProgress, type Progress, ProofList, saveProgressChoice, TIER_NAMES, TierStatus } from "@/entities/progress";
 import { monthReportPath, ROUTES } from "@/shared/config";
 import { useT } from "@/shared/i18n";
 import { useLoad } from "@/shared/lib";
 import { AppHeader } from "@/widgets/app-shell";
-import { ButtonLink, Columns, LINK_CLASS, LoadError, Panel, StatusBanner } from "@/shared/ui";
+import { ButtonLink, Columns, LoadError, Panel, PanelLink, StatusBanner } from "@/shared/ui";
 import { BadgeList } from "./BadgeList";
 import { MissionList } from "./MissionList";
 import { RecentPanels } from "./RecentPanels";
@@ -43,7 +41,7 @@ function ProofPanel({ proof, lastMonth }: Pick<Progress, "proof" | "lastMonth">)
   return (
     <Panel title={t("Yang berubah 4 minggu ini")}>
       <ProofList proof={proof} />
-      {lastMonth && <Link href={monthReportPath(lastMonth)} className={`group mt-2 gap-1 text-base font-semibold ${LINK_CLASS}`}>{t("Lihat rapor bulan lalu")}<ChevronRight aria-hidden size={20} /></Link>}
+      {lastMonth && <PanelLink href={monthReportPath(lastMonth)}>{t("Lihat rapor bulan lalu")}</PanelLink>}
     </Panel>
   );
 }

@@ -13,7 +13,7 @@ import { useT } from "@/shared/i18n";
 function Skeleton() {
   const t = useT();
   return (
-    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-4">
+    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-8">
       <div className="h-28 surface" />
       <div className="h-48 surface" />
     </div>
@@ -25,10 +25,10 @@ function ReportContent({ days, content: { plannedSessions, plannedMin, rides, mi
   const done = days.filter(({ status }) => status === "selesai").length;
   return (
     <>
-      <div>
+      <section className="hero p-5 wrap-anywhere">
         <p className="type-hero">{t("{rides} ride", { rides })}</p>
-        <p className="mt-2 text-base">{t("{minutes} menit gowes saat laporan ini dibuat.", { minutes })}{plannedSessions > 0 && ` ${t("Rencananya {plannedSessions} sesi, {plannedMin} menit.", { plannedSessions, plannedMin })}`}</p>
-      </div>
+        <p className="mt-2 text-base text-muted">{t("{minutes} menit gowes saat laporan ini dibuat.", { minutes })}{plannedSessions > 0 && ` ${t("Rencananya {plannedSessions} sesi, {plannedMin} menit.", { plannedSessions, plannedMin })}`}</p>
+      </section>
       {days.length > 0 && <WeekStrip sessions={days} summary={t("{done} sesi selesai minggu itu", { done })} />}
       <Panel title={t("Ulasan coach")}><p className="max-w-prose text-base">{review}</p></Panel>
       {overrides > 0 && <StatusBanner tone="perhatian" title={t("Peringatan lelah")}>{t("Kamu mengabaikannya {overrides} kali. Beri badanmu waktu pulih minggu ini.", { overrides })}</StatusBanner>}

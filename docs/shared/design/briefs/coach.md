@@ -62,6 +62,8 @@ Menu Coach muncul lagi, di antara Hari ini dan Notifikasi.
 - Pesan sistem (bendera merah, penolakan aturan) tidak dinilai.
 
 ## 6. Ringkasan (`/ringkasan`, dibuka dari Pengaturan)
+> 2027-01-01 (disetujui pemilik): ketiganya dalam satu kartu berjudul "Sejak {tanggal}", nilai 24 px.
+
 > 2026-12-24: urutannya Kebugaran, sesi yang diikuti (dengan batang), lalu satu kartu kecil "Penilaianmu untuk coach" (membantu dan tidak aman). Angka target produk (70%, 80%, 0) tidak ditampilkan lagi; tetap berlaku di PRD.
 
 Sejak program pertama: sesi yang dijalankan sesuai atau sebagian (target 70%), jawaban yang membantu (target 80%), Kebugaran awal → sekarang, kenaikan tercepat per minggu beserta batasnya, jumlah penilaian "tidak aman" (target 0). Tiap angka menyebut dasarnya ("dari 12 sesi"). Data belum ada = kalimat, bukan 0.

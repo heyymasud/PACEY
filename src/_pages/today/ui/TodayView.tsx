@@ -57,6 +57,7 @@ export function TodayView() {
   /** Larangan yang punya usulan tampil sebagai satu kartu, bukan dua. */
   const warning = cardWarning(t, weatherCard, today.weather, today.date);
   const checkin = <Checkin saved={today.body} onSaved={reload} onRedFlag={locked === "bendera_merah" ? null : reportRedFlag} />;
+  const body = <BodyPanel body={today.body} uncheckedSignals={today.uncheckedSignals} />;
   /** Tanpa sesi, kolom kirinya kosong di desktop: check-in mengisinya. */
   const isPaused = !locked && !session && today.pause !== null;
   const isLockPending = hasReported && today.locked !== "bendera_merah";
@@ -88,8 +89,7 @@ export function TodayView() {
               {isPaused && checkin}
             </>}
             end={<>
-              {!isPaused && checkin}
-              <BodyPanel body={today.body} uncheckedSignals={today.uncheckedSignals} />
+              {isPaused ? body : <div className="flex flex-col gap-3">{checkin}{body}</div>}
             </>}
           />
           <Columns

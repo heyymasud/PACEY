@@ -6,7 +6,7 @@ import { AssessmentBadge } from "@/entities/assessment";
 import { formatShortDate, HrChart, type Ride, SESSION_LABELS } from "@/entities/training-day";
 import { insightPath } from "@/shared/config";
 import { formatTime } from "@/shared/lib";
-import { DataField, Disclosure, EmptyState, Panel } from "@/shared/ui";
+import { DataField, Disclosure, EmptyState, Panel, PanelLink, TEXT_LINE_CLASS } from "@/shared/ui";
 import { type T, useT } from "@/shared/i18n";
 
 const formatKm = (t: T, km: number) => km.toLocaleString(t.locale);
@@ -27,7 +27,7 @@ function LatestRide({ ride }: { ride: Ride }) {
         <DataField label={t("Waktu")} value={ride.minutes} unit={t("menit")} />
         <DataField label={t("Kecepatan")} value={ride.kmh === null ? null : formatKm(t, ride.kmh)} unit={t("km/jam")} />
       </div>
-      <Link href={insightPath(ride.id)} className="group mt-3 flex min-h-11 items-center justify-between gap-3 text-lg font-bold text-mark hover:underline">{t("Lihat ulasan coach")}<ChevronRight aria-hidden size={22} className="shrink-0" /></Link>
+      <PanelLink href={insightPath(ride.id)} isAccent>{t("Lihat ulasan coach")}</PanelLink>
     </>
   );
 }
@@ -42,7 +42,7 @@ export function RideList({ rides }: { rides: Ride[] }) {
       {older.length > 0 && (
         <Disclosure label={t("{length} ride sebelumnya", { length: older.length })}><ul className="-mx-5 -mb-4 border-t border-rule">
           {older.map((ride) => (
-            <li key={ride.id} className="border-rule not-first:border-t">
+            <li key={ride.id} className={TEXT_LINE_CLASS}>
               <Link href={insightPath(ride.id)} className="group flex min-h-14 items-center gap-3 rounded-control px-5 py-2.5 focus-visible:-outline-offset-4">
                 <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <span>

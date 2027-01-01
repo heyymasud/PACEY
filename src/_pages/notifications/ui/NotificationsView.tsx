@@ -8,7 +8,7 @@ import { clockOf, dayLabel, formatShortDate, localDay } from "@/entities/trainin
 import { PushToggle } from "@/features/push-subscribe";
 import { ROUTES } from "@/shared/config";
 import { useLoad } from "@/shared/lib";
-import { EmptyState, ListSkeleton, LoadError, Panel } from "@/shared/ui";
+import { EmptyState, ListGroup, ListSkeleton, LoadError, Panel } from "@/shared/ui";
 import { KIND_ICONS } from "../config/kind-icons";
 import { useT } from "@/shared/i18n";
 
@@ -29,11 +29,7 @@ function Item({ item: { kind, title, body, url, createdAt, isNew }, hasDate }: {
     </span>
     </>
   );
-  return (
-    <li className="border-rule not-first:border-t">
-      {url && url !== ROUTES.notifications ? <Link href={url} className={`group transition-colors hover:bg-ink/5 focus-visible:-outline-offset-4 active:bg-ink/10 ${ROW}`}>{text}<ChevronRight aria-hidden size={20} className="shrink-0 text-muted" /></Link> : <div className={ROW}>{text}</div>}
-    </li>
-  );
+  return url && url !== ROUTES.notifications ? <Link href={url} className={`group transition-colors hover:bg-ink/5 focus-visible:-outline-offset-4 active:bg-ink/10 ${ROW}`}>{text}<ChevronRight aria-hidden size={20} className="shrink-0 text-muted" /></Link> : <div className={ROW}>{text}</div>;
 }
 
 function List() {
@@ -52,10 +48,7 @@ function List() {
     groups.set(title, [...(groups.get(title) ?? []), item]);
   }
   return [...groups].map(([title, items]) => (
-    <section key={title} aria-label={title}>
-      <h2 className="mb-3 type-heading">{title}</h2>
-      <ul className="surface overflow-hidden">{items.map((item) => <Item key={item.id} item={item} hasDate={title === t(OLDER)} />)}</ul>
-    </section>
+    <ListGroup key={title} title={title}>{items.map((item) => <Item key={item.id} item={item} hasDate={title === t(OLDER)} />)}</ListGroup>
   ));
 }
 

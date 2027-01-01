@@ -13,8 +13,8 @@ export async function AdminPage() {
       <PageHeader back={ROUTES.settings} title={t("Admin")} />
       <div data-wide>
         <Columns
-          start={<><InviteFriend /><p className="text-base text-muted">{t("Data latihan, kesehatan, dan obrolan mereka tidak bisa dilihat dari sini.")}</p></>}
-          end={<UserList />}
+          start={<InviteFriend />}
+          end={<div className="flex flex-col gap-3"><UserList /><p className="text-sm text-muted">{t("Data latihan, kesehatan, dan obrolan mereka tidak bisa dilihat dari sini.")}</p></div>}
         />
       </div>
     </>

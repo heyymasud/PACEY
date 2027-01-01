@@ -15,11 +15,26 @@ Menggantikan bagian tata letak di brief lain bila bertentangan. Makna teks kesel
 
 1. **Satu hal utama per layar.** Tampil pertama, paling besar, satu tombol utama. Sisanya lebih kecil atau satu ketukan lebih dalam.
 2. **Kepala layar tetap.** Kiri: foto profil (empat tab) atau tombol kembali (layar dalam). Tengah: judul. Kanan: aksi. Jarak dan ukurannya sama di semua layar.
-3. **Judul bagian di luar kartu**, sejajar tepi kiri layar. Kartu hanya untuk isi yang memang satu benda.
+3. **Judul bagian di luar kartu**, sejajar tepi kiri layar. Kartu hanya untuk isi yang memang satu benda. Sejak 2027-01-01 (disetujui pemilik): angka yang membawa catatan, sumber, atau penjelasan masuk kartu topiknya, dan yang setopik digabung dalam satu kartu. Strip minggu dan tombol pilihan tetap tanpa kartu.
 4. **Jarak:** 8 di dalam kelompok, 12 judul ke isi, 32 antar bagian.
 5. **Permukaan datar:** satu garis tipis, tanpa bayangan ganda. Bayangan hanya untuk yang melayang (lembar, toast) dan tombol utama.
 6. **Baris pengaturan:** ikon, nama, nilai di kanan, panah.
 7. **Tidak ada pemilih bawaan browser** untuk pilihan dan tanggal: pakai lembar sendiri.
+
+### Satu aturan kartu (disetujui pemilik 2027-01-01, berlaku di semua layar)
+
+- Satu topik = satu kartu, termasuk daftar hari di Program dan tiga ukuran di Ringkasan.
+- Tanpa kartu hanya: strip tujuh tanggal, dial sesi dan kalimatnya, tombol pilihan, isian formulir, tombol utama, dan kalimat pengantar.
+- Angka atau kalimat terpenting layar memakai `hero`, juga di laporan minggu dan rapor bulan.
+- Angka di dalam kartu: label di atas (di kiri bila berupa baris), nilai 24 px, satuan 14 px. Data kosong: "Belum ada data".
+- Catatan dan sumber menempel di kartu topiknya, atau tepat di bawah kartu terakhirnya bila topiknya beberapa kartu.
+- Garis selebar kartu memisahkan bagian berbeda; garis menjorok memisahkan baris sejenis.
+- Menuju layar lain dari dalam kartu = baris penuh berpanah. Garis bawah hanya untuk tautan di dalam kalimat dan sumber.
+- Cuaca memakai satu susunan di Hari ini, Sesi, dan Event.
+- Kerangka memuat mengikuti bentuk isinya.
+- Pengecualian: "Kata coach", kartu peringatan dan usulan, EmptyState, dan lipatan menyimpan judul di dalam kartunya.
+
+Dasar dan temuannya: [audit konsistensi kartu](../audits/konsistensi-kartu.md).
 
 ## 3. Isi tiap tab
 

@@ -13,7 +13,7 @@ const formatMonth = (t: T, month: string) => new Intl.DateTimeFormat(t.locale, {
 
 function Skeleton() {
   const t = useT();
-  return <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-4"><div className="h-28 surface" /><div className="h-64 surface" /></div>;
+  return <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-8"><div className="h-28 surface" /><div className="h-64 surface" /></div>;
 }
 
 function ReportContent({ report: { rides, km, minutes, longestKm, weeks, xp, badges, badgeRules, proof } }: { report: MonthReport }) {
@@ -21,10 +21,10 @@ function ReportContent({ report: { rides, km, minutes, longestKm, weeks, xp, bad
   const number = (value: number) => value.toLocaleString(t.locale);
   return (
     <>
-      <div>
+      <section className="hero p-5 wrap-anywhere">
         <p className="type-hero">{t("{rides} ride", { rides })}</p>
-        <p className="mt-2 text-base">{rides === 0 ? t("Tidak ada ride bulan itu.") : t("{km} km, {hours} jam. Terjauh {longest} km.", { km: number(km), hours: number(Math.round(minutes / 6) / 10), longest: number(longestKm) })}</p>
-      </div>
+        <p className="mt-2 text-base text-muted">{rides === 0 ? t("Tidak ada ride bulan itu.") : t("{km} km, {hours} jam. Terjauh {longest} km.", { km: number(km), hours: number(Math.round(minutes / 6) / 10), longest: number(longestKm) })}</p>
+      </section>
       <Panel title={t("Yang berubah")}><ProofList proof={proof} /></Panel>
       <Panel title={t("Konsistensi")}>
         <p className="text-base">{weeks.total === 0 ? t("Belum ada minggu program yang selesai bulan itu.") : t("Minggu konsisten: {consistent} dari {total}.", weeks)} {t("Kamu mengumpulkan {xp} XP.", { xp: number(xp) })}</p>

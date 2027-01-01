@@ -6,7 +6,7 @@ import { useT } from "../i18n";
 export function ListSkeleton({ rows = 4, groups = 1 }: { rows?: number; groups?: number }) {
   const t = useT();
   return (
-    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-5">
+    <div role="status" aria-label={t("Memuat")} className="flex flex-col gap-8">
       {Array.from({ length: groups }, (_, group) => (
         <div key={group} className="surface divide-y divide-rule overflow-hidden">
           {Array.from({ length: rows }, (_, row) => (
